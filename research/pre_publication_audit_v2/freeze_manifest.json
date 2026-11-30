@@ -1,0 +1,87 @@
+{
+  "audit_id": "pre_publication_audit_v2",
+  "frozen_date": "2026-11-30",
+  "deliverables_verified": 21,
+  "artifacts_sha256": {
+    "HISTORICAL_VERIFICATION_RESOLUTION.md": {
+      "bytes": 7027,
+      "sha256": "bd4fcd14a4b035436aa3d25449685c92258dec9df7b81fb7795cc98b17b17fa6"
+    },
+    "STAGE1_SCIENTIFIC_AUDIT.md": {
+      "bytes": 8166,
+      "sha256": "3226dfe45a5ab9f70303d8ea736cbd810e2e4043826ce3882c4bca2410a0f058"
+    },
+    "STAGE2_MATHEMATICAL_AUDIT.md": {
+      "bytes": 7535,
+      "sha256": "ebd78a68dc7600b00f42152f7ef25333bfdb8bd0c22c0f981ec3a46f295c9cce"
+    },
+    "STAGE3_ROBUST_MILP_MATHEMATICAL_AUDIT.md": {
+      "bytes": 10072,
+      "sha256": "e4fd33c86c6ff87710dcbd03365905408e2bbc9516a918812e2987720cddd330"
+    },
+    "EXPERIMENT2_STATISTICAL_AUDIT.md": {
+      "bytes": 6481,
+      "sha256": "c3d951c8bc7875552e38cc6afd4db2da6a56a432677b0a06999ca9548fa9af62"
+    },
+    "EXPERIMENT3_SCALABILITY_AUDIT.md": {
+      "bytes": 6209,
+      "sha256": "ca810c6828a71c25817d3957c4887ba98b29893510a0bd83bc8f46444fb75254"
+    },
+    "STAGE4_CONVERSATIONAL_AUDIT.md": {
+      "bytes": 6786,
+      "sha256": "344dea943511c0cc5bc3a85608de3e0a779711ae7261acda18c23d6b18cbf93e"
+    },
+    "NOVELTY_AND_RELATED_WORK_AUDIT.md": {
+      "bytes": 5925,
+      "sha256": "337cff1490c16e7cc93ad790cebff9ec696faa70c5d0e9f87b3393e1d3686a0c"
+    },
+    "RELATED_WORK_COMPARISON_MATRIX.md": {
+      "bytes": 6546,
+      "sha256": "fd7c72fed4840b68162b3fa48b0d4be448fb04f165d9cdd0bf6c785191f44dac"
+    },
+    "VERIFIED_CITATION_REGISTRY.json": {
+      "bytes": 12113,
+      "sha256": "95fc1bc3d6279795a7aefe7d4d049f3f7ea1bbddfb56a24c98d0043ce341e93e"
+    },
+    "CITATION_VERIFICATION_REPORT.md": {
+      "bytes": 2922,
+      "sha256": "08952ce238249d50e68aac523def01f36a620d1c5905a562035319254ff94360"
+    },
+    "ETHICS_AND_DATA_GOVERNANCE_AUDIT.md": {
+      "bytes": 5508,
+      "sha256": "585dfce88b0c5da5920687a645f8d4f70c4774dbd7a5b6ca28e118337fdd2c2a"
+    },
+    "IJIES_SUBMISSION_REQUIREMENTS.md": {
+      "bytes": 4156,
+      "sha256": "c07b8d2497894f0ee72b3cdaeb84622c7100a8b800ce1f982501790a1405e9eb"
+    },
+    "MANUSCRIPT_RESTRUCTURING_PLAN.md": {
+      "bytes": 6807,
+      "sha256": "ca2da6c1253981ee374ce733caa20e88e310b84129a0af9f4f630ffe24db346d"
+    },
+    "PEER_REVIEW_SIMULATION.md": {
+      "bytes": 5716,
+      "sha256": "f39fbfd7e0af4fd3c22c210146500a5427275ae663b38cc3b536fb86e34fa50e"
+    },
+    "MASTER_SCIENTIFIC_AUDIT.md": {
+      "bytes": 5072,
+      "sha256": "edb456c7b44a6cdb343a1f58a0d61e2f08ea9a72d0a7cf5ebf8f254512bfde80"
+    },
+    "FINAL_PUBLICATION_BLOCKERS.md": {
+      "bytes": 4470,
+      "sha256": "05d450683154ec7b336b5fe8f1a0c59c7fe41ee29653401bc6e0513540dc214e"
+    },
+    "UPDATED_EVIDENCE_REGISTRY.json": {
+      "bytes": 3926,
+      "sha256": "4f6fd61982c91ce72865397bc39d50913fd0926a2655170061e77e23c3f70ea2"
+    },
+    "FINAL_PUBLICATION_CHECKLIST.md": {
+      "bytes": 2524,
+      "sha256": "365a621b9de938b4035a79fa624720bed444e4458844adf6ddaa8726b0aca2d1"
+    },
+    "AUDIT_SUMMARY.json": {
+      "bytes": 1176,
+      "sha256": "3dfc0a88af2c1e863a8619c0ef9e07165adbbbddecb3c3c01f9c64de0b7e01ec"
+    }
+  }
+}

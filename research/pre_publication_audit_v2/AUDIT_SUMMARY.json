@@ -1,0 +1,27 @@
+{
+  "audit_id": "pre_publication_audit_v2",
+  "audit_date": "2026-11-30",
+  "journal": "International Journal of Intelligent Engineering and Systems (IJIES)",
+  "overall_verdict": "CONDITIONAL_GO_AFTER_MANUSCRIPT_AND_TEMPLATE_REVISION",
+  "technical_rigor_status": "VERIFIED_AND_FROZEN",
+  "non_mutation_enforced": true,
+  "deliverables_count": 21,
+  "historical_verifiers_resolved": {
+    "pass_in_reconstructed_env": 5,
+    "numerics_verified_protocol_hash_drift": 2,
+    "preserved_receipts_post_run_source_or_crlf_drift": 5,
+    "unresolved": 0
+  },
+  "exp1_exp2_exp3_status": {
+    "verify_scripts_passed": 3,
+    "unit_test_suites_passed": 3,
+    "total_evaluated_units": 8404
+  },
+  "blocking_actions_before_upload": [
+    "Integrate Exp 1, Exp 2, and Exp 3 (including negative scalability cliff) into manuscript",
+    "Format manuscript in IJIES Vol. 20 (2027) single-column Word template (IJIES_Format.docx)",
+    "Add compulsory COI, Author Contributions, Funding, LASI/NHANES Ethics DUA, and AI Responsibility statements",
+    "Update Refs [6], [8] and add Refs [19]-[25]",
+    "Add *_LOCAL.* / raw NHANES CSV exclusions before any public repository release"
+  ]
+}

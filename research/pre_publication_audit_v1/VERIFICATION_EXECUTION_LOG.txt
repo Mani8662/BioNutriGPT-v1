@@ -1,0 +1,243 @@
+=== Exp1_Verify | PASS | rc=0 | 15.24s ===
+CMD: C:\Users\MANI KUMAR\AppData\Local\Python\pythoncore-3.14-64\python.exe Less Data\research\Stage 4\experiments\exp1_tool_matched_stage4_v1\verify_exp1_results.py
+{
+  "verified": true,
+  "turns_verified_from_raw_journals": 1344,
+  "journal_files_checked": [
+    "arm0_contemp.turns.jsonl",
+    "arm1_det.turns.jsonl",
+    "arm1b_hybrid.turns.jsonl",
+    "arm2_qwen_raw.turns.jsonl",
+    "arm3_qwen_guarded.turns.jsonl",
+    "same_state_replay.turns.jsonl"
+  ],
+  "sha256_bindings_verified": 19,
+  "statistical_analysis_exact_match": true,
+  "aggregate_summary_exact_match": true,
+  "zero_backend_code_imported_for_validation": true
+}
+
+=== Exp1_Tests | PASS | rc=0 | 11.65s ===
+CMD: C:\Users\MANI KUMAR\AppData\Local\Python\pythoncore-3.14-64\python.exe -m unittest discover -s Less Data\research\Stage 4\experiments\exp1_tool_matched_stage4_v1\tests -v
+test_1_rejects_unvalidated_state_or_version_mutation (test_exp1_adversarial.TestExp1AdversarialVerification.test_1_rejects_unvalidated_state_or_version_mutation) ... ok
+test_2_rejects_stale_or_tampered_proposal_acceptance (test_exp1_adversarial.TestExp1AdversarialVerification.test_2_rejects_stale_or_tampered_proposal_acceptance) ... ok
+test_3_rejects_invalid_and_unknown_food_id_baskets (test_exp1_adversarial.TestExp1AdversarialVerification.test_3_rejects_invalid_and_unknown_food_id_baskets) ... ok
+test_4_rejects_timeout_or_feasible_mislabeled_as_infeasible_refusal (test_exp1_adversarial.TestExp1AdversarialVerification.test_4_rejects_timeout_or_feasible_mislabeled_as_infeasible_refusal) ... ok
+test_5_rejects_dropped_turn1_exclusion_or_broken_lock_on_turn2 (test_exp1_adversarial.TestExp1AdversarialVerification.test_5_rejects_dropped_turn1_exclusion_or_broken_lock_on_turn2) ... ok
+test_6_rejects_altered_statistical_summary_and_sha256_mismatch (test_exp1_adversarial.TestExp1AdversarialVerification.test_6_rejects_altered_statistical_summary_and_sha256_mismatch) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 3.369s
+
+OK
+
+=== Exp2_Verify | PASS | rc=0 | 136.42s ===
+CMD: C:\Users\MANI KUMAR\AppData\Local\Python\pythoncore-3.14-64\python.exe Less Data\research\Stage 3\experiments\exp2_robust_margin_milp_v1\verify_exp2_results.py
+{
+  "verified": true,
+  "eval_records_verified": 1200,
+  "mc_draws_per_suite": 200,
+  "total_plan_draw_evaluations_recomputed": 1440000,
+  "scalar_vs_vectorized_spot_checks": 72,
+  "source_bindings_verified": 9,
+  "disjointness_verified_against_440_historical_and_calib25": true,
+  "calibration_selection_verified": true,
+  "statistical_analysis_exact_match": true,
+  "aggregate_summary_exact_match": true,
+  "zero_solver_code_imported_for_validation": true
+}
+
+=== Exp2_Tests | PASS | rc=0 | 26.52s ===
+CMD: C:\Users\MANI KUMAR\AppData\Local\Python\pythoncore-3.14-64\python.exe -m unittest discover -s Less Data\research\Stage 3\experiments\exp2_robust_margin_milp_v1\tests -v
+main >=0 and never overwrite missing nutrients. ... ok
+test_3_vectorized_matches_scalar_oracle_exactly (test_exp2_math_and_adversarial.TestExp2MathAndAdversarial.test_3_vectorized_matches_scalar_oracle_exactly)
+Verify vectorized 15-draw replay matches completely independent scalar verification. ... ok
+test_4_adversarial_rejects_mislabeled_timeout_and_nonzero_missing_survival (test_exp2_math_and_adversarial.TestExp2MathAndAdversarial.test_4_adversarial_rejects_mislabeled_timeout_and_nonzero_missing_survival)
+Adversarial: timeout marked optimal or failed plan given >0 survival must fail. ... ok
+test_5_calibration_fallback_and_tiebreak_determinism (test_exp2_math_and_adversarial.TestExp2MathAndAdversarial.test_5_calibration_fallback_and_tiebreak_determinism)
+Adversarial/Unit: fallback rule activates cleanly when no candidate meets ArmA - 1. ... ok
+test_6_end_to_end_arms_polytope_diagnostics_and_radii (test_exp2_math_and_adversarial.TestExp2MathAndAdversarial.test_6_end_to_end_arms_polytope_diagnostics_and_radii)
+Integration: run Arm A, B, C, D on 1st calibration adult and verify status/cpu/gap logging & scalar validity. ... ok
+test_7_adversarial_rejects_cohort_overlap_leakage (test_exp2_math_and_adversarial.TestExp2MathAndAdversarial.test_7_adversarial_rejects_cohort_overlap_leakage)
+Adversarial: verify disjointness check detects overlap between calib and eval or historical. ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 19.986s
+
+OK
+
+=== Exp3_Verify | PASS | rc=0 | 14.59s ===
+CMD: C:\Users\MANI KUMAR\AppData\Local\Python\pythoncore-3.14-64\python.exe Less Data\research\Stage 3\experiments\exp3_catalog_scalability_v1\verify_exp3_results.py
+VERIFICATION PASSED: {
+  "verified": true,
+  "zero_solver_imports_in_verifier": true,
+  "source_bindings_verified": 13,
+  "catalogs_verified": [
+    "C0",
+    "C1_rep1",
+    "C1_rep2",
+    "C2_rep1",
+    "C2_rep2",
+    "C3",
+    "C_indian",
+    "C_max"
+  ],
+  "total_raw_records_checked": 5860,
+  "valid_baskets_rechecked": 4442,
+  "total_plan_draw_evaluations_verified": 5330400,
+  "scalar_spot_cross_checks_passed": 250,
+  "scalar_mismatches": 0,
+  "mc_mismatches": 0,
+  "zero_for_invalid_mismatches": 0,
+  "spot_mismatches": 0,
+  "aggregate_summary_exact_match": true,
+  "eval_records_sha256": "e2c4b07f9376173c9471b77ed1b0784cf6eaccd360fd280a9a3f76728f4a14f3"
+}
+
+=== Exp3_Tests | PASS | rc=0 | 1.12s ===
+CMD: C:\Users\MANI KUMAR\AppData\Local\Python\pythoncore-3.14-64\python.exe -m unittest discover -s Less Data\research\Stage 3\experiments\exp3_catalog_scalability_v1\tests -v
+3_catalog_and_adversarial.TestExp3AdversarialSuite.test_4_raw_preparation_state_excluded)
+Raw meats, dried grains, and babyfood keywords must be blocked by suitability regex. ... ok
+test_5_invalid_portion_bounds_rejected (test_exp3_catalog_and_adversarial.TestExp3AdversarialSuite.test_5_invalid_portion_bounds_rejected)
+Portions <=0 or outside [15, 400] g on additions must be rejected. ... ok
+test_6_altered_source_binding_sha256_rejected (test_exp3_catalog_and_adversarial.TestExp3AdversarialSuite.test_6_altered_source_binding_sha256_rejected)
+Verify pin checker actually validates real source bindings on disk. ... ok
+test_7_missing_constraints_and_policy_allergen_caught (test_exp3_catalog_and_adversarial.TestExp3AdversarialSuite.test_7_missing_constraints_and_policy_allergen_caught)
+Dairy ghee item or AMDR violation must fail independent validator. ... ok
+test_8_robustness_missing_plan_and_u2_vs_u1_order (test_exp3_catalog_and_adversarial.TestExp3AdversarialSuite.test_8_robustness_missing_plan_and_u2_vs_u1_order)
+Missing plan scores 0.0 MC survival; analytical rho_min_u2 <= rho_min_u1 holds. ... ok
+test_9_fabricated_stats_and_monotonic_feasibility_invariance (test_exp3_catalog_and_adversarial.TestExp3AdversarialSuite.test_9_fabricated_stats_and_monotonic_feasibility_invariance)
+Any basket valid in C0 MUST remain valid in larger nested catalog C_max; checksum tampering fails. ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.024s
+
+OK
+
+=== Stage1_Comparison_V2 | FAIL | rc=2 | 7.82s ===
+CMD: C:\Users\MANI KUMAR\AppData\Local\Python\pythoncore-3.14-64\python.exe Less Data\research\Stage 1\scripts\verify_stage1_comparison_results_v2.py
+usage: verify_stage1_comparison_results_v2.py [-h] --model MODEL
+verify_stage1_comparison_results_v2.py: error: the following arguments are required: --model
+
+=== Stage1_Calibration_DCA | FAIL | rc=1 | 2.37s ===
+CMD: C:\Users\MANI KUMAR\AppData\Local\Python\pythoncore-3.14-64\python.exe Less Data\research\Stage 1\scripts\verify_stage1_calibration_dca_v1.py
+Traceback (most recent call last):
+  File "C:\Users\MANI KUMAR\CURRENT\GitHub\BioNutriGPT\Models\Less Data\research\Stage 1\scripts\verify_stage1_calibration_dca_v1.py", line 46, in <module>
+    if __name__=='__main__':main()
+                            ~~~~^^
+  File "C:\Users\MANI KUMAR\CURRENT\GitHub\BioNutriGPT\Models\Less Data\research\Stage 1\scripts\verify_stage1_calibration_dca_v1.py", line 9, in main
+    assert (O/'run_finished.txt').exists()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+AssertionError
+
+=== Stage1_Robustness_V3 | FAIL | rc=1 | 3.06s ===
+CMD: C:\Users\MANI KUMAR\AppData\Local\Python\pythoncore-3.14-64\python.exe Less Data\research\Stage 1\scripts\verify_stage1_robustness_v3.py
+Traceback (most recent call last):
+  File "C:\Users\MANI KUMAR\CURRENT\GitHub\BioNutriGPT\Models\Less Data\research\Stage 1\scripts\verify_stage1_robustness_v3.py", line 7, in <module>
+    complete=json.loads((p/'completed.json').read_text())
+                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\MANI KUMAR\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py", line 787, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\MANI KUMAR\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py", line 771, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\MANI KUMAR\\CURRENT\\GitHub\\BioNutriGPT\\Models\\Less Data\\research\\Stage 1\\scripts\\Saved Model\\stage1_robustness_v3\\completed.json'
+
+=== Stage1_Downstream_V3 | FAIL | rc=1 | 1.17s ===
+CMD: C:\Users\MANI KUMAR\AppData\Local\Python\pythoncore-3.14-64\python.exe Less Data\research\Stage 1\scripts\verify_stage1_downstream_audit_v3.py
+Traceback (most recent call last):
+  File "C:\Users\MANI KUMAR\CURRENT\GitHub\BioNutriGPT\Models\Less Data\research\Stage 1\scripts\verify_stage1_downstream_audit_v3.py", line 21, in <module>
+    import stage3_milp_solver as s3
+ModuleNotFoundError: No module named 'stage3_milp_solver'
+
+=== Stage2_Ablation_V2 | FAIL | rc=1 | 5.40s ===
+CMD: C:\Users\MANI KUMAR\AppData\Local\Python\pythoncore-3.14-64\python.exe Less Data\research\Stage 2\scripts\verify_stage2_ablation_v2.py
+Traceback (most recent call last):
+  File "C:\Users\MANI KUMAR\CURRENT\GitHub\BioNutriGPT\Models\Less Data\research\Stage 2\scripts\verify_stage2_ablation_v2.py", line 4, in <module>
+    import stage2_ablation_runner_v2 as r
+  File "C:\Users\MANI KUMAR\CURRENT\GitHub\BioNutriGPT\Models\Less Data\research\Stage 2\scripts\stage2_ablation_runner_v2.py", line 7, in <module>
+    import stage1_deployment as deployment
+ModuleNotFoundError: No module named 'stage1_deployment'
+
+=== Stage2_Stability_V1 | FAIL | rc=2 | 0.46s ===
+CMD: C:\Users\MANI KUMAR\AppData\Local\Python\pythoncore-3.14-64\python.exe Less Data\research\Stage 2\scripts\verify_stage2_stability_repaired_v1.py
+usage: verify_stage2_stability_repaired_v1.py [-h] --verify {pilot,full}
+verify_stage2_stability_repaired_v1.py: error: the following arguments are required: --verify
+
+=== Stage2_Translation_Stats_V2 | FAIL | rc=1 | 0.41s ===
+CMD: C:\Users\MANI KUMAR\AppData\Local\Python\pythoncore-3.14-64\python.exe Less Data\research\Stage 2\scripts\verify_translation_statistics_v2.py
+Traceback (most recent call last):
+  File "C:\Users\MANI KUMAR\CURRENT\GitHub\BioNutriGPT\Models\Less Data\research\Stage 2\scripts\verify_translation_statistics_v2.py", line 5, in <module>
+    from stage2_counterfactual_engine import DAILY_REFERENCE_SCALES
+ModuleNotFoundError: No module named 'stage2_counterfactual_engine'
+
+=== Stage3_Production | FAIL | rc=1 | 0.52s ===
+CMD: C:\Users\MANI KUMAR\AppData\Local\Python\pythoncore-3.14-64\python.exe Less Data\research\Stage 3\scripts\verify_stage3_production.py
+Traceback (most recent call last):
+  File "C:\Users\MANI KUMAR\CURRENT\GitHub\BioNutriGPT\Models\Less Data\research\Stage 3\scripts\verify_stage3_production.py", line 17, in <module>
+    import stage3_milp_solver as s3
+ModuleNotFoundError: No module named 'stage3_milp_solver'
+
+=== Stage3_Budget_Stats_V3 | FAIL | rc=1 | 1.79s ===
+CMD: C:\Users\MANI KUMAR\AppData\Local\Python\pythoncore-3.14-64\python.exe Less Data\research\Stage 3\scripts\verify_stage3_budget_statistics_v3.py
+================================================================================
+Stage 3 Solver-Budget Experiment: Independent Statistical Verifier v2
+================================================================================
+
+Traceback (most recent call last):
+  File "C:\Users\MANI KUMAR\CURRENT\GitHub\BioNutriGPT\Models\Less Data\research\Stage 3\scripts\verify_stage3_budget_statistics_v3.py", line 344, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\MANI KUMAR\CURRENT\GitHub\BioNutriGPT\Models\Less Data\research\Stage 3\scripts\verify_stage3_budget_statistics_v3.py", line 135, in main
+    assert analysis_path.exists(), f"Missing analysis summary: {analysis_path}"
+           ~~~~~~~~~~~~~~~~~~~~^^
+AssertionError: Missing analysis summary: C:\Users\MANI KUMAR\CURRENT\GitHub\BioNutriGPT\Models\Less Data\research\Stage 3\scripts\Saved Model\stage3_budget_audit_v3\analysis_summary.json
+
+=== Stage3_Target_Aware_Stats_V2 | FAIL | rc=1 | 0.44s ===
+CMD: C:\Users\MANI KUMAR\AppData\Local\Python\pythoncore-3.14-64\python.exe Less Data\research\Stage 3\scripts\verify_target_aware_statistics_v2.py
+module>
+    if __name__=='__main__':main()
+                            ~~~~^^
+  File "C:\Users\MANI KUMAR\CURRENT\GitHub\BioNutriGPT\Models\Less Data\research\Stage 3\scripts\verify_target_aware_statistics_v2.py", line 7, in main
+    a=read(P/'analysis_summary.json');rows=read(P/'recomputed_LOCAL.json');idx={(x['case'],x['arm'],x['mode'],x['variant']):x for x in rows};modes=['pure_vegetarian','veg_nonveg_combo','pure_non_vegetarian'];count=0
+  File "C:\Users\MANI KUMAR\CURRENT\GitHub\BioNutriGPT\Models\Less Data\research\Stage 3\scripts\verify_target_aware_statistics_v2.py", line 5, in <lambda>
+    read=lambda p:json.loads(p.read_text());sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+                             ~~~~~~~~~~~^^
+  File "C:\Users\MANI KUMAR\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py", line 787, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\MANI KUMAR\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py", line 771, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\MANI KUMAR\\CURRENT\\GitHub\\BioNutriGPT\\Models\\Less Data\\research\\Stage 3\\scripts\\Saved Model\\stage3_target_aware_audit_v2\\analysis_summary.json'
+
+=== Stage3_Robustness_V3 | FAIL | rc=1 | 1.80s ===
+CMD: C:\Users\MANI KUMAR\AppData\Local\Python\pythoncore-3.14-64\python.exe Less Data\research\Stage 3\scripts\verify_stage3_robustness_v3.py
+Traceback (most recent call last):
+  File "C:\Users\MANI KUMAR\CURRENT\GitHub\BioNutriGPT\Models\Less Data\research\Stage 3\scripts\verify_stage3_robustness_v3.py", line 5, in <module>
+    import stage3_robustness_v3 as r
+  File "C:\Users\MANI KUMAR\CURRENT\GitHub\BioNutriGPT\Models\Less Data\research\Stage 3\scripts\stage3_robustness_v3.py", line 8, in <module>
+    import run_stage3_robustness_v1 as legacy
+  File "C:\Users\MANI KUMAR\CURRENT\GitHub\BioNutriGPT\Models\Less Data\research\Stage 3\scripts\run_stage3_robustness_v1.py", line 48, in <module>
+    import stage3_milp_solver as s3
+ModuleNotFoundError: No module named 'stage3_milp_solver'
+
+=== Stage4_V4_Results | FAIL | rc=1 | 0.22s ===
+CMD: C:\Users\MANI KUMAR\AppData\Local\Python\pythoncore-3.14-64\python.exe Less Data\research\Stage 4\scripts\verify_stage4_v4_results.py
+nt call last):
+  File "C:\Users\MANI KUMAR\CURRENT\GitHub\BioNutriGPT\Models\Less Data\research\Stage 4\scripts\verify_stage4_v4_results.py", line 95, in <module>
+    if __name__=='__main__':main()
+                            ~~~~^^
+  File "C:\Users\MANI KUMAR\CURRENT\GitHub\BioNutriGPT\Models\Less Data\research\Stage 4\scripts\verify_stage4_v4_results.py", line 17, in main
+    report=read(path);manifest=read(folder/'stage4_lasi_v4_frozen_scenarios.json')
+  File "C:\Users\MANI KUMAR\CURRENT\GitHub\BioNutriGPT\Models\Less Data\research\Stage 4\scripts\verify_stage4_v4_results.py", line 11, in read
+    def read(path):return json.loads(path.read_text(encoding='utf-8'))
+                                     ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "C:\Users\MANI KUMAR\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py", line 787, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\MANI KUMAR\AppData\Local\Python\pythoncore-3.14-64\Lib\pathlib\__init__.py", line 771, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\MANI KUMAR\\CURRENT\\GitHub\\BioNutriGPT\\Models\\Less Data\\research\\Stage 4\\scripts\\Saved Model\\stage4_lasi_conversational_benchmark_v4_report.json'

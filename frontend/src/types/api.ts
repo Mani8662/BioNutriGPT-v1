@@ -11,9 +11,6 @@ export interface FeatureFieldInfo {
 }
 
 export interface PatientMetadata {
-  renal_disease?: boolean | null;
-  pregnant?: boolean | null;
-  lactating?: boolean | null;
   weight_kg: number;
   height_cm: number;
   age_years: number;

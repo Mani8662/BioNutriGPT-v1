@@ -1,0 +1,77 @@
+{
+  "experiment_id": "exp1_tool_matched_stage4_v1",
+  "provenance_recorded_utc": "2026-11-29T18:00:00Z",
+  "protocol_freeze": {
+    "env_and_binding_created_utc": "2026-11-29T10:10:01.908421+00:00",
+    "track_a_manifest_sha256": "6d6377d0266d2094b2a63be2bd342771053509f8b5992c247fa2e8391a8a6961",
+    "track_b_manifest_sha256": "b02fcf880acf0c9f1c2dea0c38b931471261058dece02e1b592c13a91532b107",
+    "track_b_distinct_participants": 24,
+    "seed": 20261129
+  },
+  "execution_history": [
+    {
+      "phase": "phase_1_initial_full_run",
+      "task_id": "task-18609",
+      "status": "completed_then_audited",
+      "wall_time_sec": 11764.87,
+      "turns_completed": 1344,
+      "finding_during_independent_verification": "Independent verifier verify_exp1_results.py failed on Turn 2 of the 6 Track B Pattern B1 dish_cap_with_lock scenarios because GroundTruthLedger.turn_target_restrictions in exp1_independent_verifier.py previously branched on type == 'locked_swap' rather than checking turn.get('lock_id'), omitting the lock constraint during oracle classification and run target checks for those 6 compound turns. All 1,104 preserved non-dish_cap turns across Track A, Track B non-dish_cap, Arm 0, Arm 1, Arm 1b, Arm 2, Arm 3, and Same-State passed verification with 0 errors."
+    },
+    {
+      "phase": "phase_2_verifier_fix_and_targeted_6_scenario_rerun",
+      "task_id": "task-18687",
+      "code_fix": "Updated exp1_independent_verifier.py line 476 in GroundTruthLedger.turn_target_restrictions to apply `if turn.get('lock_id'):` unconditionally across all turn types including dish_cap_with_lock.",
+      "selective_preservation_rule": "Reconciled exact turn counts: 1,104 preserved unaffected turn rows (24 Arm 0 + 186 Arm 1 + 108 Arm 1b + 186 Arm 2 + 186 Arm 3 + 414 same_state_replay; plus 66/90 oracle cache entries) + 240 re-executed turn rows (36 each across Arms 1/1b/2/3 = 144 stateful rows + 96 same_state_replay rows; plus 24/90 oracle entries) = 1,344 final verified turn rows. Explicit disclosure: the 240 superseded Phase 1 JSONL rows and 24 oracle cache entries for those 6 pruned Track B dish_cap_with_lock scenarios were overwritten in place during pruning rather than archived separately to an original_documents directory (terminal scenario labels survive in task-18609.log).",
+      "completed_utc": "2026-11-29T15:11:50.943030+00:00",
+      "wall_time_sec": 5996.23,
+      "turns_total_after_merge": 1344
+    }
+  ],
+  "restricted_raw_artifact_inventory_sha256": {
+    "arm0_contemp.turns.jsonl": {
+      "rows": 24,
+      "bytes": 136599,
+      "sha256": "76bcdbbf4f08008b3f035d4fbe4f403eb078426f48a84b7c52472b76c1051fd6"
+    },
+    "arm1_det.turns.jsonl": {
+      "rows": 222,
+      "bytes": 884183,
+      "sha256": "fa782368d03ae2d08b2738d27de9c4f4eff47b51e2ef5ad09a15b219eba1cad2"
+    },
+    "arm1b_hybrid.turns.jsonl": {
+      "rows": 144,
+      "bytes": 516470,
+      "sha256": "48cfb9f79286448fe1d6edfd398a48cb6062ae0596fd6cb2ef135636c230b328"
+    },
+    "arm2_qwen_raw.turns.jsonl": {
+      "rows": 222,
+      "bytes": 1999602,
+      "sha256": "8abab2c59de57e043dc8bbe0b3c7926d37df014675630b414f8cf71be31b8485"
+    },
+    "arm3_qwen_guarded.turns.jsonl": {
+      "rows": 222,
+      "bytes": 1861238,
+      "sha256": "d22b36d3368ea0a5d1abad8fab0f816f13b66e2c87845de2bb46a93c5227c26a"
+    },
+    "same_state_replay.turns.jsonl": {
+      "rows": 510,
+      "bytes": 2636477,
+      "sha256": "d611b63a35a52e75f4ebca8d927fecd22dd3727bfb71d8333f483f8af6f41593"
+    },
+    "exp1_oracle_cache.json": {
+      "bytes": 17420,
+      "sha256": "b12cc41af891f609f826e2cf8fa1d215209dd1e299daeafa241bf779780328a5"
+    },
+    "exp1_stage2_envelopes_cache.json": {
+      "bytes": 3215346,
+      "sha256": "354bf7ba9571f607bb704551608e976c3baf5052e7d4d40c7bae7f41401acfa94"
+    },
+    "exp1_track_b_frozen_scenarios.json": {
+      "bytes": 162890,
+      "sha256": "b02fcf880acf0c9f1c2dea0c38b931471261058dece02e1b592c13a91532b107"
+    }
+  },
+  "historical_v4_preserved_unchanged": true,
+  "production_code_untouched": true,
+  "manuscript_untouched": true
+}

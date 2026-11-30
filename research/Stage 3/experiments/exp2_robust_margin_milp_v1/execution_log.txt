@@ -1,0 +1,9 @@
+Experiment 2 Full Evaluation Completed UTC: 2026-11-29T20:59:19.401932+00:00
+Total Wall Time Sec: 5329.72
+Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+SciPy: 1.18.1, NumPy: 2.5.2
+Platform: Windows-11-10.0.26300-SP0, CPU Count: 12
+Frozen Weights Used: lambda_base=100.0, eta=0.25 (arm_c_lb100_eta0p25)
+Eval Records SHA256: a05de87b0719b364757e7c933095ca78cc5ba21fd69c60fe7a5fe16cf0986532
+Eval Perturbations NPZ SHA256: 64dd66619588f7d38dd1e673b9155de52e09a40ec75ae84e3acb86d549ad757b
+Calibration Summary SHA256: 314641498947ec9093613f60d224296234e6b78f54ed925b4b69879a76109919

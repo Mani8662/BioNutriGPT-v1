@@ -1,0 +1,88 @@
+{
+  "audit_date": "2026-11-30",
+  "production_catalog": {
+    "path": "Stage 3/food_composition_cooked_sourced.json",
+    "sha256": "a66b145f088f02c82ed9e8f81639a063bf3aed0bc44fcb2aab381e8bda24e64b",
+    "total_records": 49,
+    "active_30_complete_solver_ready": 43,
+    "incomplete_active_excluded_at_solve": 6,
+    "categories_total": {
+      "dal_pulse": 9,
+      "cereal_grain": 9,
+      "vegetable_sabzi": 11,
+      "dairy": 5,
+      "fruit": 9,
+      "non_veg_protein": 6
+    }
+  },
+  "stage2_nutrient_schema": {
+    "total_fields": 39,
+    "active_nutrients_count": 30,
+    "report_only_nutrients_count": 9,
+    "active_nutrients": [
+      "DR1TATOC", "DR1TCALC", "DR1TCARB", "DR1TCHOL", "DR1TCOPP",
+      "DR1TFA", "DR1TFDFE", "DR1TFIBE", "DR1TIRON", "DR1TKCAL",
+      "DR1TMAGN", "DR1TMFAT", "DR1TNIAC", "DR1TPFAT", "DR1TPHOS",
+      "DR1TPOTA", "DR1TPROT", "DR1TRET", "DR1TSELE", "DR1TSFAT",
+      "DR1TSODI", "DR1TTFAT", "DR1TVARA", "DR1TVB1", "DR1TVB12",
+      "DR1TVB2", "DR1TVB6", "DR1TVC", "DR1TVK", "DR1TZINC"
+    ],
+    "report_only_nutrients": [
+      "DR1TACAR", "DR1TALCO", "DR1TBCAR", "DR1TCAFF", "DR1TFF",
+      "DR1TFOLA", "DR1TLYCO", "DR1TLZ", "DR1TSUGR"
+    ]
+  },
+  "sources": {
+    "INDB": {
+      "path": "Stage 3/food_sources/INDB/INDB.xlsx",
+      "sha256": "65f91911de09ebdb4b80c4a3dc3ff372a35420e05444239d8df8a42e8b5b9ecf",
+      "source_url": "https://github.com/lindsayjaacks/Indian-Nutrient-Databank-INDB-/tree/fbdb62bec519c6e2468582a799fb47e194b42558",
+      "total_recipes": 1014,
+      "native_24_direct_complete": 1014,
+      "missing_native_active_fields": ["DR1TFDFE", "DR1TFA", "DR1TVB12", "DR1TRET", "DR1TVARA", "DR1TATOC"],
+      "recipes_100pct_ingredients_mapped_in_verified_tables_and_mass_reconciled": 78,
+      "active_30_complete_via_verified_ingredient_enrichment": 41,
+      "existing_in_c0": 14,
+      "additional_verified_indb_recipes": 27,
+      "redistribution_note": "No separate OSI LICENSE file bundled locally in Stage 3/food_sources/INDB/; derived entries retain pinned commit URL, PMC11277795 provenance, recipe_code, and SHA-256 links without redistributing modified source workbooks."
+    },
+    "IFCT2017": {
+      "path": "Stage 3/food_sources/IFCT2017/ifct2017_compositions.csv",
+      "sha256": "678c9285b01290ad5cc318a560fa5634618ebd413dd9fe3164d5539125c4aeef",
+      "total_rows": 542,
+      "role": "Raw Indian ingredient reference only (lacks standalone NHANES DFE/FA/B12/RAE alignment; used only inside verified INDB recipe ingredient enrichment).",
+      "redistribution_note": "ICMR-NIN / @ifct2017/compositions source; used strictly via ingredient enrichment provenance rather than raw-ingredient meal insertion."
+    },
+    "UK_CoFID_2021": {
+      "path": "Stage 3/food_sources/UK_CoFID/CoFID_2021.xlsx",
+      "sha256": "436e9445ef2adb2a75f3d7edd51302de3adad25385f9795fc94ba58bd030e97d",
+      "total_rows": 2889,
+      "role": "Ingredient enrichment fallback for verified Indian spice/dairy codes (lacks pure alpha-tocopherol vs Vit E and DFE/folic-acid separation for standalone NHANES equivalence).",
+      "redistribution_note": "GOV.UK McCance & Widdowson Integrated Dataset (Crown Copyright / Open Government Licence v3.0 with attribution)."
+    },
+    "USDA_SR_Legacy_2018_04": {
+      "path": "Stage 3/food_sources/USDA_SR_Legacy/source.zip",
+      "sha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "total_foods": 7793,
+      "active_30_complete": 4528,
+      "active_30_complete_with_documented_portion": 4474,
+      "meal_category_and_portion_15_to_400g_raw_count": 2929,
+      "clean_unbranded_prepared_dedup_additions_excluding_c0": 519,
+      "clean_additions_by_category": {
+        "vegetable_sabzi": 186,
+        "non_veg_protein": 130,
+        "cereal_grain": 81,
+        "fruit": 81,
+        "dal_pulse": 24,
+        "dairy": 17
+      },
+      "redistribution_note": "USDA FoodData Central SR Legacy April 2018 (U.S. Government Public Domain / CC0); full fdc_id, nutrient_id, source_row_id, and derivation_id retained."
+    }
+  },
+  "maximum_achievable_catalog": {
+    "c_max_total_entries": 595,
+    "c_max_solver_ready_active_complete": 589,
+    "composition_breakdown": "49 untouched C0 (43 active-complete + 6 C0-incomplete) + 27 additional active-complete INDB recipes + 519 deduplicated prepared/edible USDA SR Legacy entries",
+    "why_1000_not_achievable_without_inflation": "Reaching 1,000 entries requires re-admitting near-duplicate meat trim/salt variants (~1,000+ raw filtered rows before stem deduplication), commercial branded breakfast cereals, sauces/condiments, or raw uncooked ingredients."
+  }
+}

@@ -1,0 +1,256 @@
+{
+  "audit_date": "2026-11-30",
+  "manuscript_audited": "Less Data/research/paper_and_archive/Research Paper/IJIES_Final/Manuscript.md",
+  "existing_citations_count": 18,
+  "recommended_new_citations_count": 7,
+  "existing_citations": [
+    {
+      "number": 1,
+      "authors": "Z. Yang, E. Khatibi, N. Nagesh, M. Abbasian, I. Azimi, R. Jain, et al.",
+      "title": "ChatDiet: Empowering personalized nutrition-oriented food recommender chatbots through an LLM-augmented framework",
+      "year": 2024,
+      "venue": "Smart Health, Vol. 32, article 100465",
+      "doi": "10.1016/j.smhl.2024.100465",
+      "verification_status": "VERIFIED_ONLINE",
+      "manuscript_use": "LLM-augmented personalized nutrition recommendation precedent (Sec. 1, Sec. 2 Table 1)"
+    },
+    {
+      "number": 2,
+      "authors": "M. Haman, M. Skolnik, and M. Lostak",
+      "title": "AI dietician: Unveiling the accuracy of ChatGPT's nutritional estimations",
+      "year": 2024,
+      "venue": "Nutrition, Vol. 119, article 112325",
+      "doi": "10.1016/j.nut.2023.112325",
+      "verification_status": "VERIFIED_ONLINE",
+      "manuscript_use": "Motivation for deterministic food composition accounting (Sec. 1, Sec. 2 Table 1)"
+    },
+    {
+      "number": 3,
+      "authors": "T. Chan and I. Tagkopoulos",
+      "title": "Translating dietary standards into healthy meals with few-ingredient substitutions",
+      "year": 2026,
+      "venue": "PLOS Digital Health, Vol. 5, No. 5, article e0001367",
+      "doi": "10.1371/journal.pdig.0001367",
+      "verification_status": "VERIFIED_ONLINE",
+      "manuscript_use": "Meal translation and minimal ingredient substitution benchmark (Sec. 1, Sec. 2)"
+    },
+    {
+      "number": 4,
+      "authors": "F. Aguilera Moreno",
+      "title": "Mixed Integer Goal Programming for Personalized Meal Optimization with User-Defined Serving Granularity",
+      "year": 2026,
+      "venue": "arXiv preprint arXiv:2605.13849",
+      "doi": "10.48550/arXiv.2605.13849",
+      "verification_status": "VERIFIED_ONLINE",
+      "manuscript_use": "Integer/goal programming meal planning comparator (Sec. 2)"
+    },
+    {
+      "number": 5,
+      "authors": "Y. Gorishniy, I. Rubachev, V. Khrulkov, and A. Babenko",
+      "title": "Revisiting Deep Learning Models for Tabular Data",
+      "year": 2021,
+      "venue": "Advances in Neural Information Processing Systems (NeurIPS), Vol. 34",
+      "url": "https://arxiv.org/abs/2106.11959",
+      "verification_status": "VERIFIED_ONLINE",
+      "manuscript_use": "FT-Transformer tabular deep learning baseline (Sec. 2)"
+    },
+    {
+      "number": 6,
+      "authors": "L. Prokhorenkova, G. Gusev, A. Vorobev, A. V. Dorogush, and A. Gulin",
+      "title": "CatBoost: unbiased boosting with categorical features",
+      "year": 2018,
+      "venue": "Advances in Neural Information Processing Systems (NeurIPS), Vol. 31, pp. 6639-6649",
+      "url": "https://proceedings.neurips.cc/paper/2018/hash/14491b756b3a51daac41c24863285549-Abstract.html",
+      "verification_status": "VERIFIED_ONLINE",
+      "manuscript_use": "Gradient boosted trees tabular comparator (Sec. 2)",
+      "correction_note": "Add page numbers pp. 6639-6649 to Reference [6]."
+    },
+    {
+      "number": 7,
+      "authors": "M. T. Ullah and E. S. Reddy",
+      "title": "Calibrated Risk Assessment for Perimenopause and Practical Clinical Triage Utilizing Explainable Multimodal Learning",
+      "year": 2026,
+      "venue": "International Journal of Intelligent Engineering and Systems, Vol. 19, No. 5, pp. 592-605",
+      "doi": "10.22266/ijies2026.0531.34",
+      "verification_status": "VERIFIED_ONLINE",
+      "manuscript_use": "Related IJIES calibrated multimodal clinical screening precedent (Sec. 2)"
+    },
+    {
+      "number": 8,
+      "authors": "R. K. Mothilal, A. Sharma, and C. Tan",
+      "title": "Explaining Machine Learning Classifiers through Diverse Counterfactual Explanations",
+      "year": 2020,
+      "venue": "Proc. ACM Conference on Fairness, Accountability, and Transparency (FAT* '20)",
+      "doi": "10.1145/3351095.3372850",
+      "url": "https://arxiv.org/abs/1905.07697",
+      "verification_status": "VERIFIED_ONLINE",
+      "manuscript_use": "Counterfactual explanation & DiCE foundation (Sec. 2)",
+      "correction_note": "Add DOI 10.1145/3351095.3372850 to Reference [8]."
+    },
+    {
+      "number": 9,
+      "authors": "R. Dominguez-Olmedo, A. H. Karimi, and B. Scholkopf",
+      "title": "On the Adversarial Robustness of Causal Algorithmic Recourse",
+      "year": 2022,
+      "venue": "Proc. 39th International Conference on Machine Learning (ICML), PMLR Vol. 162, pp. 5324-5342",
+      "url": "https://arxiv.org/abs/2112.11313",
+      "verification_status": "VERIFIED_ONLINE",
+      "manuscript_use": "Algorithmic recourse stability motivation (Sec. 2)"
+    },
+    {
+      "number": 10,
+      "authors": "G. S. Collins, K. G. M. Moons, P. Dhiman, R. D. Riley, A. L. Beam, B. Van Calster, et al.",
+      "title": "TRIPOD+AI statement: updated guidance for reporting clinical prediction models that use regression or machine learning methods",
+      "year": 2024,
+      "venue": "BMJ, Vol. 385, article e078378",
+      "doi": "10.1136/bmj-2023-078378",
+      "verification_status": "VERIFIED_ONLINE",
+      "manuscript_use": "Prediction reporting standard (Sec. 2)"
+    },
+    {
+      "number": 11,
+      "authors": "J. Gallifant, M. Afshar, S. Ameen, Y. Aphinyanaphongs, S. Chen, G. Cacciamani, et al.",
+      "title": "The TRIPOD-LLM reporting guideline for studies using large language models",
+      "year": 2025,
+      "venue": "Nature Medicine, Vol. 31, No. 1, pp. 60-69",
+      "doi": "10.1038/s41591-024-03425-5",
+      "verification_status": "VERIFIED_ONLINE",
+      "manuscript_use": "LLM reporting standard (Sec. 2)"
+    },
+    {
+      "number": 12,
+      "authors": "National Center for Health Statistics (CDC)",
+      "title": "NHANES questionnaires, datasets, and related documentation (2007-2020 cycles)",
+      "year": null,
+      "venue": "CDC NCHS",
+      "url": "https://wwwn.cdc.gov/nchs/nhanes/continuousnhanes/default.aspx?Cycle=2017-2020",
+      "verification_status": "VERIFIED_LOCAL_ARCHIVE",
+      "manuscript_use": "Stage 1-3 primary dataset (Sec. 3.1, Data availability)"
+    },
+    {
+      "number": 13,
+      "authors": "A. Perianayagam, D. Bloom, J. Lee, S. Parasuraman, T. V. Sekher, S. K. Mohanty, et al.",
+      "title": "Cohort Profile: The Longitudinal Ageing Study in India (LASI)",
+      "year": 2022,
+      "venue": "International Journal of Epidemiology, Vol. 51, No. 4, pp. e167-e176",
+      "doi": "10.1093/ije/dyab266",
+      "verification_status": "VERIFIED_ONLINE",
+      "manuscript_use": "Stage 3-4 Indian profile cohort source (Sec. 3.1, Data availability)"
+    },
+    {
+      "number": 14,
+      "authors": "A. Vijayakumar, H. B. Dubasi, A. Awasthi, and L. M. Jaacks",
+      "title": "Development of an Indian Food Composition Database",
+      "year": 2024,
+      "venue": "Current Developments in Nutrition, Vol. 8, No. 7, article 103790",
+      "doi": "10.1016/j.cdnut.2024.103790",
+      "verification_status": "VERIFIED_ONLINE_AND_REPO",
+      "manuscript_use": "INDB Indian recipe food composition database (Sec. 3.1, Exp 3)"
+    },
+    {
+      "number": 15,
+      "authors": "United States Department of Agriculture (USDA)",
+      "title": "FoodData Central / SR Legacy Data Documentation",
+      "year": null,
+      "venue": "USDA Agricultural Research Service",
+      "url": "https://fdc.nal.usda.gov/data-documentation/",
+      "verification_status": "VERIFIED_LOCAL_ARCHIVE",
+      "manuscript_use": "Single-food nutrient coefficients for C0 and C_max (Sec. 3.1, Exp 3)"
+    },
+    {
+      "number": 16,
+      "authors": "Public Health England",
+      "title": "McCance and Widdowson's Composition of Foods Integrated Dataset (CoFID 2021)",
+      "year": 2021,
+      "venue": "GOV.UK",
+      "url": "https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid",
+      "verification_status": "VERIFIED_LOCAL_ARCHIVE",
+      "manuscript_use": "Supplemented ingredient gap matching (Sec. 3.1, Exp 3)"
+    },
+    {
+      "number": 17,
+      "authors": "ICMR-National Institute of Nutrition (NIN)",
+      "title": "Dietary Guidelines for Indians",
+      "year": 2024,
+      "venue": "ICMR-NIN, Hyderabad",
+      "url": "https://www.nin.res.in/dietaryguidelines/pdfjs/locale/DGI24thJune2024fin.pdf",
+      "verification_status": "VERIFIED_ONLINE",
+      "manuscript_use": "Indian dietary guidance framing (Sec. 3.1)"
+    },
+    {
+      "number": 18,
+      "authors": "SciPy Developers",
+      "title": "scipy.optimize.milp (HiGHS MILP Interface)",
+      "year": null,
+      "venue": "SciPy Reference Documentation",
+      "url": "https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.milp.html",
+      "verification_status": "VERIFIED_LOCAL_ENV",
+      "manuscript_use": "Discrete MILP optimization solver interface (Sec. 3.4)"
+    }
+  ],
+  "recommended_additions": [
+    {
+      "proposed_id": "NEW_1",
+      "authors": "D. Bertsimas and M. Sim",
+      "title": "The Price of Robustness",
+      "year": 2004,
+      "venue": "Operations Research, Vol. 52, No. 1, pp. 35-53",
+      "doi": "10.1287/opre.1030.0065",
+      "purpose": "Formal robust optimization foundation & tradeoff between target optimality and perturbation margin (Exp 2 Arm C)."
+    },
+    {
+      "proposed_id": "NEW_2",
+      "authors": "M. Fischetti and M. Monaci",
+      "title": "Light Robustness",
+      "year": 2009,
+      "venue": "In: Robust and Online Large-Scale Optimization, Lecture Notes in Computer Science, Springer",
+      "doi": "10.1007/978-3-642-05465-5_3",
+      "purpose": "Direct OR precedent for soft robust slack variables preserving nominal feasibility against hard-box Arm D infeasibility (Exp 2)."
+    },
+    {
+      "proposed_id": "NEW_3",
+      "authors": "C. van Dooren",
+      "title": "A Review of the Use of Linear Programming to Optimize Diets, Nutritiously, Economically and Environmentally",
+      "year": 2018,
+      "venue": "Frontiers in Nutrition, Vol. 5, article 48",
+      "doi": "10.3389/fnut.2018.00048",
+      "purpose": "Standard systematic survey of LP diet optimization constraints & limitations."
+    },
+    {
+      "proposed_id": "NEW_4",
+      "authors": "R. Gazan, C. M. C. Brouzes, F. Vieux, M. Maillot, A. Lluch, and N. Darmon",
+      "title": "Mathematical Optimization to Explore Tomorrow's Sustainable Diets: A Narrative Review",
+      "year": 2018,
+      "venue": "Advances in Nutrition",
+      "doi": "10.1093/advances/nmy049",
+      "purpose": "Nutrient variability & food-composition table uncertainty in mathematical diet planning."
+    },
+    {
+      "proposed_id": "NEW_5",
+      "authors": "T. Longvah, R. Ananthan, K. Bhaskarachary, and K. Venkaiah",
+      "title": "Indian Food Composition Tables (IFCT 2017)",
+      "year": 2017,
+      "venue": "National Institute of Nutrition (ICMR), Hyderabad",
+      "url": "https://www.nin.res.in/",
+      "purpose": "Cite raw Indian ingredient composition resource explicitly audited in Experiment 3."
+    },
+    {
+      "proposed_id": "NEW_6",
+      "authors": "S. Yao, J. Zhao, D. Yu, N. Du, I. Shafran, K. Narasimhan, and Y. Cao",
+      "title": "ReAct: Synergizing Reasoning and Acting in Language Models",
+      "year": 2023,
+      "venue": "Proc. International Conference on Learning Representations (ICLR 2023)",
+      "url": "https://arxiv.org/abs/2210.03629",
+      "purpose": "Tool-use LLM agent baseline motivation for Experiment 1 (Arm 2 vs Arm 3)."
+    },
+    {
+      "proposed_id": "NEW_7",
+      "authors": "T. Schick, J. Dwivedi-Yu, R. Dessi, R. Raileanu, M. Lomeli, L. Zettlemoyer, N. Cancedda, and T. Scialom",
+      "title": "Toolformer: Language Models Can Teach Themselves to Use Tools",
+      "year": 2023,
+      "venue": "arXiv preprint arXiv:2302.04761",
+      "url": "https://arxiv.org/abs/2302.04761",
+      "purpose": "Establishes that tool invocation capability alone differs from state-bound safety validation (Exp 1)."
+    }
+  ]
+}

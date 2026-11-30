@@ -1,0 +1,20 @@
+# IJIES Submission Requirements Compliance Audit
+
+- **Target Journal:** *International Journal of Intelligent Engineering and Systems* (IJIES), Intelligent Networks and Systems Society (INASS)
+- **URL Checked:** `https://inass.org/wp-content/uploads/2026/...` / `https://inass.org/ijies/` Guidelines for Authors
+- **Verification Date:** `2026-11-30`
+
+---
+
+## 1. Official Format & Structural Requirements Verified Online
+
+| Requirement | Official IJIES Standard | Current Manuscript Status (`IJIES_Final/Manuscript.md`) | Action Required |
+|---|---|---|---|
+| **Page Layout (2027 Transition)** | **CRITICAL UPDATE:** Starting **Vol. 20, No. 1 (2027)**, IJIES officially shifts to a **single-column Microsoft Word template (`IJIES_Format.docx`)** replacing the legacy two-column layout. | Currently Markdown (`296` lines) using IEEE-style prose sections. | Export final revised manuscript strictly into the official **single-column `IJIES_Format.docx` template** retrieved fresh from `inass.org` before portal upload. |
+| **Submission Format & Portal** | `.docx` (Microsoft Word) submitted through the **INASS Mypage** author system (with `.pdf` preview as requested). | Markdown draft only. | Convert equations, tables, and high-DPI PNG/TIFF figures cleanly into `IJIES_Format.docx`. |
+| **Minimum Length** | Minimum **8 formatted pages** (no hard strict upper cap specified in guidelines, typically 10–16 pages). | Currently short (~8–9 pages before Exp 1–3; expanding with Exp 1–3 will comfortably reach ~12–15 formatted pages). | Ensure clean concise density once integrating Exp 1–3 and consolidated tables/figures. |
+| **Front Matter Order** | Title $\to$ Author Names $\to$ Affiliations & Emails $\to$ Abstract (concise single paragraph) $\to$ Keywords. | Currently lacks author list/affiliations (`Title -> Abstract -> Keywords`). | Add full author roster, ORCID/affiliations, and corresponding author email inside `IJIES_Format.docx`. |
+| **Numbered Section Hierarchy** | 1. Introduction $\to$ 2. Related Work $\to$ 3. Materials & Methods / Proposed Method $\to$ 4. Results & Discussion $\to$ 5. Conclusion $\to$ Compulsory Statements $\to$ References. | Matches structure (`Sections 1–5 + Data + AI Tools + References`), missing 4 compulsory end statements. | Add Author Contributions, Funding, Conflicts of Interest, and Ethics/Institutional Review Statement before References. |
+| **Mandatory Citation / Formatting Details** | Sequential IEEE-style numbered citations (`[1]`, `[2]`, ...) in square brackets; SI units; high-resolution readable figures (`>=300 dpi`); equations numbered `(1)`, `(2)`, ... on right margin. | Uses `[1]`–`[18]` cleanly; Equations `(1)`–`(3)` present; misses new references for Exp 2 robust OR + Exp 1 LLM agent baselines (`Bertsimas & Sim`, `Fischetti & Monaci`, `Yao et al. ReAct`, `van Dooren`, `IFCT 2017`). | Expand References from `18` to `24–27` verified scholarly entries; convert Equations `(4)`–`(7)` cleanly into Word Equation Editor. |
+| **Mandatory End-Matter Statements** | 1. **Conflicts of Interest** (COI)<br>2. **Author Contributions** (CRediT-style recommended)<br>3. **Funding Statement**<br>4. **Data Availability**<br>5. **Ethics / Secondary Data Governance Statement**<br>6. **AI Responsibility Statement** (Official policy: AI cannot substitute for human accountability). | Only `Data availability` (`L252–254`) and `Use of artificial intelligence tools` (`L256–258`) exist! | Draft all 6 statements cleanly; explicitly disclose Codex/Gemini coding/manuscript assistance alongside author responsibility and separate experimental `Qwen2.5-3B-Instruct`. |
+| **Plagiarism & Licensing** | Strict automated similarity check (Turnitin/iThenticate-level threshold typically `<15–20%`, zero self-plagiarism from unarchived drafts); signed INASS Copyright Transfer Form (published open-access archive under CC BY-SA 4.0 where applicable). | Clean original writing; must ensure tables/text do not verbatim copy internal `.md` developer notes if previously posted publicly. | Run final similarity check before upload; prepare signed Copyright Transfer Form after acceptance. |

@@ -1,0 +1,16 @@
+{
+  "verified": true,
+  "turns_verified_from_raw_journals": 1344,
+  "journal_files_checked": [
+    "arm0_contemp.turns.jsonl",
+    "arm1_det.turns.jsonl",
+    "arm1b_hybrid.turns.jsonl",
+    "arm2_qwen_raw.turns.jsonl",
+    "arm3_qwen_guarded.turns.jsonl",
+    "same_state_replay.turns.jsonl"
+  ],
+  "sha256_bindings_verified": 19,
+  "statistical_analysis_exact_match": true,
+  "aggregate_summary_exact_match": true,
+  "zero_backend_code_imported_for_validation": true
+}

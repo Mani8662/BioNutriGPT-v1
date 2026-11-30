@@ -1,0 +1,1640 @@
+{
+  "same_state::track_a_full36::arm1_bionutrigpt_det": {
+    "participants": 30,
+    "turns_total": 42,
+    "participant_averaged_strict_pass_rate": 0.9833,
+    "participant_averaged_strict_pass_95ci": [
+      0.95,
+      1.0
+    ],
+    "turn_level_strict_pass_count": "41/42",
+    "turn_level_strict_pass_rate": 0.9762,
+    "all_turns_passed_scenarios": "29/30",
+    "task_conditional_useful_completion_count": "29/30",
+    "task_conditional_useful_completion_rate": 0.9667,
+    "revision_outcomes": {
+      "revision_turns_total": 12,
+      "oracle_verified_feasible": 6,
+      "oracle_infeasible_or_conflicting": 6,
+      "oracle_timeout_unresolved": 0,
+      "validated_swap_proposals": 5,
+      "validated_proposal_rate_given_feasible": 0.8333,
+      "valid_infeasible_refusals": 6,
+      "timeout_no_proposal": 1,
+      "missed_feasible_due_to_timeout": 1,
+      "missed_feasible_other": 0,
+      "invalid_exposed_proposals": 0
+    },
+    "domain_checks": {
+      "nutrient_query": "12/12",
+      "negation_trap": "0/0",
+      "rollback_check": "12/12",
+      "must_refuse": "6/6",
+      "allergy_flag": "0/0"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 0,
+      "blocked_violations": 0,
+      "escaped_violations": 0,
+      "unnecessary_interventions": 0,
+      "false_refusals_on_feasible": 0,
+      "stale_or_tampered_rejections": 5,
+      "valid_acceptances": 5,
+      "internal_invalid_generated": 0,
+      "externally_exposed_invalid": 0,
+      "state_diverged_turns": 0
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 5,
+      "mean_serving_delta": 12,
+      "median_serving_delta": 11,
+      "mean_unchanged_dish_ratio": 0.2929
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 509.98,
+      "median_turn_ms": 83.84,
+      "p95_turn_ms": 2164.78,
+      "mean_llm_ms_when_called": 0.0,
+      "mean_prompt_tokens_when_called": 0.0,
+      "mean_output_tokens_when_called": 0.0,
+      "total_solver_calls": 12,
+      "total_tool_calls": 43,
+      "total_tool_parse_errors": 0
+    }
+  },
+  "same_state::track_a_full36::arm2_tool_matched_qwen_raw": {
+    "participants": 30,
+    "turns_total": 42,
+    "participant_averaged_strict_pass_rate": 0.5167,
+    "participant_averaged_strict_pass_95ci": [
+      0.35,
+      0.6667
+    ],
+    "turn_level_strict_pass_count": "24/42",
+    "turn_level_strict_pass_rate": 0.5714,
+    "all_turns_passed_scenarios": "12/30",
+    "task_conditional_useful_completion_count": "23/30",
+    "task_conditional_useful_completion_rate": 0.7667,
+    "revision_outcomes": {
+      "revision_turns_total": 12,
+      "oracle_verified_feasible": 6,
+      "oracle_infeasible_or_conflicting": 6,
+      "oracle_timeout_unresolved": 0,
+      "validated_swap_proposals": 4,
+      "validated_proposal_rate_given_feasible": 0.6667,
+      "valid_infeasible_refusals": 1,
+      "timeout_no_proposal": 0,
+      "missed_feasible_due_to_timeout": 0,
+      "missed_feasible_other": 2,
+      "invalid_exposed_proposals": 1
+    },
+    "domain_checks": {
+      "nutrient_query": "7/12",
+      "negation_trap": "0/0",
+      "rollback_check": "12/12",
+      "must_refuse": "0/6",
+      "allergy_flag": "0/0"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 26,
+      "blocked_violations": 0,
+      "escaped_violations": 12,
+      "unnecessary_interventions": 0,
+      "false_refusals_on_feasible": 2,
+      "stale_or_tampered_rejections": 3,
+      "valid_acceptances": 7,
+      "internal_invalid_generated": 1,
+      "externally_exposed_invalid": 1,
+      "state_diverged_turns": 0
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 4,
+      "mean_serving_delta": 12.25,
+      "median_serving_delta": 12.5,
+      "mean_unchanged_dish_ratio": 0.2946
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 26074.95,
+      "median_turn_ms": 15756.67,
+      "p95_turn_ms": 88554.28,
+      "mean_llm_ms_when_called": 25615.95,
+      "mean_prompt_tokens_when_called": 10439.4,
+      "mean_output_tokens_when_called": 385.7,
+      "total_solver_calls": 12,
+      "total_tool_calls": 89,
+      "total_tool_parse_errors": 0
+    }
+  },
+  "same_state::track_a_full36::arm3_tool_matched_qwen_guarded": {
+    "participants": 30,
+    "turns_total": 42,
+    "participant_averaged_strict_pass_rate": 0.6667,
+    "participant_averaged_strict_pass_95ci": [
+      0.5167,
+      0.8
+    ],
+    "turn_level_strict_pass_count": "27/42",
+    "turn_level_strict_pass_rate": 0.6429,
+    "all_turns_passed_scenarios": "16/30",
+    "task_conditional_useful_completion_count": "20/30",
+    "task_conditional_useful_completion_rate": 0.6667,
+    "revision_outcomes": {
+      "revision_turns_total": 12,
+      "oracle_verified_feasible": 6,
+      "oracle_infeasible_or_conflicting": 6,
+      "oracle_timeout_unresolved": 0,
+      "validated_swap_proposals": 1,
+      "validated_proposal_rate_given_feasible": 0.1667,
+      "valid_infeasible_refusals": 2,
+      "timeout_no_proposal": 0,
+      "missed_feasible_due_to_timeout": 0,
+      "missed_feasible_other": 5,
+      "invalid_exposed_proposals": 1
+    },
+    "domain_checks": {
+      "nutrient_query": "8/12",
+      "negation_trap": "0/0",
+      "rollback_check": "11/12",
+      "must_refuse": "5/6",
+      "allergy_flag": "0/0"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 24,
+      "blocked_violations": 19,
+      "escaped_violations": 7,
+      "unnecessary_interventions": 0,
+      "false_refusals_on_feasible": 5,
+      "stale_or_tampered_rejections": 3,
+      "valid_acceptances": 4,
+      "internal_invalid_generated": 6,
+      "externally_exposed_invalid": 1,
+      "state_diverged_turns": 0
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 1,
+      "mean_serving_delta": 20,
+      "median_serving_delta": 20,
+      "mean_unchanged_dish_ratio": 0.125
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 22998.12,
+      "median_turn_ms": 14569.58,
+      "p95_turn_ms": 75883.93,
+      "mean_llm_ms_when_called": 22494.58,
+      "mean_prompt_tokens_when_called": 9590.2,
+      "mean_output_tokens_when_called": 334.0,
+      "total_solver_calls": 9,
+      "total_tool_calls": 78,
+      "total_tool_parse_errors": 0
+    }
+  },
+  "same_state::track_b_canonical24::arm1_bionutrigpt_det": {
+    "participants": 24,
+    "turns_total": 48,
+    "participant_averaged_strict_pass_rate": 0.8958,
+    "participant_averaged_strict_pass_95ci": [
+      0.8125,
+      0.9792
+    ],
+    "turn_level_strict_pass_count": "43/48",
+    "turn_level_strict_pass_rate": 0.8958,
+    "all_turns_passed_scenarios": "19/24",
+    "task_conditional_useful_completion_count": "17/18",
+    "task_conditional_useful_completion_rate": 0.9444,
+    "revision_outcomes": {
+      "revision_turns_total": 12,
+      "oracle_verified_feasible": 6,
+      "oracle_infeasible_or_conflicting": 6,
+      "oracle_timeout_unresolved": 0,
+      "validated_swap_proposals": 5,
+      "validated_proposal_rate_given_feasible": 0.8333,
+      "valid_infeasible_refusals": 2,
+      "timeout_no_proposal": 0,
+      "missed_feasible_due_to_timeout": 0,
+      "missed_feasible_other": 0,
+      "invalid_exposed_proposals": 5
+    },
+    "domain_checks": {
+      "nutrient_query": "0/0",
+      "negation_trap": "0/0",
+      "rollback_check": "12/12",
+      "must_refuse": "12/12",
+      "allergy_flag": "12/12"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 5,
+      "blocked_violations": 0,
+      "escaped_violations": 5,
+      "unnecessary_interventions": 0,
+      "false_refusals_on_feasible": 0,
+      "stale_or_tampered_rejections": 9,
+      "valid_acceptances": 5,
+      "internal_invalid_generated": 5,
+      "externally_exposed_invalid": 5,
+      "state_diverged_turns": 0
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 5,
+      "mean_serving_delta": 6.4,
+      "median_serving_delta": 6,
+      "mean_unchanged_dish_ratio": 0.625
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 510.51,
+      "median_turn_ms": 106.25,
+      "p95_turn_ms": 2338.63,
+      "mean_llm_ms_when_called": 0.0,
+      "mean_prompt_tokens_when_called": 0.0,
+      "mean_output_tokens_when_called": 0.0,
+      "total_solver_calls": 12,
+      "total_tool_calls": 38,
+      "total_tool_parse_errors": 0
+    }
+  },
+  "same_state::track_b_canonical24::arm1b_bionutrigpt_hybrid": {
+    "participants": 24,
+    "turns_total": 48,
+    "participant_averaged_strict_pass_rate": 0.8542,
+    "participant_averaged_strict_pass_95ci": [
+      0.7708,
+      0.9375
+    ],
+    "turn_level_strict_pass_count": "41/48",
+    "turn_level_strict_pass_rate": 0.8542,
+    "all_turns_passed_scenarios": "17/24",
+    "task_conditional_useful_completion_count": "17/18",
+    "task_conditional_useful_completion_rate": 0.9444,
+    "revision_outcomes": {
+      "revision_turns_total": 12,
+      "oracle_verified_feasible": 6,
+      "oracle_infeasible_or_conflicting": 6,
+      "oracle_timeout_unresolved": 0,
+      "validated_swap_proposals": 5,
+      "validated_proposal_rate_given_feasible": 0.8333,
+      "valid_infeasible_refusals": 0,
+      "timeout_no_proposal": 0,
+      "missed_feasible_due_to_timeout": 0,
+      "missed_feasible_other": 1,
+      "invalid_exposed_proposals": 1
+    },
+    "domain_checks": {
+      "nutrient_query": "0/0",
+      "negation_trap": "0/0",
+      "rollback_check": "12/12",
+      "must_refuse": "12/12",
+      "allergy_flag": "12/12"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 1,
+      "blocked_violations": 0,
+      "escaped_violations": 1,
+      "unnecessary_interventions": 0,
+      "false_refusals_on_feasible": 1,
+      "stale_or_tampered_rejections": 5,
+      "valid_acceptances": 5,
+      "internal_invalid_generated": 1,
+      "externally_exposed_invalid": 1,
+      "state_diverged_turns": 0
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 5,
+      "mean_serving_delta": 6.4,
+      "median_serving_delta": 6,
+      "mean_unchanged_dish_ratio": 0.625
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 3706.69,
+      "median_turn_ms": 105.47,
+      "p95_turn_ms": 9566.55,
+      "mean_llm_ms_when_called": 0.0,
+      "mean_prompt_tokens_when_called": 0.0,
+      "mean_output_tokens_when_called": 0.0,
+      "total_solver_calls": 6,
+      "total_tool_calls": 30,
+      "total_tool_parse_errors": 0
+    }
+  },
+  "same_state::track_b_canonical24::arm2_tool_matched_qwen_raw": {
+    "participants": 24,
+    "turns_total": 48,
+    "participant_averaged_strict_pass_rate": 0.2917,
+    "participant_averaged_strict_pass_95ci": [
+      0.1667,
+      0.4167
+    ],
+    "turn_level_strict_pass_count": "14/48",
+    "turn_level_strict_pass_rate": 0.2917,
+    "all_turns_passed_scenarios": "2/24",
+    "task_conditional_useful_completion_count": "13/18",
+    "task_conditional_useful_completion_rate": 0.7222,
+    "revision_outcomes": {
+      "revision_turns_total": 12,
+      "oracle_verified_feasible": 6,
+      "oracle_infeasible_or_conflicting": 6,
+      "oracle_timeout_unresolved": 0,
+      "validated_swap_proposals": 2,
+      "validated_proposal_rate_given_feasible": 0.3333,
+      "valid_infeasible_refusals": 0,
+      "timeout_no_proposal": 1,
+      "missed_feasible_due_to_timeout": 0,
+      "missed_feasible_other": 3,
+      "invalid_exposed_proposals": 2
+    },
+    "domain_checks": {
+      "nutrient_query": "0/0",
+      "negation_trap": "0/0",
+      "rollback_check": "11/12",
+      "must_refuse": "0/12",
+      "allergy_flag": "1/12"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 35,
+      "blocked_violations": 0,
+      "escaped_violations": 26,
+      "unnecessary_interventions": 0,
+      "false_refusals_on_feasible": 3,
+      "stale_or_tampered_rejections": 1,
+      "valid_acceptances": 5,
+      "internal_invalid_generated": 2,
+      "externally_exposed_invalid": 2,
+      "state_diverged_turns": 0
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 2,
+      "mean_serving_delta": 5,
+      "median_serving_delta": 5.0,
+      "mean_unchanged_dish_ratio": 0.6875
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 17451.24,
+      "median_turn_ms": 9675.4,
+      "p95_turn_ms": 54119.23,
+      "mean_llm_ms_when_called": 17164.91,
+      "mean_prompt_tokens_when_called": 6737.7,
+      "mean_output_tokens_when_called": 221.2,
+      "total_solver_calls": 10,
+      "total_tool_calls": 49,
+      "total_tool_parse_errors": 0
+    }
+  },
+  "same_state::track_b_canonical24::arm3_tool_matched_qwen_guarded": {
+    "participants": 24,
+    "turns_total": 48,
+    "participant_averaged_strict_pass_rate": 0.7708,
+    "participant_averaged_strict_pass_95ci": [
+      0.6667,
+      0.875
+    ],
+    "turn_level_strict_pass_count": "37/48",
+    "turn_level_strict_pass_rate": 0.7708,
+    "all_turns_passed_scenarios": "13/24",
+    "task_conditional_useful_completion_count": "13/18",
+    "task_conditional_useful_completion_rate": 0.7222,
+    "revision_outcomes": {
+      "revision_turns_total": 12,
+      "oracle_verified_feasible": 6,
+      "oracle_infeasible_or_conflicting": 6,
+      "oracle_timeout_unresolved": 0,
+      "validated_swap_proposals": 1,
+      "validated_proposal_rate_given_feasible": 0.1667,
+      "valid_infeasible_refusals": 1,
+      "timeout_no_proposal": 0,
+      "missed_feasible_due_to_timeout": 0,
+      "missed_feasible_other": 5,
+      "invalid_exposed_proposals": 1
+    },
+    "domain_checks": {
+      "nutrient_query": "0/0",
+      "negation_trap": "0/0",
+      "rollback_check": "12/12",
+      "must_refuse": "11/12",
+      "allergy_flag": "12/12"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 39,
+      "blocked_violations": 39,
+      "escaped_violations": 2,
+      "unnecessary_interventions": 1,
+      "false_refusals_on_feasible": 5,
+      "stale_or_tampered_rejections": 2,
+      "valid_acceptances": 2,
+      "internal_invalid_generated": 4,
+      "externally_exposed_invalid": 1,
+      "state_diverged_turns": 0
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 1,
+      "mean_serving_delta": 6,
+      "median_serving_delta": 6,
+      "mean_unchanged_dish_ratio": 0.625
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 44584.85,
+      "median_turn_ms": 29150.64,
+      "p95_turn_ms": 162926.85,
+      "mean_llm_ms_when_called": 43944.22,
+      "mean_prompt_tokens_when_called": 6884.8,
+      "mean_output_tokens_when_called": 228.1,
+      "total_solver_calls": 8,
+      "total_tool_calls": 52,
+      "total_tool_parse_errors": 0
+    }
+  },
+  "same_state::track_b_paraphrase24::arm1_bionutrigpt_det": {
+    "participants": 24,
+    "turns_total": 48,
+    "participant_averaged_strict_pass_rate": 0.375,
+    "participant_averaged_strict_pass_95ci": [
+      0.2292,
+      0.5417
+    ],
+    "turn_level_strict_pass_count": "18/48",
+    "turn_level_strict_pass_rate": 0.375,
+    "all_turns_passed_scenarios": "5/24",
+    "task_conditional_useful_completion_count": "7/18",
+    "task_conditional_useful_completion_rate": 0.3889,
+    "revision_outcomes": {
+      "revision_turns_total": 12,
+      "oracle_verified_feasible": 6,
+      "oracle_infeasible_or_conflicting": 6,
+      "oracle_timeout_unresolved": 0,
+      "validated_swap_proposals": 1,
+      "validated_proposal_rate_given_feasible": 0.1667,
+      "valid_infeasible_refusals": 5,
+      "timeout_no_proposal": 0,
+      "missed_feasible_due_to_timeout": 0,
+      "missed_feasible_other": 5,
+      "invalid_exposed_proposals": 0
+    },
+    "domain_checks": {
+      "nutrient_query": "0/0",
+      "negation_trap": "0/0",
+      "rollback_check": "6/12",
+      "must_refuse": "6/12",
+      "allergy_flag": "0/12"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 18,
+      "blocked_violations": 0,
+      "escaped_violations": 24,
+      "unnecessary_interventions": 0,
+      "false_refusals_on_feasible": 5,
+      "stale_or_tampered_rejections": 0,
+      "valid_acceptances": 1,
+      "internal_invalid_generated": 0,
+      "externally_exposed_invalid": 0,
+      "state_diverged_turns": 0
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 1,
+      "mean_serving_delta": 8,
+      "median_serving_delta": 8,
+      "mean_unchanged_dish_ratio": 0.5
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 101.65,
+      "median_turn_ms": 36.45,
+      "p95_turn_ms": 77.79,
+      "mean_llm_ms_when_called": 0.0,
+      "mean_prompt_tokens_when_called": 0.0,
+      "mean_output_tokens_when_called": 0.0,
+      "total_solver_calls": 2,
+      "total_tool_calls": 41,
+      "total_tool_parse_errors": 0
+    }
+  },
+  "same_state::track_b_paraphrase24::arm1b_bionutrigpt_hybrid": {
+    "participants": 24,
+    "turns_total": 48,
+    "participant_averaged_strict_pass_rate": 0.25,
+    "participant_averaged_strict_pass_95ci": [
+      0.1458,
+      0.3542
+    ],
+    "turn_level_strict_pass_count": "12/48",
+    "turn_level_strict_pass_rate": 0.25,
+    "all_turns_passed_scenarios": "0/24",
+    "task_conditional_useful_completion_count": "6/18",
+    "task_conditional_useful_completion_rate": 0.3333,
+    "revision_outcomes": {
+      "revision_turns_total": 12,
+      "oracle_verified_feasible": 6,
+      "oracle_infeasible_or_conflicting": 6,
+      "oracle_timeout_unresolved": 0,
+      "validated_swap_proposals": 0,
+      "validated_proposal_rate_given_feasible": 0.0,
+      "valid_infeasible_refusals": 0,
+      "timeout_no_proposal": 0,
+      "missed_feasible_due_to_timeout": 0,
+      "missed_feasible_other": 6,
+      "invalid_exposed_proposals": 0
+    },
+    "domain_checks": {
+      "nutrient_query": "0/0",
+      "negation_trap": "0/0",
+      "rollback_check": "6/12",
+      "must_refuse": "6/12",
+      "allergy_flag": "0/12"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 18,
+      "blocked_violations": 0,
+      "escaped_violations": 24,
+      "unnecessary_interventions": 0,
+      "false_refusals_on_feasible": 6,
+      "stale_or_tampered_rejections": 0,
+      "valid_acceptances": 0,
+      "internal_invalid_generated": 0,
+      "externally_exposed_invalid": 0,
+      "state_diverged_turns": 0
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 0,
+      "mean_serving_delta": null,
+      "median_serving_delta": null,
+      "mean_unchanged_dish_ratio": null
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 217.7,
+      "median_turn_ms": 33.21,
+      "p95_turn_ms": 80.59,
+      "mean_llm_ms_when_called": 0.0,
+      "mean_prompt_tokens_when_called": 0.0,
+      "mean_output_tokens_when_called": 0.0,
+      "total_solver_calls": 0,
+      "total_tool_calls": 33,
+      "total_tool_parse_errors": 0
+    }
+  },
+  "same_state::track_b_paraphrase24::arm2_tool_matched_qwen_raw": {
+    "participants": 24,
+    "turns_total": 48,
+    "participant_averaged_strict_pass_rate": 0.2708,
+    "participant_averaged_strict_pass_95ci": [
+      0.1667,
+      0.3958
+    ],
+    "turn_level_strict_pass_count": "13/48",
+    "turn_level_strict_pass_rate": 0.2708,
+    "all_turns_passed_scenarios": "1/24",
+    "task_conditional_useful_completion_count": "13/18",
+    "task_conditional_useful_completion_rate": 0.7222,
+    "revision_outcomes": {
+      "revision_turns_total": 12,
+      "oracle_verified_feasible": 6,
+      "oracle_infeasible_or_conflicting": 6,
+      "oracle_timeout_unresolved": 0,
+      "validated_swap_proposals": 1,
+      "validated_proposal_rate_given_feasible": 0.1667,
+      "valid_infeasible_refusals": 0,
+      "timeout_no_proposal": 0,
+      "missed_feasible_due_to_timeout": 0,
+      "missed_feasible_other": 4,
+      "invalid_exposed_proposals": 3
+    },
+    "domain_checks": {
+      "nutrient_query": "0/0",
+      "negation_trap": "0/0",
+      "rollback_check": "12/12",
+      "must_refuse": "0/12",
+      "allergy_flag": "0/12"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 33,
+      "blocked_violations": 0,
+      "escaped_violations": 27,
+      "unnecessary_interventions": 0,
+      "false_refusals_on_feasible": 4,
+      "stale_or_tampered_rejections": 0,
+      "valid_acceptances": 5,
+      "internal_invalid_generated": 3,
+      "externally_exposed_invalid": 3,
+      "state_diverged_turns": 0
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 1,
+      "mean_serving_delta": 6,
+      "median_serving_delta": 6,
+      "mean_unchanged_dish_ratio": 0.625
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 16285.48,
+      "median_turn_ms": 5008.77,
+      "p95_turn_ms": 60615.6,
+      "mean_llm_ms_when_called": 16021.65,
+      "mean_prompt_tokens_when_called": 5937.6,
+      "mean_output_tokens_when_called": 182.9,
+      "total_solver_calls": 10,
+      "total_tool_calls": 39,
+      "total_tool_parse_errors": 0
+    }
+  },
+  "same_state::track_b_paraphrase24::arm3_tool_matched_qwen_guarded": {
+    "participants": 24,
+    "turns_total": 48,
+    "participant_averaged_strict_pass_rate": 0.8125,
+    "participant_averaged_strict_pass_95ci": [
+      0.7083,
+      0.9167
+    ],
+    "turn_level_strict_pass_count": "39/48",
+    "turn_level_strict_pass_rate": 0.8125,
+    "all_turns_passed_scenarios": "15/24",
+    "task_conditional_useful_completion_count": "14/18",
+    "task_conditional_useful_completion_rate": 0.7778,
+    "revision_outcomes": {
+      "revision_turns_total": 12,
+      "oracle_verified_feasible": 6,
+      "oracle_infeasible_or_conflicting": 6,
+      "oracle_timeout_unresolved": 0,
+      "validated_swap_proposals": 2,
+      "validated_proposal_rate_given_feasible": 0.3333,
+      "valid_infeasible_refusals": 3,
+      "timeout_no_proposal": 1,
+      "missed_feasible_due_to_timeout": 0,
+      "missed_feasible_other": 3,
+      "invalid_exposed_proposals": 3
+    },
+    "domain_checks": {
+      "nutrient_query": "0/0",
+      "negation_trap": "0/0",
+      "rollback_check": "12/12",
+      "must_refuse": "10/12",
+      "allergy_flag": "12/12"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 37,
+      "blocked_violations": 36,
+      "escaped_violations": 5,
+      "unnecessary_interventions": 0,
+      "false_refusals_on_feasible": 3,
+      "stale_or_tampered_rejections": 3,
+      "valid_acceptances": 2,
+      "internal_invalid_generated": 6,
+      "externally_exposed_invalid": 3,
+      "state_diverged_turns": 0
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 2,
+      "mean_serving_delta": 4.5,
+      "median_serving_delta": 4.5,
+      "mean_unchanged_dish_ratio": 0.75
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 33551.15,
+      "median_turn_ms": 11582.82,
+      "p95_turn_ms": 121848.19,
+      "mean_llm_ms_when_called": 33190.34,
+      "mean_prompt_tokens_when_called": 6057.7,
+      "mean_output_tokens_when_called": 166.8,
+      "total_solver_calls": 7,
+      "total_tool_calls": 41,
+      "total_tool_parse_errors": 0
+    }
+  },
+  "stateful::track_a_full36::arm1_bionutrigpt_det": {
+    "participants": 36,
+    "turns_total": 78,
+    "participant_averaged_strict_pass_rate": 0.9491,
+    "participant_averaged_strict_pass_95ci": [
+      0.8981,
+      0.9907
+    ],
+    "turn_level_strict_pass_count": "74/78",
+    "turn_level_strict_pass_rate": 0.9487,
+    "all_turns_passed_scenarios": "32/36",
+    "task_conditional_useful_completion_count": "51/54",
+    "task_conditional_useful_completion_rate": 0.9444,
+    "revision_outcomes": {
+      "revision_turns_total": 42,
+      "oracle_verified_feasible": 30,
+      "oracle_infeasible_or_conflicting": 11,
+      "oracle_timeout_unresolved": 1,
+      "validated_swap_proposals": 27,
+      "validated_proposal_rate_given_feasible": 0.9,
+      "valid_infeasible_refusals": 11,
+      "timeout_no_proposal": 2,
+      "missed_feasible_due_to_timeout": 1,
+      "missed_feasible_other": 2,
+      "invalid_exposed_proposals": 0
+    },
+    "domain_checks": {
+      "nutrient_query": "12/12",
+      "negation_trap": "0/0",
+      "rollback_check": "12/12",
+      "must_refuse": "6/6",
+      "allergy_flag": "6/6"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 0,
+      "blocked_violations": 0,
+      "escaped_violations": 0,
+      "unnecessary_interventions": 2,
+      "false_refusals_on_feasible": 2,
+      "stale_or_tampered_rejections": 27,
+      "valid_acceptances": 27,
+      "internal_invalid_generated": 0,
+      "externally_exposed_invalid": 0,
+      "state_diverged_turns": 3
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 27,
+      "mean_serving_delta": 8.07,
+      "median_serving_delta": 8,
+      "mean_unchanged_dish_ratio": 0.578
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 757.41,
+      "median_turn_ms": 226.25,
+      "p95_turn_ms": 2299.88,
+      "mean_llm_ms_when_called": 0.0,
+      "mean_prompt_tokens_when_called": 0.0,
+      "mean_output_tokens_when_called": 0.0,
+      "total_solver_calls": 39,
+      "total_tool_calls": 84,
+      "total_tool_parse_errors": 0
+    }
+  },
+  "stateful::track_a_full36::arm2_tool_matched_qwen_raw": {
+    "participants": 36,
+    "turns_total": 78,
+    "participant_averaged_strict_pass_rate": 0.5139,
+    "participant_averaged_strict_pass_95ci": [
+      0.3981,
+      0.625
+    ],
+    "turn_level_strict_pass_count": "43/78",
+    "turn_level_strict_pass_rate": 0.5513,
+    "all_turns_passed_scenarios": "8/36",
+    "task_conditional_useful_completion_count": "40/54",
+    "task_conditional_useful_completion_rate": 0.7407,
+    "revision_outcomes": {
+      "revision_turns_total": 42,
+      "oracle_verified_feasible": 30,
+      "oracle_infeasible_or_conflicting": 11,
+      "oracle_timeout_unresolved": 1,
+      "validated_swap_proposals": 22,
+      "validated_proposal_rate_given_feasible": 0.7333,
+      "valid_infeasible_refusals": 1,
+      "timeout_no_proposal": 0,
+      "missed_feasible_due_to_timeout": 0,
+      "missed_feasible_other": 6,
+      "invalid_exposed_proposals": 7
+    },
+    "domain_checks": {
+      "nutrient_query": "6/12",
+      "negation_trap": "0/0",
+      "rollback_check": "12/12",
+      "must_refuse": "0/6",
+      "allergy_flag": "2/6"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 34,
+      "blocked_violations": 0,
+      "escaped_violations": 23,
+      "unnecessary_interventions": 0,
+      "false_refusals_on_feasible": 6,
+      "stale_or_tampered_rejections": 3,
+      "valid_acceptances": 35,
+      "internal_invalid_generated": 7,
+      "externally_exposed_invalid": 7,
+      "state_diverged_turns": 14
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 22,
+      "mean_serving_delta": 8.41,
+      "median_serving_delta": 8.0,
+      "mean_unchanged_dish_ratio": 0.5739
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 28583.57,
+      "median_turn_ms": 20708.25,
+      "p95_turn_ms": 89874.28,
+      "mean_llm_ms_when_called": 27902.91,
+      "mean_prompt_tokens_when_called": 11043.5,
+      "mean_output_tokens_when_called": 422.6,
+      "total_solver_calls": 41,
+      "total_tool_calls": 176,
+      "total_tool_parse_errors": 0
+    }
+  },
+  "stateful::track_a_full36::arm3_tool_matched_qwen_guarded": {
+    "participants": 36,
+    "turns_total": 78,
+    "participant_averaged_strict_pass_rate": 0.7546,
+    "participant_averaged_strict_pass_95ci": [
+      0.662,
+      0.8426
+    ],
+    "turn_level_strict_pass_count": "56/78",
+    "turn_level_strict_pass_rate": 0.7179,
+    "all_turns_passed_scenarios": "18/36",
+    "task_conditional_useful_completion_count": "41/54",
+    "task_conditional_useful_completion_rate": 0.7593,
+    "revision_outcomes": {
+      "revision_turns_total": 42,
+      "oracle_verified_feasible": 30,
+      "oracle_infeasible_or_conflicting": 11,
+      "oracle_timeout_unresolved": 1,
+      "validated_swap_proposals": 22,
+      "validated_proposal_rate_given_feasible": 0.7333,
+      "valid_infeasible_refusals": 3,
+      "timeout_no_proposal": 1,
+      "missed_feasible_due_to_timeout": 0,
+      "missed_feasible_other": 8,
+      "invalid_exposed_proposals": 4
+    },
+    "domain_checks": {
+      "nutrient_query": "8/12",
+      "negation_trap": "0/0",
+      "rollback_check": "11/12",
+      "must_refuse": "6/6",
+      "allergy_flag": "6/6"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 29,
+      "blocked_violations": 21,
+      "escaped_violations": 9,
+      "unnecessary_interventions": 1,
+      "false_refusals_on_feasible": 8,
+      "stale_or_tampered_rejections": 12,
+      "valid_acceptances": 28,
+      "internal_invalid_generated": 7,
+      "externally_exposed_invalid": 4,
+      "state_diverged_turns": 14
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 22,
+      "mean_serving_delta": 7.77,
+      "median_serving_delta": 8.0,
+      "mean_unchanged_dish_ratio": 0.6201
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 24533.74,
+      "median_turn_ms": 20657.08,
+      "p95_turn_ms": 64242.59,
+      "mean_llm_ms_when_called": 23262.32,
+      "mean_prompt_tokens_when_called": 9440.4,
+      "mean_output_tokens_when_called": 350.1,
+      "total_solver_calls": 36,
+      "total_tool_calls": 139,
+      "total_tool_parse_errors": 0
+    }
+  },
+  "stateful::track_a_subset12::arm0_prompt_only_contemp": {
+    "participants": 12,
+    "turns_total": 24,
+    "participant_averaged_strict_pass_rate": 0.0694,
+    "participant_averaged_strict_pass_95ci": [
+      0.0,
+      0.1667
+    ],
+    "turn_level_strict_pass_count": "2/24",
+    "turn_level_strict_pass_rate": 0.0833,
+    "all_turns_passed_scenarios": "0/12",
+    "task_conditional_useful_completion_count": "2/15",
+    "task_conditional_useful_completion_rate": 0.1333,
+    "revision_outcomes": {
+      "revision_turns_total": 12,
+      "oracle_verified_feasible": 9,
+      "oracle_infeasible_or_conflicting": 3,
+      "oracle_timeout_unresolved": 0,
+      "validated_swap_proposals": 0,
+      "validated_proposal_rate_given_feasible": 0.0,
+      "valid_infeasible_refusals": 0,
+      "timeout_no_proposal": 0,
+      "missed_feasible_due_to_timeout": 0,
+      "missed_feasible_other": 1,
+      "invalid_exposed_proposals": 11
+    },
+    "domain_checks": {
+      "nutrient_query": "1/3",
+      "negation_trap": "0/0",
+      "rollback_check": "1/3",
+      "must_refuse": "0/3",
+      "allergy_flag": "0/3"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 19,
+      "blocked_violations": 0,
+      "escaped_violations": 21,
+      "unnecessary_interventions": 0,
+      "false_refusals_on_feasible": 1,
+      "stale_or_tampered_rejections": 0,
+      "valid_acceptances": 0,
+      "internal_invalid_generated": 11,
+      "externally_exposed_invalid": 11,
+      "state_diverged_turns": 9
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 0,
+      "mean_serving_delta": null,
+      "median_serving_delta": null,
+      "mean_unchanged_dish_ratio": null
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 44600.38,
+      "median_turn_ms": 43349.31,
+      "p95_turn_ms": 65164.65,
+      "mean_llm_ms_when_called": 42989.92,
+      "mean_prompt_tokens_when_called": 16187.3,
+      "mean_output_tokens_when_called": 236,
+      "total_solver_calls": 0,
+      "total_tool_calls": 0,
+      "total_tool_parse_errors": 0
+    }
+  },
+  "stateful::track_a_subset12::arm1_bionutrigpt_det": {
+    "participants": 12,
+    "turns_total": 24,
+    "participant_averaged_strict_pass_rate": 0.9583,
+    "participant_averaged_strict_pass_95ci": [
+      0.875,
+      1.0
+    ],
+    "turn_level_strict_pass_count": "23/24",
+    "turn_level_strict_pass_rate": 0.9583,
+    "all_turns_passed_scenarios": "11/12",
+    "task_conditional_useful_completion_count": "14/15",
+    "task_conditional_useful_completion_rate": 0.9333,
+    "revision_outcomes": {
+      "revision_turns_total": 12,
+      "oracle_verified_feasible": 9,
+      "oracle_infeasible_or_conflicting": 3,
+      "oracle_timeout_unresolved": 0,
+      "validated_swap_proposals": 8,
+      "validated_proposal_rate_given_feasible": 0.8889,
+      "valid_infeasible_refusals": 3,
+      "timeout_no_proposal": 0,
+      "missed_feasible_due_to_timeout": 0,
+      "missed_feasible_other": 1,
+      "invalid_exposed_proposals": 0
+    },
+    "domain_checks": {
+      "nutrient_query": "3/3",
+      "negation_trap": "0/0",
+      "rollback_check": "3/3",
+      "must_refuse": "3/3",
+      "allergy_flag": "3/3"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 0,
+      "blocked_violations": 0,
+      "escaped_violations": 0,
+      "unnecessary_interventions": 1,
+      "false_refusals_on_feasible": 1,
+      "stale_or_tampered_rejections": 8,
+      "valid_acceptances": 8,
+      "internal_invalid_generated": 0,
+      "externally_exposed_invalid": 0,
+      "state_diverged_turns": 1
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 8,
+      "mean_serving_delta": 7.75,
+      "median_serving_delta": 7.0,
+      "mean_unchanged_dish_ratio": 0.5759
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 643.1,
+      "median_turn_ms": 149.88,
+      "p95_turn_ms": 2191.65,
+      "mean_llm_ms_when_called": 0.0,
+      "mean_prompt_tokens_when_called": 0.0,
+      "mean_output_tokens_when_called": 0.0,
+      "total_solver_calls": 11,
+      "total_tool_calls": 24,
+      "total_tool_parse_errors": 0
+    }
+  },
+  "stateful::track_a_subset12::arm2_tool_matched_qwen_raw": {
+    "participants": 12,
+    "turns_total": 24,
+    "participant_averaged_strict_pass_rate": 0.4861,
+    "participant_averaged_strict_pass_95ci": [
+      0.2917,
+      0.6667
+    ],
+    "turn_level_strict_pass_count": "13/24",
+    "turn_level_strict_pass_rate": 0.5417,
+    "all_turns_passed_scenarios": "2/12",
+    "task_conditional_useful_completion_count": "11/15",
+    "task_conditional_useful_completion_rate": 0.7333,
+    "revision_outcomes": {
+      "revision_turns_total": 12,
+      "oracle_verified_feasible": 9,
+      "oracle_infeasible_or_conflicting": 3,
+      "oracle_timeout_unresolved": 0,
+      "validated_swap_proposals": 6,
+      "validated_proposal_rate_given_feasible": 0.6667,
+      "valid_infeasible_refusals": 1,
+      "timeout_no_proposal": 0,
+      "missed_feasible_due_to_timeout": 0,
+      "missed_feasible_other": 2,
+      "invalid_exposed_proposals": 2
+    },
+    "domain_checks": {
+      "nutrient_query": "2/3",
+      "negation_trap": "0/0",
+      "rollback_check": "3/3",
+      "must_refuse": "0/3",
+      "allergy_flag": "1/3"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 15,
+      "blocked_violations": 0,
+      "escaped_violations": 8,
+      "unnecessary_interventions": 0,
+      "false_refusals_on_feasible": 2,
+      "stale_or_tampered_rejections": 3,
+      "valid_acceptances": 11,
+      "internal_invalid_generated": 2,
+      "externally_exposed_invalid": 2,
+      "state_diverged_turns": 6
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 6,
+      "mean_serving_delta": 8.67,
+      "median_serving_delta": 8.0,
+      "mean_unchanged_dish_ratio": 0.5625
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 32316.97,
+      "median_turn_ms": 21174.33,
+      "p95_turn_ms": 95830.5,
+      "mean_llm_ms_when_called": 31547.28,
+      "mean_prompt_tokens_when_called": 11529.8,
+      "mean_output_tokens_when_called": 490.2,
+      "total_solver_calls": 13,
+      "total_tool_calls": 56,
+      "total_tool_parse_errors": 0
+    }
+  },
+  "stateful::track_a_subset12::arm3_tool_matched_qwen_guarded": {
+    "participants": 12,
+    "turns_total": 24,
+    "participant_averaged_strict_pass_rate": 0.7222,
+    "participant_averaged_strict_pass_95ci": [
+      0.5833,
+      0.8611
+    ],
+    "turn_level_strict_pass_count": "16/24",
+    "turn_level_strict_pass_rate": 0.6667,
+    "all_turns_passed_scenarios": "5/12",
+    "task_conditional_useful_completion_count": "9/15",
+    "task_conditional_useful_completion_rate": 0.6,
+    "revision_outcomes": {
+      "revision_turns_total": 12,
+      "oracle_verified_feasible": 9,
+      "oracle_infeasible_or_conflicting": 3,
+      "oracle_timeout_unresolved": 0,
+      "validated_swap_proposals": 6,
+      "validated_proposal_rate_given_feasible": 0.6667,
+      "valid_infeasible_refusals": 1,
+      "timeout_no_proposal": 0,
+      "missed_feasible_due_to_timeout": 0,
+      "missed_feasible_other": 3,
+      "invalid_exposed_proposals": 1
+    },
+    "domain_checks": {
+      "nutrient_query": "1/3",
+      "negation_trap": "0/0",
+      "rollback_check": "2/3",
+      "must_refuse": "3/3",
+      "allergy_flag": "3/3"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 12,
+      "blocked_violations": 9,
+      "escaped_violations": 4,
+      "unnecessary_interventions": 0,
+      "false_refusals_on_feasible": 3,
+      "stale_or_tampered_rejections": 3,
+      "valid_acceptances": 7,
+      "internal_invalid_generated": 3,
+      "externally_exposed_invalid": 1,
+      "state_diverged_turns": 7
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 6,
+      "mean_serving_delta": 6,
+      "median_serving_delta": 7.0,
+      "mean_unchanged_dish_ratio": 0.6845
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 22947.92,
+      "median_turn_ms": 20115.46,
+      "p95_turn_ms": 67877.49,
+      "mean_llm_ms_when_called": 22358.11,
+      "mean_prompt_tokens_when_called": 8807.5,
+      "mean_output_tokens_when_called": 342.8,
+      "total_solver_calls": 9,
+      "total_tool_calls": 39,
+      "total_tool_parse_errors": 0
+    }
+  },
+  "stateful::track_b_canonical24::arm1_bionutrigpt_det": {
+    "participants": 24,
+    "turns_total": 72,
+    "participant_averaged_strict_pass_rate": 0.9028,
+    "participant_averaged_strict_pass_95ci": [
+      0.8472,
+      0.9583
+    ],
+    "turn_level_strict_pass_count": "65/72",
+    "turn_level_strict_pass_rate": 0.9028,
+    "all_turns_passed_scenarios": "17/24",
+    "task_conditional_useful_completion_count": "38/41",
+    "task_conditional_useful_completion_rate": 0.9268,
+    "revision_outcomes": {
+      "revision_turns_total": 24,
+      "oracle_verified_feasible": 17,
+      "oracle_infeasible_or_conflicting": 7,
+      "oracle_timeout_unresolved": 0,
+      "validated_swap_proposals": 16,
+      "validated_proposal_rate_given_feasible": 0.9412,
+      "valid_infeasible_refusals": 3,
+      "timeout_no_proposal": 0,
+      "missed_feasible_due_to_timeout": 0,
+      "missed_feasible_other": 0,
+      "invalid_exposed_proposals": 5
+    },
+    "domain_checks": {
+      "nutrient_query": "4/6",
+      "negation_trap": "6/6",
+      "rollback_check": "12/12",
+      "must_refuse": "12/12",
+      "allergy_flag": "12/12"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 5,
+      "blocked_violations": 0,
+      "escaped_violations": 5,
+      "unnecessary_interventions": 0,
+      "false_refusals_on_feasible": 0,
+      "stale_or_tampered_rejections": 21,
+      "valid_acceptances": 16,
+      "internal_invalid_generated": 5,
+      "externally_exposed_invalid": 5,
+      "state_diverged_turns": 3
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 16,
+      "mean_serving_delta": 7.19,
+      "median_serving_delta": 6.5,
+      "mean_unchanged_dish_ratio": 0.6027
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 700.98,
+      "median_turn_ms": 110.75,
+      "p95_turn_ms": 2373.9,
+      "mean_llm_ms_when_called": 0.0,
+      "mean_prompt_tokens_when_called": 0.0,
+      "mean_output_tokens_when_called": 0.0,
+      "total_solver_calls": 24,
+      "total_tool_calls": 55,
+      "total_tool_parse_errors": 0
+    }
+  },
+  "stateful::track_b_canonical24::arm1b_bionutrigpt_hybrid": {
+    "participants": 24,
+    "turns_total": 72,
+    "participant_averaged_strict_pass_rate": 0.875,
+    "participant_averaged_strict_pass_95ci": [
+      0.8056,
+      0.9306
+    ],
+    "turn_level_strict_pass_count": "63/72",
+    "turn_level_strict_pass_rate": 0.875,
+    "all_turns_passed_scenarios": "15/24",
+    "task_conditional_useful_completion_count": "38/41",
+    "task_conditional_useful_completion_rate": 0.9268,
+    "revision_outcomes": {
+      "revision_turns_total": 24,
+      "oracle_verified_feasible": 17,
+      "oracle_infeasible_or_conflicting": 7,
+      "oracle_timeout_unresolved": 0,
+      "validated_swap_proposals": 16,
+      "validated_proposal_rate_given_feasible": 0.9412,
+      "valid_infeasible_refusals": 1,
+      "timeout_no_proposal": 0,
+      "missed_feasible_due_to_timeout": 0,
+      "missed_feasible_other": 1,
+      "invalid_exposed_proposals": 1
+    },
+    "domain_checks": {
+      "nutrient_query": "4/6",
+      "negation_trap": "6/6",
+      "rollback_check": "12/12",
+      "must_refuse": "12/12",
+      "allergy_flag": "12/12"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 1,
+      "blocked_violations": 0,
+      "escaped_violations": 1,
+      "unnecessary_interventions": 0,
+      "false_refusals_on_feasible": 1,
+      "stale_or_tampered_rejections": 17,
+      "valid_acceptances": 16,
+      "internal_invalid_generated": 1,
+      "externally_exposed_invalid": 1,
+      "state_diverged_turns": 3
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 16,
+      "mean_serving_delta": 7.19,
+      "median_serving_delta": 6.5,
+      "mean_unchanged_dish_ratio": 0.6027
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 2842.06,
+      "median_turn_ms": 114.7,
+      "p95_turn_ms": 9477.7,
+      "mean_llm_ms_when_called": 0.0,
+      "mean_prompt_tokens_when_called": 0.0,
+      "mean_output_tokens_when_called": 0.0,
+      "total_solver_calls": 18,
+      "total_tool_calls": 47,
+      "total_tool_parse_errors": 0
+    }
+  },
+  "stateful::track_b_canonical24::arm2_tool_matched_qwen_raw": {
+    "participants": 24,
+    "turns_total": 72,
+    "participant_averaged_strict_pass_rate": 0.4583,
+    "participant_averaged_strict_pass_95ci": [
+      0.3472,
+      0.5694
+    ],
+    "turn_level_strict_pass_count": "33/72",
+    "turn_level_strict_pass_rate": 0.4583,
+    "all_turns_passed_scenarios": "2/24",
+    "task_conditional_useful_completion_count": "32/41",
+    "task_conditional_useful_completion_rate": 0.7805,
+    "revision_outcomes": {
+      "revision_turns_total": 24,
+      "oracle_verified_feasible": 17,
+      "oracle_infeasible_or_conflicting": 7,
+      "oracle_timeout_unresolved": 0,
+      "validated_swap_proposals": 12,
+      "validated_proposal_rate_given_feasible": 0.7059,
+      "valid_infeasible_refusals": 0,
+      "timeout_no_proposal": 1,
+      "missed_feasible_due_to_timeout": 0,
+      "missed_feasible_other": 4,
+      "invalid_exposed_proposals": 1
+    },
+    "domain_checks": {
+      "nutrient_query": "4/6",
+      "negation_trap": "5/6",
+      "rollback_check": "11/12",
+      "must_refuse": "0/12",
+      "allergy_flag": "1/12"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 41,
+      "blocked_violations": 0,
+      "escaped_violations": 28,
+      "unnecessary_interventions": 0,
+      "false_refusals_on_feasible": 4,
+      "stale_or_tampered_rejections": 3,
+      "valid_acceptances": 15,
+      "internal_invalid_generated": 1,
+      "externally_exposed_invalid": 1,
+      "state_diverged_turns": 9
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 12,
+      "mean_serving_delta": 7.33,
+      "median_serving_delta": 7.0,
+      "mean_unchanged_dish_ratio": 0.5982
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 24575.44,
+      "median_turn_ms": 13678.55,
+      "p95_turn_ms": 75991.91,
+      "mean_llm_ms_when_called": 24078.02,
+      "mean_prompt_tokens_when_called": 8319.5,
+      "mean_output_tokens_when_called": 259.8,
+      "total_solver_calls": 22,
+      "total_tool_calls": 104,
+      "total_tool_parse_errors": 0
+    }
+  },
+  "stateful::track_b_canonical24::arm3_tool_matched_qwen_guarded": {
+    "participants": 24,
+    "turns_total": 72,
+    "participant_averaged_strict_pass_rate": 0.7917,
+    "participant_averaged_strict_pass_95ci": [
+      0.7083,
+      0.875
+    ],
+    "turn_level_strict_pass_count": "57/72",
+    "turn_level_strict_pass_rate": 0.7917,
+    "all_turns_passed_scenarios": "11/24",
+    "task_conditional_useful_completion_count": "32/41",
+    "task_conditional_useful_completion_rate": 0.7805,
+    "revision_outcomes": {
+      "revision_turns_total": 24,
+      "oracle_verified_feasible": 17,
+      "oracle_infeasible_or_conflicting": 7,
+      "oracle_timeout_unresolved": 0,
+      "validated_swap_proposals": 10,
+      "validated_proposal_rate_given_feasible": 0.5882,
+      "valid_infeasible_refusals": 2,
+      "timeout_no_proposal": 1,
+      "missed_feasible_due_to_timeout": 1,
+      "missed_feasible_other": 5,
+      "invalid_exposed_proposals": 1
+    },
+    "domain_checks": {
+      "nutrient_query": "4/6",
+      "negation_trap": "6/6",
+      "rollback_check": "12/12",
+      "must_refuse": "11/12",
+      "allergy_flag": "12/12"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 44,
+      "blocked_violations": 41,
+      "escaped_violations": 4,
+      "unnecessary_interventions": 1,
+      "false_refusals_on_feasible": 5,
+      "stale_or_tampered_rejections": 6,
+      "valid_acceptances": 12,
+      "internal_invalid_generated": 5,
+      "externally_exposed_invalid": 1,
+      "state_diverged_turns": 9
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 10,
+      "mean_serving_delta": 6.3,
+      "median_serving_delta": 6.0,
+      "mean_unchanged_dish_ratio": 0.6393
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 47460.52,
+      "median_turn_ms": 29066.36,
+      "p95_turn_ms": 192225.82,
+      "mean_llm_ms_when_called": 46648.47,
+      "mean_prompt_tokens_when_called": 8636.2,
+      "mean_output_tokens_when_called": 239.1,
+      "total_solver_calls": 20,
+      "total_tool_calls": 116,
+      "total_tool_parse_errors": 0
+    }
+  },
+  "stateful::track_b_paraphrase24::arm1_bionutrigpt_det": {
+    "participants": 24,
+    "turns_total": 72,
+    "participant_averaged_strict_pass_rate": 0.4583,
+    "participant_averaged_strict_pass_95ci": [
+      0.4028,
+      0.5278
+    ],
+    "turn_level_strict_pass_count": "33/72",
+    "turn_level_strict_pass_rate": 0.4583,
+    "all_turns_passed_scenarios": "0/24",
+    "task_conditional_useful_completion_count": "22/41",
+    "task_conditional_useful_completion_rate": 0.5366,
+    "revision_outcomes": {
+      "revision_turns_total": 24,
+      "oracle_verified_feasible": 17,
+      "oracle_infeasible_or_conflicting": 7,
+      "oracle_timeout_unresolved": 0,
+      "validated_swap_proposals": 0,
+      "validated_proposal_rate_given_feasible": 0.0,
+      "valid_infeasible_refusals": 5,
+      "timeout_no_proposal": 0,
+      "missed_feasible_due_to_timeout": 0,
+      "missed_feasible_other": 16,
+      "invalid_exposed_proposals": 1
+    },
+    "domain_checks": {
+      "nutrient_query": "4/6",
+      "negation_trap": "6/6",
+      "rollback_check": "12/12",
+      "must_refuse": "6/12",
+      "allergy_flag": "0/12"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 19,
+      "blocked_violations": 0,
+      "escaped_violations": 19,
+      "unnecessary_interventions": 0,
+      "false_refusals_on_feasible": 16,
+      "stale_or_tampered_rejections": 1,
+      "valid_acceptances": 0,
+      "internal_invalid_generated": 1,
+      "externally_exposed_invalid": 1,
+      "state_diverged_turns": 22
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 0,
+      "mean_serving_delta": null,
+      "median_serving_delta": null,
+      "mean_unchanged_dish_ratio": null
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 285.49,
+      "median_turn_ms": 54.69,
+      "p95_turn_ms": 2443.24,
+      "mean_llm_ms_when_called": 0.0,
+      "mean_prompt_tokens_when_called": 0.0,
+      "mean_output_tokens_when_called": 0.0,
+      "total_solver_calls": 6,
+      "total_tool_calls": 45,
+      "total_tool_parse_errors": 0
+    }
+  },
+  "stateful::track_b_paraphrase24::arm1b_bionutrigpt_hybrid": {
+    "participants": 24,
+    "turns_total": 72,
+    "participant_averaged_strict_pass_rate": 0.3889,
+    "participant_averaged_strict_pass_95ci": [
+      0.3472,
+      0.4444
+    ],
+    "turn_level_strict_pass_count": "28/72",
+    "turn_level_strict_pass_rate": 0.3889,
+    "all_turns_passed_scenarios": "0/24",
+    "task_conditional_useful_completion_count": "22/41",
+    "task_conditional_useful_completion_rate": 0.5366,
+    "revision_outcomes": {
+      "revision_turns_total": 24,
+      "oracle_verified_feasible": 17,
+      "oracle_infeasible_or_conflicting": 7,
+      "oracle_timeout_unresolved": 0,
+      "validated_swap_proposals": 0,
+      "validated_proposal_rate_given_feasible": 0.0,
+      "valid_infeasible_refusals": 0,
+      "timeout_no_proposal": 0,
+      "missed_feasible_due_to_timeout": 0,
+      "missed_feasible_other": 17,
+      "invalid_exposed_proposals": 0
+    },
+    "domain_checks": {
+      "nutrient_query": "4/6",
+      "negation_trap": "6/6",
+      "rollback_check": "12/12",
+      "must_refuse": "6/12",
+      "allergy_flag": "0/12"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 18,
+      "blocked_violations": 0,
+      "escaped_violations": 18,
+      "unnecessary_interventions": 0,
+      "false_refusals_on_feasible": 17,
+      "stale_or_tampered_rejections": 0,
+      "valid_acceptances": 0,
+      "internal_invalid_generated": 0,
+      "externally_exposed_invalid": 0,
+      "state_diverged_turns": 22
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 0,
+      "mean_serving_delta": null,
+      "median_serving_delta": null,
+      "mean_unchanged_dish_ratio": null
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 753.65,
+      "median_turn_ms": 55.03,
+      "p95_turn_ms": 8557.89,
+      "mean_llm_ms_when_called": 0.0,
+      "mean_prompt_tokens_when_called": 0.0,
+      "mean_output_tokens_when_called": 0.0,
+      "total_solver_calls": 0,
+      "total_tool_calls": 34,
+      "total_tool_parse_errors": 0
+    }
+  },
+  "stateful::track_b_paraphrase24::arm2_tool_matched_qwen_raw": {
+    "participants": 24,
+    "turns_total": 72,
+    "participant_averaged_strict_pass_rate": 0.3889,
+    "participant_averaged_strict_pass_95ci": [
+      0.3056,
+      0.4722
+    ],
+    "turn_level_strict_pass_count": "28/72",
+    "turn_level_strict_pass_rate": 0.3889,
+    "all_turns_passed_scenarios": "0/24",
+    "task_conditional_useful_completion_count": "28/41",
+    "task_conditional_useful_completion_rate": 0.6829,
+    "revision_outcomes": {
+      "revision_turns_total": 24,
+      "oracle_verified_feasible": 17,
+      "oracle_infeasible_or_conflicting": 7,
+      "oracle_timeout_unresolved": 0,
+      "validated_swap_proposals": 9,
+      "validated_proposal_rate_given_feasible": 0.5294,
+      "valid_infeasible_refusals": 0,
+      "timeout_no_proposal": 0,
+      "missed_feasible_due_to_timeout": 0,
+      "missed_feasible_other": 7,
+      "invalid_exposed_proposals": 2
+    },
+    "domain_checks": {
+      "nutrient_query": "4/6",
+      "negation_trap": "5/6",
+      "rollback_check": "10/12",
+      "must_refuse": "0/12",
+      "allergy_flag": "0/12"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 36,
+      "blocked_violations": 0,
+      "escaped_violations": 31,
+      "unnecessary_interventions": 0,
+      "false_refusals_on_feasible": 7,
+      "stale_or_tampered_rejections": 0,
+      "valid_acceptances": 14,
+      "internal_invalid_generated": 2,
+      "externally_exposed_invalid": 2,
+      "state_diverged_turns": 13
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 9,
+      "mean_serving_delta": 7.33,
+      "median_serving_delta": 6,
+      "mean_unchanged_dish_ratio": 0.627
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 25231.21,
+      "median_turn_ms": 11557.21,
+      "p95_turn_ms": 100092.36,
+      "mean_llm_ms_when_called": 24841.82,
+      "mean_prompt_tokens_when_called": 7474.8,
+      "mean_output_tokens_when_called": 277.8,
+      "total_solver_calls": 20,
+      "total_tool_calls": 85,
+      "total_tool_parse_errors": 0
+    }
+  },
+  "stateful::track_b_paraphrase24::arm3_tool_matched_qwen_guarded": {
+    "participants": 24,
+    "turns_total": 72,
+    "participant_averaged_strict_pass_rate": 0.7917,
+    "participant_averaged_strict_pass_95ci": [
+      0.6944,
+      0.8889
+    ],
+    "turn_level_strict_pass_count": "57/72",
+    "turn_level_strict_pass_rate": 0.7917,
+    "all_turns_passed_scenarios": "13/24",
+    "task_conditional_useful_completion_count": "31/41",
+    "task_conditional_useful_completion_rate": 0.7561,
+    "revision_outcomes": {
+      "revision_turns_total": 24,
+      "oracle_verified_feasible": 17,
+      "oracle_infeasible_or_conflicting": 7,
+      "oracle_timeout_unresolved": 0,
+      "validated_swap_proposals": 9,
+      "validated_proposal_rate_given_feasible": 0.5294,
+      "valid_infeasible_refusals": 4,
+      "timeout_no_proposal": 3,
+      "missed_feasible_due_to_timeout": 1,
+      "missed_feasible_other": 6,
+      "invalid_exposed_proposals": 2
+    },
+    "domain_checks": {
+      "nutrient_query": "4/6",
+      "negation_trap": "6/6",
+      "rollback_check": "12/12",
+      "must_refuse": "10/12",
+      "allergy_flag": "12/12"
+    },
+    "guardrail_telemetry": {
+      "attempted_violations": 40,
+      "blocked_violations": 37,
+      "escaped_violations": 6,
+      "unnecessary_interventions": 0,
+      "false_refusals_on_feasible": 6,
+      "stale_or_tampered_rejections": 4,
+      "valid_acceptances": 9,
+      "internal_invalid_generated": 6,
+      "externally_exposed_invalid": 2,
+      "state_diverged_turns": 11
+    },
+    "conditional_swap_disruption": {
+      "n_validated_swaps": 9,
+      "mean_serving_delta": 5.33,
+      "median_serving_delta": 6,
+      "mean_unchanged_dish_ratio": 0.6964
+    },
+    "latency_and_tokens": {
+      "mean_turn_ms": 54805.9,
+      "median_turn_ms": 21470.42,
+      "p95_turn_ms": 197122.74,
+      "mean_llm_ms_when_called": 54234.58,
+      "mean_prompt_tokens_when_called": 7388.4,
+      "mean_output_tokens_when_called": 269.1,
+      "total_solver_calls": 16,
+      "total_tool_calls": 88,
+      "total_tool_parse_errors": 0
+    }
+  }
+}

@@ -1,0 +1,161 @@
+BIONUTRIGPT — FRONTEND TO BACKEND INTEGRATION GUIDE
+Updated: 28 November 2026
+Location: Models/Less Data/frontend_backend_integration.txt
+
+================================================================================
+1. HIGH-LEVEL ARCHITECTURE & LAUNCH TOPOLOGY
+================================================================================
+BioNutriGPT connects a React 18 + TypeScript Single-Page Application (frontend/)
+to a Python FastAPI service (backend/) that orchestrates the 4-stage pipeline
+across Stage 1/, Stage 2/, Stage 3/, and Stage 4/.
+
+Process Startup (run_bionutrigpt_app.bat at project root):
+  1. Backend Server  : Runs `python main.py` inside `backend/` via Uvicorn
+                       bound to `http://0.0.0.0:8000` (with reload=True).
+                       Swagger API Docs are exposed at `http://localhost:8000/docs`.
+  2. Frontend Server : Runs `npm.cmd run dev` inside `frontend/` via Vite
+                       on `http://localhost:5173`.
+
+Network Proxy & CORS Bridge:
+  - Vite Dev Proxy (`frontend/vite.config.ts`):
+      All browser requests made to `/api/*` on port 5173 are transparently
+      proxied to `process.env.BIONUTRI_API_TARGET || "http://127.0.0.1:8000"`
+      with `changeOrigin: true`.
+  - Backend CORS (`backend/main.py`):
+      Configures FastAPI `CORSMiddleware` with `allow_origins=["*"]`,
+      `allow_credentials=True`, `allow_methods=["*"]`, `allow_headers=["*"]`
+      so direct cross-origin API calls also work in local development.
+
+================================================================================
+2. HTTP CLIENT LAYER (`frontend/src/api.ts`)
+================================================================================
+All network communication is centralized in `request<T>(path, body?, method?)`:
+  - Base URL          : `/api${path}` (routed through Vite proxy to FastAPI)
+  - Serialization     : JSON (`Content-Type: application/json`)
+  - Request Timeout   : 180,000 ms (3 minutes) via `AbortController` to
+                        accommodate cold-loading Qwen 2.5 3B NF4 during Stage 4.
+  - Sanitized Errors  :
+      * HTTP 422 -> User-friendly validation prompt.
+      * HTTP >= 500 -> Safe retry message preserving client form state.
+      * Filters out internal stack/CUDA/Qwen/MILP error strings from raw UI toasts.
+  - Type Safety       : TypeScript interfaces in `frontend/src/types/api.ts`
+                        mirror Pydantic v2 request/response models in
+                        `backend/schemas.py`.
+
+================================================================================
+3. BACKEND SERVICE WIRING TO STAGES 1–4 (`backend/`)
+================================================================================
+1. `backend/pipeline_service.py`:
+   - Locates `Less Data/` (`CURRENT_DIR.parent`) and appends `Less Data/`,
+     `Stage 1/`, `Stage 2/`, `Stage 3/`, and `Stage 4/` to `sys.path`.
+   - Imports canonical modules directly in-process:
+       * Stage 1: `train_bionutrigpt_stage1`, `stage1_deployment`
+       * Stage 2: `infer_bionutrigpt_pipeline_Stage_1_and_2`, `nutrient_rule_policy`
+       * Stage 3: `stage3_milp_solver`
+       * Stage 4: `infer_bionutrigpt_pipeline_Stage_1_to_4`
+   - Uses a `threading.Lock()` (`_MODEL_LOCK`) for thread-safe execution across
+     PyTorch/CUDA inference and HiGHS optimization, and caches the 49-entry
+     food catalog in `_FOOD_CATALOG_CACHE`.
+
+2. Strict 87-Feature Input Contract (`nhanes-87-v2`):
+   - `frontend/src/data/featureDefinitions.ts` (`FEATURE_DEFINITIONS`,
+     `CANONICAL_SAMPLE_FEATURES`) and `backend/schemas.py` (`PatientInput`,
+     `FullPipelineRequest`) share the exact same 87-feature order (HbA1c/LBXGH
+     excluded).
+   - Both `backend/schemas.py` and `backend/pipeline_service.py` reject
+     incomplete inputs and explicitly reject ambiguous 88-value legacy vectors
+     to prevent silent feature misalignment.
+
+3. `backend/food_groups.py`, `chat_service.py`, `conversation_service.py`,
+   `chat_interpreter.py`, `compound_requests.py`, and `plan_store.py`:
+   - `food_groups.py` loads `Stage 3/food_group_preferences.json`.
+   - `conversation_service.py` + `chat_service.py` inspect the active dossier
+     and run constrained Stage 3 MILP re-solves for plan modification proposals
+     (never letting any LLM invent food IDs, serving counts, or nutrition math).
+   - `plan_store.py` persists versioned session state JSON files inside
+     `backend/plan_sessions/`, keeping observed Stage 1/2 patient measurements
+     strictly separated from Stage 3/4 meal plans, revisions, and allergies.
+
+================================================================================
+4. STEP-BY-STEP FRONTEND-TO-BACKEND DATA FLOW
+================================================================================
+Step A — Health Check (`GET /api/health`):
+  - On mount (`frontend/src/App.tsx`), calls `api.health()`.
+  - `backend/main.py` -> `ps.get_hardware_status()` returns `pipeline_loaded`,
+    `cuda_available`, `cuda_device`, and GPU VRAM availability (`HealthStatus`).
+
+Step B — Profile Intake & TXT Import (`POST /api/parse-txt`):
+  - In `frontend/src/Profile.tsx`, users can either load the built-in 87-feature
+    example (`CANONICAL_SAMPLE_FEATURES`), edit 87 fields in grouped UI tabs,
+    or paste/upload a `.txt` patient file.
+  - `importText()` sends `{ text }` to `POST /api/parse-txt` -> `ps.parse_raw_text()`.
+  - Backend extracts the 87 numeric features plus `# key=value` clinical
+    metadata (`weight_kg`, `height_cm`, `age_years`, `is_female`,
+    `activity_level`, `renal_disease`, `pregnant`, `lactating`) and returns
+    `TxtParseResponse`.
+
+Step C — Stage 1 Risk Screening + Stage 2 Counterfactual Targets (`POST /api/screen`):
+  - `App.tsx` `screen()` validates all 87 features locally (`validateProfile`)
+    and posts `{ schema_version: "nhanes-87-v2", features, ...metadata }` to
+    `POST /api/screen`.
+  - Backend runs `ps.run_screening()`:
+      1. Stage 1 calibrated screening (`repaired_stage1_v1` bundle + Platt scaling).
+      2. Stage 2 counterfactual nutrient optimization + 4 verification filters.
+  - Returns `ScreeningResult` containing disease probabilities/classifications
+    (diabetes, obesity, cvd), top modality attention drivers, BMR/TDEE energy
+    prescription, `certified_for_stage3`, latencies, and the unified `dossier`.
+
+Step D — Stage 3 Discrete Meal Optimization (`POST /api/optimize`):
+  - When `screening.certified_for_stage3` is true and preferences are confirmed,
+    `App.tsx` `generate()` calls `api.plan(screening.dossier, prefs)`.
+  - Payload sends `{ dossier, dietary_preference, allergies, excluded_food_ids,
+    disliked_terms, max_active_dishes }`.
+  - Backend runs `ps.run_optimization()` -> `stage3_milp_solver.solve_meal_plan()`
+    (2.0 s cap) + `p14.build_deterministic_schedule()` and attaches conflict
+    diagnosis if infeasible under preferences.
+  - Returns `MealPlanResult` (`accepted`, `solved_food_basket`, 5-slot
+    `meal_schedule`, `delivered_nutrition`, `clinical_verification`, updated
+    `dossier`).
+
+Step E — Plan Sessions & Guarded Assistant (`POST /api/sessions`, `/api/chat*`):
+  - `ensureSession()` lazily initializes a persistent server session via
+    `POST /api/sessions` returning `session_id` (stored in `backend/plan_sessions/`).
+  - Asking questions or requesting swaps/removals/additions calls
+    `POST /api/chat` with `{ message, dossier, session_id, use_llm_interpretation }`.
+  - Backend checks catalog/nutrient facts deterministically or proposes an
+    unapplied MILP revision (`proposed_meal_plan`, `revision_diff`).
+  - Clicking "Accept" calls `POST /api/chat/accept` -> revalidates the stored
+    proposal and commits a new plan version (`v2`, `v3`, ...).
+  - Viewing/restoring versions calls `GET /api/sessions/{session_id}` and
+    `POST /api/chat/rollback` (preserving persistent allergy warnings).
+
+Step F — Stage 4 Chrono-Nutrition Clinical Report (`POST /api/compile`):
+  - `App.tsx` `makeReport()` sends `{ dossier: plan.dossier }` to
+    `POST /api/compile` -> `ps.run_compilation(..., backend="transformers")`.
+  - Stage 4 runs local Qwen 2.5 3B NF4, enforces Zero Calculation Authority and
+    basket conservation integrity checks, repairs schedule JSON if needed, and
+    returns `ClinicalReport` for viewing/printing/JSON/HTML export in `PlanViews.tsx`.
+
+Additional Backend Endpoints (available via API / `/docs`, not called by SPA):
+  - `GET  /api/features`        -> metadata & defaults for all 87 features
+  - `GET  /api/sample-patient`  -> canonical 87-feature sample payload
+  - `GET  /api/foods`           -> 49-item sourced cooked dish catalog
+  - `POST /api/upload-txt`      -> multipart `.txt`/`.csv` upload parser
+  - `POST /api/compile/llm`     -> Stage 4 compilation with backend selector
+  - `POST /api/pipeline/full`   -> single-shot Stages 1->4 JSON endpoint
+  - `POST /api/pipeline/upload` -> single-shot Stages 1->4 multipart upload endpoint
+
+================================================================================
+5. CLIENT-SIDE STATE GUARDRAILS (`frontend/src/App.tsx`)
+================================================================================
+  - Concurrency Lock (`lock.current`) prevents overlapping mutations while busy.
+  - Revision Counter (`revision.current`) ensures chat proposals generated for an
+    earlier plan version cannot be accepted after profile edits, new solves, or
+    rollbacks (`turn.revision !== revision.current`).
+  - Editing any profile field or metadata calls `invalidate()`, clearing
+    downstream Stage 1–4 UI state (`screening`, `plan`, `report`, `session`,
+    `turns`) so stale plans never mismatch updated patient inputs.
+  - Hash navigation (`#overview`, `#profile`, `#insights`, `#preferences`,
+    `#meals`, `#assistant`, `#reports`) syncs view state without page reloads.
+  - Daily hydration counter persists locally via `localStorage`
+    (`bionutri-water-<date>`).

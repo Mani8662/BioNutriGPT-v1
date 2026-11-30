@@ -1,0 +1,15 @@
+{
+  "audit_id": "pre_publication_audit_v1",
+  "audit_date": "2026-11-30",
+  "experiments_audited": ["exp1_tool_matched_stage4_v1", "exp2_robust_margin_milp_v1", "exp3_catalog_scalability_v1", "historical_stages_1_to_4"],
+  "verification_runs": {"total": 18, "passed": 6, "failed_from_repo_root": 12},
+  "exp1_exp2_exp3_verification_status": "ALL_6_PASSED",
+  "citations": {"total": 18, "verified_local": 5, "unverified_offline": 13},
+  "hygiene": {"large_files_gt_10mb": 14, "local_files_in_repo": 5324, "pycache_dirs": 15, "node_modules_dirs": 7},
+  "critical_publication_blockers": [
+    "Manuscript IJIES_Final/Manuscript.md predates Experiments 1, 2, and 3.",
+    "13/18 citations require online bibliographic verification.",
+    "Missing Author Contributions, Funding, Conflicts of Interest, and LASI ethics/DUA statement.",
+    "5,324 LOCAL-named files inside Less Data/ require gitignore/release-pack verification."
+  ]
+}

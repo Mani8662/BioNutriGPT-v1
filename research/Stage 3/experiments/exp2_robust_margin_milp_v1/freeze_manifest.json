@@ -1,0 +1,115 @@
+{
+  "experiment_id": "exp2_robust_margin_milp_v1",
+  "status": "FROZEN_VERIFIED",
+  "frozen_utc": "2026-11-30T04:14:44.930064+00:00",
+  "files": {
+    "aggregate_summary.json": {
+      "bytes": 8877,
+      "sha256": "08b83d7dec5731eeda8eded73c436d0977a63585c14b1e51234caf57fee40113"
+    },
+    "analyze_exp2_results.py": {
+      "bytes": 13859,
+      "sha256": "4c386c76b3e10a577542f94b882039b76e3b2d6a08f9e2a2ba96cdb8ffe268d8"
+    },
+    "calib_cases_LOCAL.json": {
+      "bytes": 1610725,
+      "sha256": "feaf2a24e9956a3e3530aac4e79c42c988303152be3eb14cac81d816994330d2"
+    },
+    "calib_perturbations.npz": {
+      "bytes": 13319007,
+      "sha256": "e2ea4a4f94b8b1ce4641f5c22b3f5835b639ce9bb314a7e1e142149ee098bf70"
+    },
+    "calibration_records_LOCAL.jsonl": {
+      "bytes": 1109044,
+      "sha256": "c81a98e33fb49befa299b4317ff5d70e350e569cddbcb1ff7d84d972abb6c6b1"
+    },
+    "calibration_summary.json": {
+      "bytes": 19400,
+      "sha256": "314641498947ec9093613f60d224296234e6b78f54ed925b4b69879a76109919"
+    },
+    "cohort_disjointness_audit.json": {
+      "bytes": 1591,
+      "sha256": "9b69c5eafb19a84e5b46ff5b6f1cf2804d8b9e75be465ae0a8bb32399c8d6cb6"
+    },
+    "eval_cases_LOCAL.json": {
+      "bytes": 6443950,
+      "sha256": "8434a07e78a3ab935bded3b82d414c5752d0a1a0b2a0cc6403597cce07c15ae5"
+    },
+    "eval_perturbations.npz": {
+      "bytes": 13318956,
+      "sha256": "64dd66619588f7d38dd1e673b9155de52e09a40ec75ae84e3acb86d549ad757b"
+    },
+    "eval_records_LOCAL.jsonl": {
+      "bytes": 2337171,
+      "sha256": "a05de87b0719b364757e7c933095ca78cc5ba21fd69c60fe7a5fe16cf0986532"
+    },
+    "execution_log.txt": {
+      "bytes": 629,
+      "sha256": "d637d19f730321985d4bd6cf78251a0c6ffd0cf0f01b4771198151bb610baab5"
+    },
+    "exp2_cohort_and_perturbations.py": {
+      "bytes": 15108,
+      "sha256": "a3e00efc7cadaf7dffbfa3dc7a9cbbd90955fc25ff96e9ca7f60b2c21ae137c7"
+    },
+    "exp2_independent_verifier.py": {
+      "bytes": 18144,
+      "sha256": "f87c9d205a795c40de410852790cd776a79cb582eb88d7507ac85176700ee930"
+    },
+    "exp2_robustness_comparison.png": {
+      "bytes": 128938,
+      "sha256": "e305427cbba00a00140506da77d479b397a570932581733aac5ebb582987e762"
+    },
+    "exp2_solvers.py": {
+      "bytes": 14865,
+      "sha256": "4c4643b2a608a522e06f2e6a856404e209dfc2890aef5240e7afc6e19ec79683"
+    },
+    "frozen_weights.json": {
+      "bytes": 449,
+      "sha256": "67e48388f47d050a09c4fe8177b1efab12a5609dfd0cfb1990632071bc516043"
+    },
+    "generate_exp2_report.py": {
+      "bytes": 16916,
+      "sha256": "0552028a58bb64922caaf9f5f4289ca4df561a31889063feff15505b1a544eb5"
+    },
+    "perturbation_audit.json": {
+      "bytes": 5509,
+      "sha256": "1822139b685ef205b868cf305e606f34bb7d2c0334bc5b7e2b113a0e54d36508"
+    },
+    "protocol.json": {
+      "bytes": 5649,
+      "sha256": "b665b77147e57db34508b761c1ad5e51b75bff310938c32c787f19e4f69546f2"
+    },
+    "Protocol.md": {
+      "bytes": 14874,
+      "sha256": "d08e4a802877d65901d35bf0f638a5ae636e0c71c71b81602477920193cdb705"
+    },
+    "Report.md": {
+      "bytes": 4776,
+      "sha256": "8af19693ad694b0b52ed1aabe8ec571422e7d07e5d9d3dba11a64833febcbb19"
+    },
+    "run_exp2_robust_margin.py": {
+      "bytes": 13658,
+      "sha256": "5e9f78a0521abe470e82949105a285de07642744b9fb4eb1ada97a820b7693d7"
+    },
+    "statistical_analysis.json": {
+      "bytes": 20442,
+      "sha256": "0287d9d545dede776ddba706f8e6f1d58bf8032d89caeb48e6df2fad631f14cf"
+    },
+    "tables_publication.md": {
+      "bytes": 6092,
+      "sha256": "f9657a0849e84e0fb4d74c6a191427a1c1a5a248712978e2a6a5159215bd9904"
+    },
+    "tests/test_exp2_math_and_adversarial.py": {
+      "bytes": 11507,
+      "sha256": "09821b4e15be9e78794b9d0b2b4205d47e4b59a02bdd0ced0a3676579734bc47"
+    },
+    "verification_report.json": {
+      "bytes": 471,
+      "sha256": "fab07699ded40bf2e75b6b82048fa6f8d6204815e32881c8ab93349a5b38fff4"
+    },
+    "verify_exp2_results.py": {
+      "bytes": 13118,
+      "sha256": "8071d98e60e054beee9b7c6fe9b7cf9446d214f5c2ddff3114c131bd87a1162d"
+    }
+  }
+}

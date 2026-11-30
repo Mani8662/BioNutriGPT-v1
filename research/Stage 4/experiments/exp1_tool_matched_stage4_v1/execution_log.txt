@@ -1,0 +1,21 @@
+Experiment 1 Execution & Rerun Provenance Log
+==============================================
+
+Phase 1 — Initial Full Run (task-18609):
+- Status: Completed 1,344 turns (all tracks/arms + same_state_replay)
+- Total Wall Time Sec: 11764.87
+- Audit Discovery: Independent verifier `verify_exp1_results.py` caught a GroundTruthLedger omission in `exp1_independent_verifier.py` (`turn_target_restrictions` omitted `lock_id` when turn `type == "dish_cap"`), affecting the 6 Track B Pattern B1 `dish_cap_with_lock` scenarios. All remaining 1,104 non-`dish_cap` turns passed independent reconstruction cleanly (0 discrepancies).
+
+Phase 2 — Minimal Ledger Fix & Targeted 6-Scenario Rerun (task-18687):
+- Fix Applied: `exp1_independent_verifier.py` updated to process `if turn.get("lock_id"):` unconditionally for every revision turn.
+- Preserved Untouched Records (1,104 turns + 66 oracle entries): arm0_contemp (24/24), arm1_det (186/222), arm1b_hybrid (108/144), arm2_qwen_raw (186/222), arm3_qwen_guarded (186/222), same_state_replay (414/510), oracle_cache (66/90).
+- Superseded Raw Records Disclosure (240 turns + 24 oracle entries): Phase 1 JSONL rows and oracle entries for the 6 pruned Track B dish_cap_with_lock scenarios (36 rows each in arm1_det, arm1b_hybrid, arm2_qwen_raw, arm3_qwen_guarded = 144 stateful rows, 96 rows in same_state_replay, and 24 oracle entries) were pruned and overwritten in place without saving a separate pre-rerun JSONL backup; only Phase 1 scenario outcome labels survive in task-18609.log.
+- Reconciled Final Total: 1,104 preserved + 240 re-executed = 1,344 verified turn rows (plus 66 preserved + 24 re-executed = 90 oracle cache entries).
+- Re-Executed Scope: Only the 6 Track B `dish_cap_with_lock` scenarios (Canonical + Paraphrased across Arms 1, 1b, 2, 3 + same_state_replay + 24 oracle entries).
+- Rerun Completed UTC: 2026-11-29T15:11:50.943030+00:00
+- Rerun Wall Time Sec: 5996.23
+- Merged Verified Turns: 1344
+- Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+- Platform: Windows-11-10.0.26300-SP0
+- Tracks Evaluated: track_a_full36, track_a_subset12, track_b_canonical24, track_b_paraphrase24
+- Raw Checksums Recorded In: provenance_and_rerun_manifest.json

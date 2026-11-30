@@ -1,0 +1,14 @@
+{
+  "frozen_utc": "2026-11-29T19:30:08.871311+00:00",
+  "lambda_base": 100.0,
+  "eta": 0.25,
+  "selected_candidate_id": "arm_c_lb100_eta0p25",
+  "used_fallback_rule": false,
+  "tier_relative_weights": [
+    0.5,
+    0.35,
+    0.15
+  ],
+  "calibration_summary_sha256": "314641498947ec9093613f60d224296234e6b78f54ed925b4b69879a76109919",
+  "calibration_records_sha256": "c81a98e33fb49befa299b4317ff5d70e350e569cddbcb1ff7d84d972abb6c6b1"
+}

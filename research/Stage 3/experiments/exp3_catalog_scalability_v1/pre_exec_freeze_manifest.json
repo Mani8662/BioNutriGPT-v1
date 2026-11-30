@@ -1,0 +1,34 @@
+{
+  "status": "PRE_EXECUTION_FROZEN",
+  "dry_count_verified": 5860,
+  "repo_file_sha256": {
+    "Protocol.md": "95e73d50a261fb6278d29554a04fad107baa87018026ff01bf11c79fde63f000",
+    "protocol.json": "d18d296fa04e7c64a2901d4c280c65328eec683928cbf80b2c0fb6230d0e1edd",
+    "catalog_metadata_summary.json": "0ac3554158964ebbaf8b1e8b87a44615c1f312da8087d2a057ff8314832c7b65",
+    "experiment_matrix.json": "2b7f78f25168707606285ac729a38eacfe2fa10d2a7cb25821fc0461598ce5a9",
+    "cohort_disjointness_audit.json": "3e2021f7b05b3abfc58d2c15b1e2405b0a8024c999abc9409be9da101c1225ca",
+    "perturbation_audit.json": "9dcb8a03f3ff9b7e205c8cfbf67fca09ef123e3ae9fcc5343d1ceaa9c1df085c",
+    "dev_smoke_summary.json": "f5a726917c8d091c3e547486cc24bbb477033d682f658e76e852c9ccf4c3bca7",
+    "exp3_catalog_builder.py": "180cb4c4ea74159ae806b68fd0b4806370ec625e7aa630d888203b7fd13d4554",
+    "exp3_cohort_and_perturbations.py": "b85f67865b01dc7bcaf95980a887e7af0fdc3349a9ec2230e37bcb5224f73921",
+    "exp3_independent_verifier.py": "76a06e9c5fdb35b3d4a36bbe956f533144972e1b65d79a776ece5e695608e660",
+    "exp3_solvers.py": "01f24176220bc51fde628efe746f3e042b939650dd17ad394795a762b7d67147",
+    "run_exp3_scalability.py": "372a8d58d1032f5233f4727d9632f714da4b7ce7e861cbfefe7c85b50e407b48",
+    "analyze_exp3_results.py": "d25dc64c5d77f9d291245d41c3a40dcfd7cac05d66daa716029f4a6da9647a67",
+    "verify_exp3_results.py": "326c169e69c36f38dd002da85d7a45f9e85d13131d30e59e33a7e7afc06638b3",
+    "generate_exp3_report.py": "dca232ff5835cb24fac6286652580ae2562afa48b3fa9c4861c735697fee4fe7",
+    "tests/test_exp3_catalog_and_adversarial.py": "66896910a3b4ad3bc32340284a2679bd077cb038f760922ce41cc8a3d1ec11d7"
+  },
+  "eval_cases_sha256": "ebcd76352e065bb3cc3d7d2cea09941ea77b57f8cdefabab3edb6733cc45dc3f",
+  "eval_perturbations_sha256": "ac1e90ee94c2c74a34be3ff014d3d3e3ea48efde40cc9ce245adb4cf4309809e",
+  "catalog_sha256": {
+    "C0": "1fa0bf617a19a2571cca937f1ac92efe4094af4e38b072138de292004a694101",
+    "C_indian": "c34178046fa8ad3cf8be602ec21a0d3adb940e46bbf1d93d1f543e95368febdd",
+    "C1_rep1": "b325b3610084f369a41b14b62638cabda500de97687eea63cc1d456e4641f13f",
+    "C1_rep2": "a3a008b93aa5fe287e281eef83b5150c8321957148ad7460831d5c442a6caccf",
+    "C2_rep1": "35c892b779b05b45225ce8580d57e5025ed16c3ed96213792da1c6723f3d70d2",
+    "C2_rep2": "ac9ac919a58aec8849e6ee56377f61df8a907f125dd4d0802dc5ed2650e9a86a",
+    "C3": "23ec084c6de06a2a6875715a91e2aae73c352eb53c7725a1b9249698529a8e54",
+    "C_max": "a80d8a1ca273d74230f2ff648d196b2036346f910d314c77f3045fcc5870e218"
+  }
+}

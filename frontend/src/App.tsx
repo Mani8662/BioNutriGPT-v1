@@ -57,9 +57,6 @@ const pages = [
 ] as const;
 type Page = (typeof pages)[number]["id"];
 const blankMeta: PatientMetadata = {
-  renal_disease: null,
-  pregnant: null,
-  lactating: null,
   weight_kg: NaN,
   height_cm: NaN,
   age_years: NaN,
@@ -255,7 +252,9 @@ export default function App() {
         sex = FEATURE_DEFINITIONS.findIndex((f) => f.name === "SEX_FEMALE");
       setMeta({
         ...blankMeta,
-        ...p.metadata,
+        weight_kg: p.metadata.weight_kg ?? blankMeta.weight_kg,
+        height_cm: p.metadata.height_cm ?? blankMeta.height_cm,
+        activity_level: p.metadata.activity_level ?? blankMeta.activity_level,
         age_years: p.metadata.age_years ?? p.features[age],
         is_female: p.metadata.is_female ?? Boolean(p.features[sex]),
       });

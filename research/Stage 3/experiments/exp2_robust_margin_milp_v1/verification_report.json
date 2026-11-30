@@ -1,0 +1,13 @@
+{
+  "verified": true,
+  "eval_records_verified": 1200,
+  "mc_draws_per_suite": 200,
+  "total_plan_draw_evaluations_recomputed": 1440000,
+  "scalar_vs_vectorized_spot_checks": 72,
+  "source_bindings_verified": 9,
+  "disjointness_verified_against_440_historical_and_calib25": true,
+  "calibration_selection_verified": true,
+  "statistical_analysis_exact_match": true,
+  "aggregate_summary_exact_match": true,
+  "zero_solver_code_imported_for_validation": true
+}

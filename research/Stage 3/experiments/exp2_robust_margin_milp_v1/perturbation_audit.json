@@ -1,0 +1,214 @@
+{
+  "eval_perturbations_npz": "eval_perturbations.npz",
+  "eval_perturbations_sha256": "64dd66619588f7d38dd1e673b9155de52e09a40ec75ae84e3acb86d549ad757b",
+  "eval_suite": {
+    "seed": 202611302,
+    "n_draws": 200,
+    "food_count": 49,
+    "nutrient_count": 39,
+    "suites": {
+      "U1_food_scale_mc__5pct": {
+        "shape": [
+          200,
+          49,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 162,
+        "achieved_rel_energy_shift": {
+          "min": -0.049973,
+          "p05": -0.044569,
+          "median": -7e-05,
+          "p95": 0.045013,
+          "max": 0.049995
+        }
+      },
+      "U1_food_scale_mc__10pct": {
+        "shape": [
+          200,
+          49,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 162,
+        "achieved_rel_energy_shift": {
+          "min": -0.099992,
+          "p05": -0.090311,
+          "median": 0.000714,
+          "p95": 0.089707,
+          "max": 0.099986
+        }
+      },
+      "U2_independent_cell_mc__5pct": {
+        "shape": [
+          200,
+          49,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 162,
+        "achieved_rel_energy_shift": {
+          "min": -0.049997,
+          "p05": -0.045255,
+          "median": 0.000626,
+          "p95": 0.04496,
+          "max": 0.049997
+        }
+      },
+      "U2_independent_cell_mc__10pct": {
+        "shape": [
+          200,
+          49,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 162,
+        "achieved_rel_energy_shift": {
+          "min": -0.099977,
+          "p05": -0.090311,
+          "median": 0.001433,
+          "p95": 0.090461,
+          "max": 0.099912
+        }
+      },
+      "U3_atwater_coherent_mc__5pct": {
+        "shape": [
+          200,
+          49,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 162,
+        "achieved_rel_energy_shift": {
+          "min": -0.054595,
+          "p05": -0.035982,
+          "median": 0.00025,
+          "p95": 0.035762,
+          "max": 0.057575
+        }
+      },
+      "U3_atwater_coherent_mc__10pct": {
+        "shape": [
+          200,
+          49,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 162,
+        "achieved_rel_energy_shift": {
+          "min": -0.11495,
+          "p05": -0.07227,
+          "median": -0.001243,
+          "p95": 0.071417,
+          "max": 0.108143
+        }
+      }
+    }
+  },
+  "calib_perturbations_npz": "calib_perturbations.npz",
+  "calib_perturbations_sha256": "e2ea4a4f94b8b1ce4641f5c22b3f5835b639ce9bb314a7e1e142149ee098bf70",
+  "calib_suite": {
+    "seed": 202611303,
+    "n_draws": 200,
+    "food_count": 49,
+    "nutrient_count": 39,
+    "suites": {
+      "U1_food_scale_mc__5pct": {
+        "shape": [
+          200,
+          49,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 162,
+        "achieved_rel_energy_shift": {
+          "min": -0.049992,
+          "p05": -0.044972,
+          "median": -8e-05,
+          "p95": 0.045018,
+          "max": 0.049999
+        }
+      },
+      "U1_food_scale_mc__10pct": {
+        "shape": [
+          200,
+          49,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 162,
+        "achieved_rel_energy_shift": {
+          "min": -0.099998,
+          "p05": -0.090276,
+          "median": 0.001795,
+          "p95": 0.090575,
+          "max": 0.099992
+        }
+      },
+      "U2_independent_cell_mc__5pct": {
+        "shape": [
+          200,
+          49,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 162,
+        "achieved_rel_energy_shift": {
+          "min": -0.049988,
+          "p05": -0.045035,
+          "median": -0.001219,
+          "p95": 0.044738,
+          "max": 0.049976
+        }
+      },
+      "U2_independent_cell_mc__10pct": {
+        "shape": [
+          200,
+          49,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 162,
+        "achieved_rel_energy_shift": {
+          "min": -0.099998,
+          "p05": -0.089329,
+          "median": 0.000392,
+          "p95": 0.089632,
+          "max": 0.09999
+        }
+      },
+      "U3_atwater_coherent_mc__5pct": {
+        "shape": [
+          200,
+          49,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 162,
+        "achieved_rel_energy_shift": {
+          "min": -0.053942,
+          "p05": -0.03623,
+          "median": -0.00037,
+          "p95": 0.036509,
+          "max": 0.060982
+        }
+      },
+      "U3_atwater_coherent_mc__10pct": {
+        "shape": [
+          200,
+          49,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 162,
+        "achieved_rel_energy_shift": {
+          "min": -0.120233,
+          "p05": -0.071212,
+          "median": 0.000578,
+          "p95": 0.072581,
+          "max": 0.110896
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,214 @@
+{
+  "eval_perturbations_local": "C:\\Users\\MANI KUMAR\\CURRENT\\BioNutriGPT_LASI_Restricted_Data\\Saved Model\\exp3_catalog_scalability_v1_LOCAL\\perturbations_eval_LOCAL.npz",
+  "eval_perturbations_sha256": "ac1e90ee94c2c74a34be3ff014d3d3e3ea48efde40cc9ce245adb4cf4309809e",
+  "eval_suite": {
+    "seed": 202611307,
+    "n_draws": 200,
+    "master_food_count": 670,
+    "nutrient_count": 39,
+    "suites": {
+      "U1_food_scale_mc__5pct": {
+        "shape": [
+          200,
+          670,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 401,
+        "achieved_rel_energy_shift": {
+          "min": -0.05,
+          "p05": -0.044986,
+          "median": 0.000282,
+          "p95": 0.044988,
+          "max": 0.049999
+        }
+      },
+      "U1_food_scale_mc__10pct": {
+        "shape": [
+          200,
+          670,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 401,
+        "achieved_rel_energy_shift": {
+          "min": -0.1,
+          "p05": -0.089825,
+          "median": -0.000176,
+          "p95": 0.090041,
+          "max": 0.1
+        }
+      },
+      "U2_independent_cell_mc__5pct": {
+        "shape": [
+          200,
+          670,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 401,
+        "achieved_rel_energy_shift": {
+          "min": -0.05,
+          "p05": -0.045058,
+          "median": 0.000153,
+          "p95": 0.044947,
+          "max": 0.049999
+        }
+      },
+      "U2_independent_cell_mc__10pct": {
+        "shape": [
+          200,
+          670,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 401,
+        "achieved_rel_energy_shift": {
+          "min": -0.1,
+          "p05": -0.090015,
+          "median": 5.1e-05,
+          "p95": 0.090006,
+          "max": 0.099997
+        }
+      },
+      "U3_atwater_coherent_mc__5pct": {
+        "shape": [
+          200,
+          670,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 401,
+        "achieved_rel_energy_shift": {
+          "min": -0.072368,
+          "p05": -0.037858,
+          "median": 0.000107,
+          "p95": 0.038005,
+          "max": 0.073099
+        }
+      },
+      "U3_atwater_coherent_mc__10pct": {
+        "shape": [
+          200,
+          670,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 401,
+        "achieved_rel_energy_shift": {
+          "min": -0.146989,
+          "p05": -0.075947,
+          "median": -4.9e-05,
+          "p95": 0.076278,
+          "max": 0.145614
+        }
+      }
+    }
+  },
+  "dev_perturbations_local": "C:\\Users\\MANI KUMAR\\CURRENT\\BioNutriGPT_LASI_Restricted_Data\\Saved Model\\exp3_catalog_scalability_v1_LOCAL\\perturbations_dev_LOCAL.npz",
+  "dev_perturbations_sha256": "01561559d6508a4147a24b6de6bea94beafc0ee71e72445275129a1e2c77b6b6",
+  "dev_suite": {
+    "seed": 202611306,
+    "n_draws": 200,
+    "master_food_count": 670,
+    "nutrient_count": 39,
+    "suites": {
+      "U1_food_scale_mc__5pct": {
+        "shape": [
+          200,
+          670,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 401,
+        "achieved_rel_energy_shift": {
+          "min": -0.049998,
+          "p05": -0.045027,
+          "median": -0.000221,
+          "p95": 0.044862,
+          "max": 0.049999
+        }
+      },
+      "U1_food_scale_mc__10pct": {
+        "shape": [
+          200,
+          670,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 401,
+        "achieved_rel_energy_shift": {
+          "min": -0.099999,
+          "p05": -0.089956,
+          "median": -0.000353,
+          "p95": 0.089861,
+          "max": 0.099999
+        }
+      },
+      "U2_independent_cell_mc__5pct": {
+        "shape": [
+          200,
+          670,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 401,
+        "achieved_rel_energy_shift": {
+          "min": -0.05,
+          "p05": -0.044994,
+          "median": -2.1e-05,
+          "p95": 0.045058,
+          "max": 0.05
+        }
+      },
+      "U2_independent_cell_mc__10pct": {
+        "shape": [
+          200,
+          670,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 401,
+        "achieved_rel_energy_shift": {
+          "min": -0.1,
+          "p05": -0.089961,
+          "median": 0.000143,
+          "p95": 0.090118,
+          "max": 0.099999
+        }
+      },
+      "U3_atwater_coherent_mc__5pct": {
+        "shape": [
+          200,
+          670,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 401,
+        "achieved_rel_energy_shift": {
+          "min": -0.073664,
+          "p05": -0.037997,
+          "median": -0.000152,
+          "p95": 0.037987,
+          "max": 0.070795
+        }
+      },
+      "U3_atwater_coherent_mc__10pct": {
+        "shape": [
+          200,
+          670,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 401,
+        "achieved_rel_energy_shift": {
+          "min": -0.144327,
+          "p05": -0.075722,
+          "median": 0.000423,
+          "p95": 0.075899,
+          "max": 0.148905
+        }
+      }
+    }
+  }
+}

@@ -772,7 +772,7 @@ def compile_patient_report(
     schedule_repaired = False
     backend_result = run_backend(dossier, config)
     try:
-        with open("last_raw_llm_response.txt", "w", encoding="utf-8") as raw_f:
+        with open(PROJECT_DIR / "last_raw_llm_response.txt", "w", encoding="utf-8") as raw_f:
             raw_f.write(backend_result.text)
     except Exception:
         pass

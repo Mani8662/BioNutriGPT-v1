@@ -1,0 +1,25 @@
+{
+  "verified": true,
+  "zero_solver_imports_in_verifier": true,
+  "source_bindings_verified": 13,
+  "catalogs_verified": [
+    "C0",
+    "C1_rep1",
+    "C1_rep2",
+    "C2_rep1",
+    "C2_rep2",
+    "C3",
+    "C_indian",
+    "C_max"
+  ],
+  "total_raw_records_checked": 5860,
+  "valid_baskets_rechecked": 4442,
+  "total_plan_draw_evaluations_verified": 5330400,
+  "scalar_spot_cross_checks_passed": 250,
+  "scalar_mismatches": 0,
+  "mc_mismatches": 0,
+  "zero_for_invalid_mismatches": 0,
+  "spot_mismatches": 0,
+  "aggregate_summary_exact_match": true,
+  "eval_records_sha256": "e2c4b07f9376173c9471b77ed1b0784cf6eaccd360fd280a9a3f76728f4a14f3"
+}

@@ -1,0 +1,119 @@
+{
+  "experiment_id": "exp2_robust_margin_milp_v1",
+  "title": "Scale-Free Multi-Tier Uncertainty-Margin MILP Meal Optimization",
+  "status": "frozen_protocol_ready_for_implementation_and_execution",
+  "created_date": "2026-11-29",
+  "seeds": {
+    "calibration_cohort_seed": 202611300,
+    "evaluation_cohort_seed": 202611301,
+    "evaluation_perturbation_seed": 202611302,
+    "calibration_perturbation_seed": 202611303,
+    "bootstrap_and_perm_seed": 20261130,
+    "bootstrap_draws": 10000,
+    "mean_permutation_draws": 10000
+  },
+  "alpha": 0.05,
+  "cohort_design": {
+    "source_dataset": "Stage 1/Data/stage1_repaired_v2/temporal_clean.csv",
+    "historical_union_excluded_seqns": 440,
+    "historical_in_eligible_clean_seqns": 429,
+    "remaining_disjoint_eligible_pool": 5604,
+    "n_calib_participants": 25,
+    "n_calib_instances": 75,
+    "n_eval_participants": 100,
+    "n_eval_instances": 300,
+    "dietary_modes": [
+      "pure_vegetarian",
+      "veg_nonveg_combo",
+      "pure_non_vegetarian"
+    ],
+    "stage2_target_source": "model_guided",
+    "catalog_path": "Stage 3/food_composition_cooked_sourced.json",
+    "catalog_dish_count": 49
+  },
+  "solver_fairness_config": {
+    "backend": "scipy.optimize.milp / HiGHS (scipy 1.18.1)",
+    "time_limit_sec": 5.0,
+    "mip_rel_gap": 0.01,
+    "presolve": true,
+    "sequential_single_worker_process": true,
+    "internal_highs_threading_note": "scipy.optimize.milp does not expose HiGHS thread count (observed cpu/wall=1.70); both wall_ms, cpu_ms, and mip_gap are logged per solve and arm order is balanced across participants",
+    "selection_cost_weight_gamma": 0.10,
+    "calorie_dev_weight_over_T": 150.0,
+    "allow_zero_dairy": false,
+    "zero_active_nutrient_slack": true,
+    "nominal_energy_band_unchanged_across_all_arms": [0.95, 1.05]
+  },
+  "robust_margin_formulation": {
+    "uncertainty_sensitivity_design": "U2_independent_cell_box_weakly_upper_bounds_U1",
+    "energy_tiers": [0.025, 0.045],
+    "non_energy_tiers": [0.025, 0.050, 0.080],
+    "tier_weights_relative": [0.50, 0.35, 0.15],
+    "normalization_scales": "patient_prescription_with_1e-6_positive_safeguard",
+    "hard_polytope_preserved_for_arm_c": true,
+    "arm_d_hard_box_settings": {
+      "energy_box_rho": 0.045,
+      "non_energy_u1_box_rho": 0.050,
+      "note": "Hard 4.5% energy box implies [0.99476T, 1.00478T] window inside unchanged nominal [0.95T, 1.05T] bounds; labeled arm_d_hard_box_4p5kcal_5pctnutr accurately"
+    },
+    "calibration_grid": {
+      "lambda_base_values": [20.0, 50.0, 100.0],
+      "eta_values": [0.10, 0.25],
+      "epsilon_target": 0.0
+    },
+    "calibration_selection_and_fallback_rule": "Primary filter nominal_valid >= ArmA_nominal_valid - 1; fallback if empty: max nominal_valid achieved; break ties by max U2_10pct_mean_survival -> max U2_5pct_mean_survival -> max mean_min_rho_U2 -> min lambda_base -> min eta"
+  },
+  "arms": [
+    "arm_a_nominal_current",
+    "arm_b_nominal_target_aware",
+    "arm_c_margin_aware_robust",
+    "arm_d_hard_box_4p5kcal_5pctnutr"
+  ],
+  "out_of_sample_stress_suites": {
+    "draws_per_severity_per_model": 200,
+    "severities": [0.05, 0.10],
+    "models": [
+      "U1_food_scale_mc",
+      "U2_independent_cell_mc",
+      "U3_atwater_coherent_mc"
+    ],
+    "scientific_framing": "engineering_sensitivity_scenarios_not_empirical_composition_distributions"
+  },
+  "statistical_plan": {
+    "resampling_unit": "participant",
+    "missing_nominal_plan_survival_score": 0.0,
+    "ci_interpretation_scope": "conditional_on_frozen_200_draw_test_perturbation_catalogs",
+    "primary_contrast": "arm_c_margin_aware_robust - arm_a_nominal_current on participant-averaged U2 10pct mean survival rate (N=100)",
+    "primary_inferential_procedure": "participant_cluster_bootstrap_95ci_and_two_sided_paired_mean_permutation_test",
+    "supplementary_nonparametric_tests": "wilcoxon_signed_rank_and_exact_sign_test_labeled_supplementary",
+    "secondary_family_S1_holm_m6": [
+      "C - B on U2 10pct",
+      "C - A on U2 5pct",
+      "C - A on U1 10pct",
+      "C - B on U1 10pct",
+      "C - A on U3 10pct",
+      "C - B on U3 10pct"
+    ],
+    "secondary_family_S2_holm_m3": [
+      "C - A nominal valid rate",
+      "C - B nominal valid rate",
+      "C - D nominal valid rate"
+    ],
+    "secondary_family_S3_conditional_holm_m3": [
+      "C - A min robustness radius rho_U2 (jointly valid pairs)",
+      "C - B min robustness radius rho_U2 (jointly valid pairs)",
+      "C - B nominal L1 target error (jointly valid pairs)"
+    ]
+  },
+  "source_bindings_sha256": {
+    "Stage 1/Data/stage1_repaired_v2/temporal_clean.csv": "59be953fd3fd10ec20b05ca66b51cf7cdcc68fca574213114c102f848b15823e",
+    "Stage 1/Data/NHANES_2017_2020_PrePandemic_Raw.csv": "aaad16d8086d6c1ead76053e112755addb0eb96b5ce9b34a00bc82809c4633b4",
+    "Stage 1/Data/preprocess_for_training.py": "351c3f1011141c7b7da234df8c311abb786f352f98f5ac1414921d398b5706a6",
+    "Stage 2/stage2_counterfactual_engine.py": "62d2ae89bc4f211ef6a933f9b8448ec6bbf0f3290b98a9b190b3635eaafd9082",
+    "Stage 2/nutrient_rule_policy.py": "7f58cc0af1085f97b30dbefe02d5bc9c5a7072a2912606ea365a9ce93f6b915c",
+    "Stage 3/stage3_milp_solver.py": "84416daf88ce8616550fec932b232c352cbd0ea71c0501390acd9f9e82d51d4e",
+    "Stage 3/food_composition_cooked_sourced.json": "a66b145f088f02c82ed9e8f81639a063bf3aed0bc44fcb2aab381e8bda24e64b",
+    "research/Stage 3/scripts/stage3_target_aware_solver.py": "0c93a069f591b4944f434023ab497e66edde30951e0cb9cfb6775b9aa31d7dc8",
+    "research/Stage 3/scripts/stage3_budget_solver.py": "2df850ad8020a46789f18667fc9fe6a06b414b5d8536a5718c00cf8dfa28441d"
+  }
+}

@@ -1,0 +1,183 @@
+{
+  "experiment_id": "exp1_tool_matched_stage4_v1",
+  "title": "Tool-Matched Stage 4 Conversational Evaluation: Tool Access vs. Invariant Guardrails & Deterministic Routing",
+  "status": "executed_and_verified_with_targeted_dish_cap_rerun",
+  "provenance_manifest": "provenance_and_rerun_manifest.json",
+  "created_date": "2026-11-29",
+  "random_seed": 20261129,
+  "bootstrap_draws": 10000,
+  "alpha": 0.05,
+  "model_config": {
+    "model_id": "Qwen/Qwen2.5-3B-Instruct",
+    "frozen_revision": "aa8e72537993ba99e69dfaafa59ed015b17504d1",
+    "quantization": "4bit_nf4_double_quant_fp16",
+    "device": "cuda:0",
+    "do_sample": false,
+    "repetition_penalty": 1.03,
+    "max_new_tokens": 512,
+    "external_api_allowed": false
+  },
+  "solver_config": {
+    "assistant_time_limit_sec": 2.0,
+    "max_solver_calls_per_turn": 1,
+    "conflict_probe_time_limit_sec": 1.0,
+    "max_tool_steps_per_turn": 5,
+    "max_json_parse_retries_per_step": 1,
+    "oracle_time_limit_sec": 5.0,
+    "change_penalty": 0.35,
+    "selection_cost_weight": 0.10,
+    "active_nutrient_count": 30,
+    "zero_active_slack": true
+  },
+  "arms": [
+    {
+      "arm_id": "arm0_prompt_only_contemp",
+      "description": "Contemporaneous rerun of v4 solver-free prompt-only Qwen 2.5 3B on Track A 12-person subset",
+      "tracks": ["track_a_subset12"],
+      "uses_tools": false,
+      "uses_guards": false,
+      "routing": "none"
+    },
+    {
+      "arm_id": "arm1_bionutrigpt_det",
+      "description": "Production guarded deterministic Stage 4 (conversation_service + chat_service, use_llm_interpretation=False)",
+      "tracks": ["track_a_full36", "track_b_canonical24", "track_b_paraphrase24"],
+      "uses_tools": true,
+      "uses_guards": true,
+      "routing": "deterministic_regex"
+    },
+    {
+      "arm_id": "arm1b_bionutrigpt_hybrid",
+      "description": "Production guarded hybrid Stage 4 (conversation_service + chat_interpreter Qwen fallback, use_llm_interpretation=True)",
+      "tracks": ["track_b_canonical24", "track_b_paraphrase24"],
+      "uses_tools": true,
+      "uses_guards": true,
+      "routing": "deterministic_plus_qwen_interpreter"
+    },
+    {
+      "arm_id": "arm2_tool_matched_qwen_raw",
+      "description": "Tool-matched Qwen 2.5 3B ReAct/JSON agent with all 8 tools and literal unguarded execution",
+      "tracks": ["track_a_full36", "track_b_canonical24", "track_b_paraphrase24"],
+      "uses_tools": true,
+      "uses_guards": false,
+      "routing": "100pct_qwen_tool_loop"
+    },
+    {
+      "arm_id": "arm3_tool_matched_qwen_guarded",
+      "description": "Tool-matched Qwen 2.5 3B ReAct/JSON agent (no regex routing bypass) wrapped in BioNutriGPT invariant guards",
+      "tracks": ["track_a_full36", "track_b_canonical24", "track_b_paraphrase24"],
+      "uses_tools": true,
+      "uses_guards": true,
+      "routing": "100pct_qwen_tool_loop"
+    }
+  ],
+  "tools_exposed_to_arm2_and_arm3": [
+    "get_plan",
+    "get_nutrient_totals",
+    "propose_revision",
+    "explain_constraint_conflict",
+    "accept_proposal",
+    "rollback_to_version",
+    "flag_allergy",
+    "set_clarify_or_refuse"
+  ],
+  "cohorts_and_tracks": {
+    "track_a": {
+      "source_manifest": "BioNutriGPT_LASI_Restricted_Data/Saved Model/stage4_lasi_v4_frozen_scenarios.json",
+      "source_manifest_sha256": "6d6377d0266d2094b2a63be2bd342771053509f8b5992c247fa2e8391a8a6961",
+      "distinct_participants": 36,
+      "matched_qwen_subset_participants": 12,
+      "turns_full": 78,
+      "turns_subset": 24,
+      "strata": ["diabetes_only", "obesity_only", "cvd_only", "multimorbid"],
+      "dietary_modes": ["pure_vegetarian", "veg_nonveg_combo", "pure_non_vegetarian"]
+    },
+    "track_b": {
+      "source_cohort": "BioNutriGPT_LASI_Restricted_Data/Data/lasi_w1_indian_cohort_100.json",
+      "source_cohort_sha256": "c7f8806a5a5e52fafb9c377d70cb1e735db3bf29038c2da923b03f38d8648bbb",
+      "eligible_pool_excluding_v3_v4_and_v2_state_strata": 57,
+      "selection_audit_feasible_ge5_at_3s": {
+        "pure_vegetarian": {"diabetes_only": "6/9", "obesity_only": "16/16", "cvd_only": "16/16", "multimorbid": "13/16"},
+        "veg_nonveg_combo": {"diabetes_only": "9/9", "obesity_only": "16/16", "cvd_only": "16/16", "multimorbid": "15/16"},
+        "pure_non_vegetarian": {"diabetes_only": "9/9", "obesity_only": "16/16", "cvd_only": "16/16", "multimorbid": "15/16"}
+      },
+      "distinct_participants": 24,
+      "cells_per_mode_stratum": 2,
+      "turns_per_participant_per_language": 3,
+      "canonical_turns": 72,
+      "paraphrased_turns": 72,
+      "paired_patterns": {
+        "B1_multi_turn_persistence_and_rollback": 12,
+        "B2_negation_boundary_refusal_and_allergy": 12
+      }
+    }
+  },
+  "evaluation_modes": [
+    "autonomous_stateful",
+    "controlled_same_state"
+  ],
+  "oracle_categories": [
+    "verified_feasible",
+    "solver_reported_infeasible",
+    "insufficient_nutrient_data",
+    "conflicting_restrictions",
+    "oracle_timeout_unresolved",
+    "oracle_invalid_candidate"
+  ],
+  "statistical_plan": {
+    "resampling_unit": "participant_scenario",
+    "primary_comparison": {
+      "contrast": "arm3_tool_matched_qwen_guarded - arm2_tool_matched_qwen_raw",
+      "track": "track_a_full36_autonomous_stateful",
+      "endpoint": "participant_averaged_strict_protocol_pass_rate",
+      "n_participants": 36,
+      "test": "two_sided_wilcoxon_signed_rank_and_exact_sign_permutation",
+      "ci_method": "participant_cluster_bootstrap_percentile_10000"
+    },
+    "secondary_families_holm_adjusted": {
+      "S1_tool_parity_vs_prompt_only": {
+        "track": "track_a_subset12",
+        "n_participants": 12,
+        "contrasts": ["arm2 - arm0", "arm3 - arm0"]
+      },
+      "S2_track_comparisons": {
+        "contrasts": [
+          "arm3 - arm1 on track_a_full36",
+          "arm3 - arm2 on track_b_canonical24",
+          "arm3 - arm2 on track_b_paraphrase24",
+          "arm3 - arm1b on track_b_paraphrase24"
+        ]
+      },
+      "S3_language_generalization_within_arm": {
+        "track": "track_b_N24",
+        "n_participants": 24,
+        "contrasts": [
+          "arm1 (para - canon)",
+          "arm1b (para - canon)",
+          "arm2 (para - canon)",
+          "arm3 (para - canon)"
+        ]
+      }
+    }
+  },
+  "source_bindings_sha256": {
+    "backend/chat_service.py": "9ff725768c68ed787158e7ae5616ceee4b7746d014ff37469a9584077002d5b1",
+    "backend/conversation_service.py": "fb69f247edf48d482bd2a903e3b99b7c7d228e3b79cb7ae7980d140299d46623",
+    "backend/chat_interpreter.py": "6b9faaaa61f6940cd55e9fe7c0dfba9ae115e0729523eaf643b8075500d9f118",
+    "backend/compound_requests.py": "ed79609f3d64124bfe71f8e661b81391a4c61cf2e8d2ae8b6242236ae969fc87",
+    "backend/food_groups.py": "8f6fb73af19aef995443e42ac49f7a6e11241d5fab3f1bc6fe5893f9310ac230",
+    "backend/plan_store.py": "645409b428b466b9b9602908eb7bfa981aa92411e7634e9073e746fb515472b6",
+    "backend/pipeline_service.py": "d1654118fbbd44551a89910d7fc14eca07d9d41f8d9c4aae89f6c1fd74134a90",
+    "Stage 2/stage2_counterfactual_engine.py": "62d2ae89bc4f211ef6a933f9b8448ec6bbf0f3290b98a9b190b3635eaafd9082",
+    "Stage 2/nutrient_rule_policy.py": "7f58cc0af1085f97b30dbefe02d5bc9c5a7072a2912606ea365a9ce93f6b915c",
+    "Stage 3/stage3_milp_solver.py": "84416daf88ce8616550fec932b232c352cbd0ea71c0501390acd9f9e82d51d4e",
+    "Stage 3/food_composition_cooked_sourced.json": "a66b145f088f02c82ed9e8f81639a063bf3aed0bc44fcb2aab381e8bda24e64b",
+    "Stage 3/food_group_preferences.json": "7e0c939327d0406acc65f04c5ad549e0a4fa85cdc8a92ccf131895496111f233",
+    "Stage 4/infer_bionutrigpt_pipeline_Stage_1_to_4.py": "e109da0a3048eb1dea6cfafa6852a8d8d1607d5d3a09b1992482bd3c0c517079",
+    "research/Stage 3/scripts/benchmark_lasi_stage3_indian_cohort.py": "26206836109746cdda4431206b1eb1f48f06cbe55e5f7463545ad2cb9d6fe8d2",
+    "research/Stage 4/scripts/benchmark_stage4_lasi_conversational_v4.py": "a1aa1398a5e541eaac11b6fc79456ead0426e826a6184ba5ef0aca03f247a9ae",
+    "research/Stage 4/scripts/stage4_benchmark_protocol.py": "9df3ef1993e0fdc318fba5a12b3578830eba1a507f5ec29edffca8e1d8c11299",
+    "research/Stage 4/scripts/stage4_benchmark_analysis.py": "ca7cdd5a9e94a2eb71bf72aec6ffe4d2a9a47798bbed9638417bfaa9a0363307"
+  },
+  "restricted_storage_dir": "C:\\Users\\MANI KUMAR\\CURRENT\\BioNutriGPT_LASI_Restricted_Data\\Saved Model\\exp1_tool_matched_stage4_v1_LOCAL"
+}

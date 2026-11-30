@@ -1,0 +1,615 @@
+{
+  "seed": 20261130,
+  "bootstrap_draws": 10000,
+  "mean_permutation_draws": 10000,
+  "summaries_by_arm": {
+    "arm_a_nominal_current": {
+      "n_participants": 100,
+      "n_instances": 300,
+      "nominal_valid_count": 299,
+      "nominal_valid_rate_participant_avg": 0.996667,
+      "solver_outcome_counts": {
+        "solver_reported_infeasible": 1,
+        "verified_valid_time_limit_incumbent": 261,
+        "verified_valid_within_1pct_gap": 38
+      },
+      "survival_by_suite": {
+        "U1_food_scale_mc__5pct": {
+          "participant_mean_survival": 0.73075,
+          "participant_95ci": [
+            0.696416,
+            0.762967
+          ],
+          "cell_mean_survival": 0.73075
+        },
+        "U1_food_scale_mc__10pct": {
+          "participant_mean_survival": 0.5144,
+          "participant_95ci": [
+            0.484599,
+            0.542834
+          ],
+          "cell_mean_survival": 0.5144
+        },
+        "U2_independent_cell_mc__5pct": {
+          "participant_mean_survival": 0.696233,
+          "participant_95ci": [
+            0.659716,
+            0.731218
+          ],
+          "cell_mean_survival": 0.696233
+        },
+        "U2_independent_cell_mc__10pct": {
+          "participant_mean_survival": 0.455283,
+          "participant_95ci": [
+            0.426733,
+            0.482834
+          ],
+          "cell_mean_survival": 0.455283
+        },
+        "U3_atwater_coherent_mc__5pct": {
+          "participant_mean_survival": 0.715833,
+          "participant_95ci": [
+            0.680683,
+            0.749651
+          ],
+          "cell_mean_survival": 0.715833
+        },
+        "U3_atwater_coherent_mc__10pct": {
+          "participant_mean_survival": 0.501767,
+          "participant_95ci": [
+            0.4709,
+            0.531402
+          ],
+          "cell_mean_survival": 0.501767
+        }
+      },
+      "conditional_rho_min_u1_mean": 0.018896,
+      "conditional_rho_min_u1_n": 299,
+      "conditional_rho_min_u2_mean": 0.016962,
+      "conditional_rho_min_u2_n": 299,
+      "conditional_l1_target_error_mean": 0.976122,
+      "conditional_l1_target_error_n": 299,
+      "timing_and_gaps": {
+        "mean_wall_ms": 4732.192,
+        "median_wall_ms": 5004.473,
+        "p95_wall_ms": 5007.901,
+        "mean_cpu_ms": 5015.677,
+        "mean_mip_gap_when_reported": 0.187986,
+        "n_mip_gap_reported": 299
+      }
+    },
+    "arm_b_nominal_target_aware": {
+      "n_participants": 100,
+      "n_instances": 300,
+      "nominal_valid_count": 299,
+      "nominal_valid_rate_participant_avg": 0.996667,
+      "solver_outcome_counts": {
+        "solver_reported_infeasible": 1,
+        "verified_valid_time_limit_incumbent": 157,
+        "verified_valid_within_1pct_gap": 142
+      },
+      "survival_by_suite": {
+        "U1_food_scale_mc__5pct": {
+          "participant_mean_survival": 0.63185,
+          "participant_95ci": [
+            0.597183,
+            0.665018
+          ],
+          "cell_mean_survival": 0.63185
+        },
+        "U1_food_scale_mc__10pct": {
+          "participant_mean_survival": 0.43115,
+          "participant_95ci": [
+            0.397449,
+            0.464501
+          ],
+          "cell_mean_survival": 0.43115
+        },
+        "U2_independent_cell_mc__5pct": {
+          "participant_mean_survival": 0.604933,
+          "participant_95ci": [
+            0.570065,
+            0.638783
+          ],
+          "cell_mean_survival": 0.604933
+        },
+        "U2_independent_cell_mc__10pct": {
+          "participant_mean_survival": 0.40005,
+          "participant_95ci": [
+            0.36725,
+            0.433567
+          ],
+          "cell_mean_survival": 0.40005
+        },
+        "U3_atwater_coherent_mc__5pct": {
+          "participant_mean_survival": 0.621883,
+          "participant_95ci": [
+            0.58755,
+            0.655168
+          ],
+          "cell_mean_survival": 0.621883
+        },
+        "U3_atwater_coherent_mc__10pct": {
+          "participant_mean_survival": 0.4213,
+          "participant_95ci": [
+            0.387717,
+            0.455133
+          ],
+          "cell_mean_survival": 0.4213
+        }
+      },
+      "conditional_rho_min_u1_mean": 0.013183,
+      "conditional_rho_min_u1_n": 299,
+      "conditional_rho_min_u2_mean": 0.011983,
+      "conditional_rho_min_u2_n": 299,
+      "conditional_l1_target_error_mean": 0.455091,
+      "conditional_l1_target_error_n": 299,
+      "timing_and_gaps": {
+        "mean_wall_ms": 3986.157,
+        "median_wall_ms": 5003.336,
+        "p95_wall_ms": 5008.614,
+        "mean_cpu_ms": 4097.292,
+        "mean_mip_gap_when_reported": 0.13087,
+        "n_mip_gap_reported": 299
+      }
+    },
+    "arm_c_margin_aware_robust": {
+      "n_participants": 100,
+      "n_instances": 300,
+      "nominal_valid_count": 299,
+      "nominal_valid_rate_participant_avg": 0.996667,
+      "solver_outcome_counts": {
+        "solver_reported_infeasible": 1,
+        "verified_valid_time_limit_incumbent": 260,
+        "verified_valid_within_1pct_gap": 39
+      },
+      "survival_by_suite": {
+        "U1_food_scale_mc__5pct": {
+          "participant_mean_survival": 0.963167,
+          "participant_95ci": [
+            0.928833,
+            0.992117
+          ],
+          "cell_mean_survival": 0.963167
+        },
+        "U1_food_scale_mc__10pct": {
+          "participant_mean_survival": 0.907033,
+          "participant_95ci": [
+            0.869883,
+            0.93855
+          ],
+          "cell_mean_survival": 0.907033
+        },
+        "U2_independent_cell_mc__5pct": {
+          "participant_mean_survival": 0.9606,
+          "participant_95ci": [
+            0.922867,
+            0.992033
+          ],
+          "cell_mean_survival": 0.9606
+        },
+        "U2_independent_cell_mc__10pct": {
+          "participant_mean_survival": 0.900683,
+          "participant_95ci": [
+            0.860766,
+            0.934083
+          ],
+          "cell_mean_survival": 0.900683
+        },
+        "U3_atwater_coherent_mc__5pct": {
+          "participant_mean_survival": 0.96105,
+          "participant_95ci": [
+            0.924065,
+            0.992117
+          ],
+          "cell_mean_survival": 0.96105
+        },
+        "U3_atwater_coherent_mc__10pct": {
+          "participant_mean_survival": 0.94505,
+          "participant_95ci": [
+            0.904432,
+            0.978817
+          ],
+          "cell_mean_survival": 0.94505
+        }
+      },
+      "conditional_rho_min_u1_mean": 0.047263,
+      "conditional_rho_min_u1_n": 299,
+      "conditional_rho_min_u2_mean": 0.047196,
+      "conditional_rho_min_u2_n": 299,
+      "conditional_l1_target_error_mean": 0.981597,
+      "conditional_l1_target_error_n": 299,
+      "timing_and_gaps": {
+        "mean_wall_ms": 4714.17,
+        "median_wall_ms": 5007.169,
+        "p95_wall_ms": 5011.866,
+        "mean_cpu_ms": 4839.896,
+        "mean_mip_gap_when_reported": 0.282829,
+        "n_mip_gap_reported": 299
+      }
+    },
+    "arm_d_hard_box_4p5kcal_5pctnutr": {
+      "n_participants": 100,
+      "n_instances": 300,
+      "nominal_valid_count": 283,
+      "nominal_valid_rate_participant_avg": 0.943333,
+      "solver_outcome_counts": {
+        "solver_reported_infeasible": 17,
+        "verified_valid_time_limit_incumbent": 224,
+        "verified_valid_within_1pct_gap": 59
+      },
+      "survival_by_suite": {
+        "U1_food_scale_mc__5pct": {
+          "participant_mean_survival": 0.943333,
+          "participant_95ci": [
+            0.896667,
+            0.983333
+          ],
+          "cell_mean_survival": 0.943333
+        },
+        "U1_food_scale_mc__10pct": {
+          "participant_mean_survival": 0.864883,
+          "participant_95ci": [
+            0.821465,
+            0.901467
+          ],
+          "cell_mean_survival": 0.864883
+        },
+        "U2_independent_cell_mc__5pct": {
+          "participant_mean_survival": 0.941083,
+          "participant_95ci": [
+            0.894733,
+            0.980483
+          ],
+          "cell_mean_survival": 0.941083
+        },
+        "U2_independent_cell_mc__10pct": {
+          "participant_mean_survival": 0.824767,
+          "participant_95ci": [
+            0.782233,
+            0.861668
+          ],
+          "cell_mean_survival": 0.824767
+        },
+        "U3_atwater_coherent_mc__5pct": {
+          "participant_mean_survival": 0.943333,
+          "participant_95ci": [
+            0.896667,
+            0.983333
+          ],
+          "cell_mean_survival": 0.943333
+        },
+        "U3_atwater_coherent_mc__10pct": {
+          "participant_mean_survival": 0.897367,
+          "participant_95ci": [
+            0.852317,
+            0.935583
+          ],
+          "cell_mean_survival": 0.897367
+        }
+      },
+      "conditional_rho_min_u1_mean": 0.049767,
+      "conditional_rho_min_u1_n": 283,
+      "conditional_rho_min_u2_mean": 0.043626,
+      "conditional_rho_min_u2_n": 283,
+      "conditional_l1_target_error_mean": 0.997965,
+      "conditional_l1_target_error_n": 283,
+      "timing_and_gaps": {
+        "mean_wall_ms": 4274.023,
+        "median_wall_ms": 5004.508,
+        "p95_wall_ms": 5008.477,
+        "mean_cpu_ms": 4498.333,
+        "mean_mip_gap_when_reported": 0.191134,
+        "n_mip_gap_reported": 283
+      }
+    }
+  },
+  "primary_comparison": {
+    "contrast": "PRIMARY: Arm C - Arm A on U2 +/-10% survival (N=100)",
+    "arm_a": "arm_c_margin_aware_robust",
+    "arm_b": "arm_a_nominal_current",
+    "mean_arm_a": 0.900683,
+    "mean_arm_b": 0.455283,
+    "n_participants": 100,
+    "mean_diff": 0.4454,
+    "cluster_bootstrap_95ci": [
+      0.41465,
+      0.475001
+    ],
+    "paired_mean_permutation_p": 9.999000099990002e-05,
+    "supplementary_wilcoxon_p": 3.895680685825538e-18,
+    "supplementary_exact_sign_p": 1.5777218104420236e-30,
+    "concordance": {
+      "arm_a_higher": 100,
+      "tied": 0,
+      "arm_b_higher": 0
+    },
+    "ci_scope_note": "Conditional on fixed frozen 200-draw test perturbation catalogs; CI crossing zero does not establish equivalence.",
+    "holm_adjusted_p": 9.999000099990002e-05
+  },
+  "secondary_family_S1_survival": [
+    {
+      "contrast": "S1.1: C - B on U2 +/-10%",
+      "arm_a": "arm_c_margin_aware_robust",
+      "arm_b": "arm_b_nominal_target_aware",
+      "mean_arm_a": 0.900683,
+      "mean_arm_b": 0.40005,
+      "n_participants": 100,
+      "mean_diff": 0.500633,
+      "cluster_bootstrap_95ci": [
+        0.463467,
+        0.536667
+      ],
+      "paired_mean_permutation_p": 9.999000099990002e-05,
+      "supplementary_wilcoxon_p": 4.015250251014598e-18,
+      "supplementary_exact_sign_p": 1.5934990285464438e-28,
+      "concordance": {
+        "arm_a_higher": 99,
+        "tied": 0,
+        "arm_b_higher": 1
+      },
+      "ci_scope_note": "Conditional on fixed frozen 200-draw test perturbation catalogs; CI crossing zero does not establish equivalence.",
+      "holm_adjusted_p": 0.00059994
+    },
+    {
+      "contrast": "S1.2: C - A on U2 +/-5%",
+      "arm_a": "arm_c_margin_aware_robust",
+      "arm_b": "arm_a_nominal_current",
+      "mean_arm_a": 0.9606,
+      "mean_arm_b": 0.696233,
+      "n_participants": 100,
+      "mean_diff": 0.264367,
+      "cluster_bootstrap_95ci": [
+        0.237432,
+        0.292084
+      ],
+      "paired_mean_permutation_p": 9.999000099990002e-05,
+      "supplementary_wilcoxon_p": 4.393405909346449e-18,
+      "supplementary_exact_sign_p": 1.5934990285464438e-28,
+      "concordance": {
+        "arm_a_higher": 99,
+        "tied": 0,
+        "arm_b_higher": 1
+      },
+      "ci_scope_note": "Conditional on fixed frozen 200-draw test perturbation catalogs; CI crossing zero does not establish equivalence.",
+      "holm_adjusted_p": 0.00059994
+    },
+    {
+      "contrast": "S1.3: C - A on U1 +/-10%",
+      "arm_a": "arm_c_margin_aware_robust",
+      "arm_b": "arm_a_nominal_current",
+      "mean_arm_a": 0.907033,
+      "mean_arm_b": 0.5144,
+      "n_participants": 100,
+      "mean_diff": 0.392633,
+      "cluster_bootstrap_95ci": [
+        0.364799,
+        0.420633
+      ],
+      "paired_mean_permutation_p": 9.999000099990002e-05,
+      "supplementary_wilcoxon_p": 4.015250251014598e-18,
+      "supplementary_exact_sign_p": 1.5934990285464438e-28,
+      "concordance": {
+        "arm_a_higher": 99,
+        "tied": 0,
+        "arm_b_higher": 1
+      },
+      "ci_scope_note": "Conditional on fixed frozen 200-draw test perturbation catalogs; CI crossing zero does not establish equivalence.",
+      "holm_adjusted_p": 0.00059994
+    },
+    {
+      "contrast": "S1.4: C - B on U1 +/-10%",
+      "arm_a": "arm_c_margin_aware_robust",
+      "arm_b": "arm_b_nominal_target_aware",
+      "mean_arm_a": 0.907033,
+      "mean_arm_b": 0.43115,
+      "n_participants": 100,
+      "mean_diff": 0.475883,
+      "cluster_bootstrap_95ci": [
+        0.44,
+        0.510967
+      ],
+      "paired_mean_permutation_p": 9.999000099990002e-05,
+      "supplementary_wilcoxon_p": 4.2651223507381254e-18,
+      "supplementary_exact_sign_p": 1.5934990285464438e-28,
+      "concordance": {
+        "arm_a_higher": 99,
+        "tied": 0,
+        "arm_b_higher": 1
+      },
+      "ci_scope_note": "Conditional on fixed frozen 200-draw test perturbation catalogs; CI crossing zero does not establish equivalence.",
+      "holm_adjusted_p": 0.00059994
+    },
+    {
+      "contrast": "S1.5: C - A on U3 +/-10%",
+      "arm_a": "arm_c_margin_aware_robust",
+      "arm_b": "arm_a_nominal_current",
+      "mean_arm_a": 0.94505,
+      "mean_arm_b": 0.501767,
+      "n_participants": 100,
+      "mean_diff": 0.443283,
+      "cluster_bootstrap_95ci": [
+        0.412966,
+        0.473117
+      ],
+      "paired_mean_permutation_p": 9.999000099990002e-05,
+      "supplementary_wilcoxon_p": 4.015250251014598e-18,
+      "supplementary_exact_sign_p": 1.5934990285464438e-28,
+      "concordance": {
+        "arm_a_higher": 99,
+        "tied": 0,
+        "arm_b_higher": 1
+      },
+      "ci_scope_note": "Conditional on fixed frozen 200-draw test perturbation catalogs; CI crossing zero does not establish equivalence.",
+      "holm_adjusted_p": 0.00059994
+    },
+    {
+      "contrast": "S1.6: C - B on U3 +/-10%",
+      "arm_a": "arm_c_margin_aware_robust",
+      "arm_b": "arm_b_nominal_target_aware",
+      "mean_arm_a": 0.94505,
+      "mean_arm_b": 0.4213,
+      "n_participants": 100,
+      "mean_diff": 0.52375,
+      "cluster_bootstrap_95ci": [
+        0.485848,
+        0.56035
+      ],
+      "paired_mean_permutation_p": 9.999000099990002e-05,
+      "supplementary_wilcoxon_p": 3.89392293135041e-18,
+      "supplementary_exact_sign_p": 1.5777218104420236e-30,
+      "concordance": {
+        "arm_a_higher": 100,
+        "tied": 0,
+        "arm_b_higher": 0
+      },
+      "ci_scope_note": "Conditional on fixed frozen 200-draw test perturbation catalogs; CI crossing zero does not establish equivalence.",
+      "holm_adjusted_p": 0.00059994
+    }
+  ],
+  "secondary_family_S2_nominal_validity": [
+    {
+      "contrast": "S2.1: C - A nominal valid rate",
+      "arm_a": "arm_c_margin_aware_robust",
+      "arm_b": "arm_a_nominal_current",
+      "mean_arm_a": 0.996667,
+      "mean_arm_b": 0.996667,
+      "n_participants": 100,
+      "mean_diff": 0.0,
+      "cluster_bootstrap_95ci": [
+        0.0,
+        0.0
+      ],
+      "paired_mean_permutation_p": 1.0,
+      "supplementary_wilcoxon_p": 1.0,
+      "supplementary_exact_sign_p": 1.0,
+      "concordance": {
+        "arm_a_higher": 0,
+        "tied": 100,
+        "arm_b_higher": 0
+      },
+      "ci_scope_note": "Conditional on fixed frozen 200-draw test perturbation catalogs; CI crossing zero does not establish equivalence.",
+      "holm_adjusted_p": 1.0
+    },
+    {
+      "contrast": "S2.2: C - B nominal valid rate",
+      "arm_a": "arm_c_margin_aware_robust",
+      "arm_b": "arm_b_nominal_target_aware",
+      "mean_arm_a": 0.996667,
+      "mean_arm_b": 0.996667,
+      "n_participants": 100,
+      "mean_diff": 0.0,
+      "cluster_bootstrap_95ci": [
+        0.0,
+        0.0
+      ],
+      "paired_mean_permutation_p": 1.0,
+      "supplementary_wilcoxon_p": 1.0,
+      "supplementary_exact_sign_p": 1.0,
+      "concordance": {
+        "arm_a_higher": 0,
+        "tied": 100,
+        "arm_b_higher": 0
+      },
+      "ci_scope_note": "Conditional on fixed frozen 200-draw test perturbation catalogs; CI crossing zero does not establish equivalence.",
+      "holm_adjusted_p": 1.0
+    },
+    {
+      "contrast": "S2.3: C - D nominal valid rate",
+      "arm_a": "arm_c_margin_aware_robust",
+      "arm_b": "arm_d_hard_box_4p5kcal_5pctnutr",
+      "mean_arm_a": 0.996667,
+      "mean_arm_b": 0.943333,
+      "n_participants": 100,
+      "mean_diff": 0.053333,
+      "cluster_bootstrap_95ci": [
+        0.016667,
+        0.096667
+      ],
+      "paired_mean_permutation_p": 0.0150984901509849,
+      "supplementary_wilcoxon_p": 0.015625,
+      "supplementary_exact_sign_p": 0.015625,
+      "concordance": {
+        "arm_a_higher": 7,
+        "tied": 93,
+        "arm_b_higher": 0
+      },
+      "ci_scope_note": "Conditional on fixed frozen 200-draw test perturbation catalogs; CI crossing zero does not establish equivalence.",
+      "holm_adjusted_p": 0.04529547
+    }
+  ],
+  "secondary_family_S3_conditional_tradeoffs": [
+    {
+      "contrast": "S3.1: C - A min robustness radius rho_U2 (jointly valid)",
+      "arm_a": "arm_c_margin_aware_robust",
+      "arm_b": "arm_a_nominal_current",
+      "jointly_valid_pairs": 299,
+      "mean_arm_a": 0.047041,
+      "mean_arm_b": 0.016913,
+      "n_participants": 100,
+      "mean_diff": 0.030128,
+      "cluster_bootstrap_95ci": [
+        0.028053,
+        0.032117
+      ],
+      "paired_mean_permutation_p": 9.999000099990002e-05,
+      "supplementary_wilcoxon_p": 4.9610417082651575e-18,
+      "supplementary_exact_sign_p": 2.630866896130179e-25,
+      "concordance": {
+        "arm_a_higher": 97,
+        "tied": 0,
+        "arm_b_higher": 3
+      },
+      "ci_scope_note": "Conditional on fixed frozen 200-draw test perturbation catalogs; CI crossing zero does not establish equivalence.",
+      "holm_adjusted_p": 0.00029997
+    },
+    {
+      "contrast": "S3.2: C - B min robustness radius rho_U2 (jointly valid)",
+      "arm_a": "arm_c_margin_aware_robust",
+      "arm_b": "arm_b_nominal_target_aware",
+      "jointly_valid_pairs": 299,
+      "mean_arm_a": 0.047041,
+      "mean_arm_b": 0.011944,
+      "n_participants": 100,
+      "mean_diff": 0.035097,
+      "cluster_bootstrap_95ci": [
+        0.032788,
+        0.037249
+      ],
+      "paired_mean_permutation_p": 9.999000099990002e-05,
+      "supplementary_wilcoxon_p": 5.269204481546392e-18,
+      "supplementary_exact_sign_p": 2.630866896130179e-25,
+      "concordance": {
+        "arm_a_higher": 97,
+        "tied": 0,
+        "arm_b_higher": 3
+      },
+      "ci_scope_note": "Conditional on fixed frozen 200-draw test perturbation catalogs; CI crossing zero does not establish equivalence.",
+      "holm_adjusted_p": 0.00029997
+    },
+    {
+      "contrast": "S3.3: C - B nominal L1 target error (jointly valid)",
+      "arm_a": "arm_c_margin_aware_robust",
+      "arm_b": "arm_b_nominal_target_aware",
+      "jointly_valid_pairs": 299,
+      "mean_arm_a": 0.982249,
+      "mean_arm_b": 0.455979,
+      "n_participants": 100,
+      "mean_diff": 0.52627,
+      "cluster_bootstrap_95ci": [
+        0.500649,
+        0.551806
+      ],
+      "paired_mean_permutation_p": 9.999000099990002e-05,
+      "supplementary_wilcoxon_p": 3.896559845095909e-18,
+      "supplementary_exact_sign_p": 1.5777218104420236e-30,
+      "concordance": {
+        "arm_a_higher": 100,
+        "tied": 0,
+        "arm_b_higher": 0
+      },
+      "ci_scope_note": "Conditional on fixed frozen 200-draw test perturbation catalogs; CI crossing zero does not establish equivalence.",
+      "holm_adjusted_p": 0.00029997
+    }
+  ]
+}

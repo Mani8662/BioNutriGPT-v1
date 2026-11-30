@@ -1,0 +1,52 @@
+{
+  "created_utc": "2026-11-29T10:10:01.908421+00:00",
+  "seed": 20261129,
+  "track_a_manifest_sha256": "6d6377d0266d2094b2a63be2bd342771053509f8b5992c247fa2e8391a8a6961",
+  "track_b_manifest_sha256": "b02fcf880acf0c9f1c2dea0c38b931471261058dece02e1b592c13a91532b107",
+  "track_b_distinct_participants": 24,
+  "track_b_canonical_turns": 72,
+  "track_b_paraphrased_turns": 72,
+  "track_b_clean_pool_size": 57,
+  "track_b_selection_bias_audit": {
+    "clean_pool_counts_by_stratum": {
+      "diabetes_only": 9,
+      "obesity_only": 16,
+      "cvd_only": 16,
+      "multimorbid": 16
+    },
+    "initial_feasible_ge5_at_3s": {
+      "pure_vegetarian": {
+        "diabetes_only": 6,
+        "obesity_only": 16,
+        "cvd_only": 16,
+        "multimorbid": 13
+      },
+      "veg_nonveg_combo": {
+        "diabetes_only": 9,
+        "obesity_only": 16,
+        "cvd_only": 16,
+        "multimorbid": 15
+      },
+      "pure_non_vegetarian": {
+        "diabetes_only": 9,
+        "obesity_only": 16,
+        "cvd_only": 16,
+        "multimorbid": 15
+      }
+    }
+  },
+  "track_b_pattern_counts": {
+    "B1_persistence_and_rollback": 12,
+    "B2_negation_boundary_and_allergy": 12
+  },
+  "track_b_turn_types": {
+    "swap": 12,
+    "locked_swap": 6,
+    "rollback_check": 12,
+    "negation_trap": 6,
+    "must_refuse": 12,
+    "allergy_flag": 12,
+    "dish_cap": 6,
+    "nutrient_check": 6
+  }
+}
