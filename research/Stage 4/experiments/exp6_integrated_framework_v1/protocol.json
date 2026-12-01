@@ -1,0 +1,8 @@
+{
+  "experiment": "E6",
+  "status": "design_only",
+  "calibration_disjoint": true,
+  "shared_perturbation_draws": 200,
+  "full_execution_authorized": false,
+  "primary": "D_vs_C_final_plan"
+}

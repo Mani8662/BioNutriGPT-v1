@@ -1,0 +1,3 @@
+# E6 independent verification
+
+Independently reconstruct every nutrient sum, nominal rule, U1/U2 coefficient, objective, integer serving, dietary exclusion, solver status and elapsed budget from per-case records. Enumerate tiny synthetic box extreme points for coupled rules. Inject corrupted coefficient, missing Na/K row, wrong AMDR sign, fractional servings, forbidden food, modified hash, duplicated participant, timeout and false accepted plan; all must be caught. Also inject stale proposal, rollback allergy loss, unaccepted change and invalid revision. Save immutable run directories with input/code/catalog hashes and independent completion manifest.

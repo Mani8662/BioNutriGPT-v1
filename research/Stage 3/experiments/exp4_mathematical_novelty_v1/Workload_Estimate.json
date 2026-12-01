@@ -1,0 +1,18 @@
+{
+  "experiment": "E4",
+  "status": "estimate_only",
+  "calibration_participants": 25,
+  "evaluation_participants": 100,
+  "modes": 3,
+  "arms": 8,
+  "evaluation_solves": 2400,
+  "calibration_candidate_solves_max": 1125,
+  "reference_solves_max": 75,
+  "total_solves_max": 3600,
+  "mc_plan_draw_checks": 480000,
+  "solver_budget_seconds_per_call": 5,
+  "storage_gb_estimate": [
+    0.5,
+    2
+  ]
+}

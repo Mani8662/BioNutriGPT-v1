@@ -1,0 +1,18 @@
+{
+  "experiment": "E6",
+  "status": "estimate_only",
+  "participants": 24,
+  "configurations": 4,
+  "controlled_replays": 576,
+  "autonomous_dialogues": 96,
+  "total_conversations": 672,
+  "initial_milp_calls": 48,
+  "revision_milp_calls_max": 672,
+  "total_milp_calls_max": 720,
+  "mc_plan_draw_checks_max": 144000,
+  "solver_budget_seconds_per_call": 5,
+  "storage_gb_estimate": [
+    0.5,
+    2
+  ]
+}

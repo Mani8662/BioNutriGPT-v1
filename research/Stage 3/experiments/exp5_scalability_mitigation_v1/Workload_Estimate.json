@@ -1,0 +1,18 @@
+{
+  "experiment": "E5",
+  "status": "estimate_only",
+  "calibration_participants": 20,
+  "evaluation_participants": 100,
+  "modes": 3,
+  "arms": 4,
+  "catalogs": 3,
+  "evaluation_external_calls": 3600,
+  "calibration_external_calls_max": 540,
+  "total_external_calls_max": 4140,
+  "mc_plan_draw_checks": 720000,
+  "solver_budget_seconds_per_call": 5,
+  "storage_gb_estimate": [
+    0.5,
+    2
+  ]
+}
