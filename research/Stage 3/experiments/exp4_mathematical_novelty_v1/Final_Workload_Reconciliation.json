@@ -1,0 +1,87 @@
+{
+  "experiment_id": "exp4_mathematical_novelty_v1",
+  "reconciled_date": "2026-12-02",
+  "supersedes": "Workload_Estimate.json (legacy 3900-call design estimate)",
+  "calibration_phase_actual_completed": {
+    "cohort": "N_calib = 25 NHANES adults x 3 modes",
+    "participant_mode_instances_per_config": 75,
+    "configurations_evaluated": {
+      "anchors_A_B_C_D_F_H": 6,
+      "arm_e_grid_3sev_x_6penalties": 18,
+      "arm_g_per_solve_5s_deltas": 3,
+      "arm_g_matched_total_5s_2splits_x_3deltas": 6,
+      "total_configurations": 33
+    },
+    "solver_calls": {
+      "unique_arm_and_anchor_solves": 2475,
+      "additional_nominal_reference_solves_matched_total_splits": 150,
+      "total_unique_milp_calls_executed": 2625,
+      "cached_reference_reuse_events": 675,
+      "nominal_reference_calls_saved_via_fingerprint_cache": 675,
+      "without_any_reference_reuse_max_calls": 3150,
+      "structural_skips": 0
+    },
+    "perturbation_evaluations": {
+      "configs_evaluated": 33,
+      "instances_per_config": 75,
+      "suites_count": 6,
+      "draws_per_suite": 200,
+      "total_plan_draw_checks": 2970000
+    },
+    "observed_timing_and_storage": {
+      "observed_total_wall_seconds": 10418.38,
+      "observed_total_wall_hours": 2.894,
+      "calibration_records_jsonl_bytes": 7525498,
+      "calib_cases_local_bytes": 1609939,
+      "calib_perturbations_npz_bytes": 13319148
+    }
+  },
+  "locked_evaluation_phase_planned": {
+    "cohort": "N_eval = 100 disjoint NHANES adults x 3 modes",
+    "participant_mode_instances_per_arm": 300,
+    "arms_evaluated_count": 9,
+    "arm_ids": [
+      "arm_a_nominal_current (5.0s)",
+      "arm_b_nominal_target_aware (5.0s)",
+      "arm_c_margin_aware_robust_frozen (5.0s)",
+      "arm_d_hard_box_4p5kcal_5pctnutr (5.0s)",
+      "arm_e_single_tier_u2_calibrated_4p5_8p0_lb100_eta0p1 (5.0s)",
+      "arm_f_hard_u2 (5.0s)",
+      "arm_g_per_solve_5s_delta0p20 (5.0s rob + 5.0s ref)",
+      "arm_g_matched_total_5s_split_1p5_3p5_delta0p20 (1.5s ref + 3.5s rob)",
+      "arm_h_multitier_without_bottleneck (5.0s)"
+    ],
+    "solver_calls": {
+      "arm_solves_9_x_300": 2700,
+      "additional_nominal_ref_for_g_matched_total_1p5s": 300,
+      "additional_nominal_ref_for_g_per_solve_5s_if_uncached": 300,
+      "unique_milp_calls_with_validated_arm_a_reuse_for_g_per5s": 3000,
+      "unique_milp_calls_if_zero_reuse": 3300,
+      "cached_reference_reuse_for_g_per5s": 300,
+      "structural_skips_expected": 0
+    },
+    "perturbation_evaluations": {
+      "arms_count": 9,
+      "instances_per_arm": 300,
+      "suites_count": 6,
+      "draws_per_suite": 200,
+      "total_plan_draw_checks": 3240000
+    },
+    "configured_solver_time_allowance": {
+      "with_arm_a_reuse_3000_calls_worst_case_sec": 13950.0,
+      "without_reuse_3300_calls_worst_case_sec": 15450.0,
+      "estimated_wall_hours_based_on_dev_rate": 3.4
+    }
+  },
+  "combined_e4_program_totals": {
+    "total_unique_milp_calls_with_approved_cache": 5625,
+    "total_unique_milp_calls_without_cache": 6450,
+    "total_plan_draw_checks_calib_plus_eval": 6210000,
+    "measured_and_projected_local_storage_mb": {
+      "existing_frozen_restricted_files_mb": 27.38,
+      "projected_eval_records_jsonl_mb_est": 9.5,
+      "total_projected_local_storage_mb": 36.88
+    },
+    "statistical_independence_disclosure": "300 evaluation pairs/arm represent 100 independent participants evaluated across 3 correlated dietary modes, NOT 300 independent participants. 6,210,000 perturbation evaluations share K=200 perturbation draws per split and never count as independent samples."
+  }
+}

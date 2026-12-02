@@ -1,0 +1,169 @@
+{
+  "experiment_id": "exp4_mathematical_novelty_v1",
+  "frozen_utc": "2026-12-02T19:20:31.103541+00:00",
+  "status": "FROZEN_READY_FOR_LOCKED_EVALUATION_WITH_DISCLOSED_LIMITATIONS",
+  "e4_artifacts_sha256": {
+    "e4_solvers.py": {
+      "bytes": 32794,
+      "sha256": "2296ceb61c0c9ec53a9eb5f57280a30f7212734b832690f9043c8e11c5d56172"
+    },
+    "e4_independent.py": {
+      "bytes": 20843,
+      "sha256": "9e87e7bb1bba62314e52d54ae3680c79836f7a84af8f758866f519c162a91e93"
+    },
+    "e4_cohort.py": {
+      "bytes": 18228,
+      "sha256": "f1086d2840fe6be3aab4d7e5578558231f75c8071a212a283a42c82a9070c529"
+    },
+    "run_e4_calibration.py": {
+      "bytes": 24302,
+      "sha256": "e3cda41d1295c060e79466681bf3ccfd010ee5143310dad0c764563ee7c3bc2b"
+    },
+    "run_dev_smoke.py": {
+      "bytes": 2858,
+      "sha256": "841ea0dc17db7a0951b6d83f5806ad061bb956d5b6836e8eeac3079e87d8475f"
+    },
+    "check_legacy_fairness.py": {
+      "bytes": 1339,
+      "sha256": "e92cef3820e458aa2add6cc7d561768f64f07886ff58744ea4ce32bb1e811058"
+    },
+    "tests/test_e4_math.py": {
+      "bytes": 13179,
+      "sha256": "e8f29f90db7daa9aca7f4baf55d7eba2c19ffcffde4ea9e25694cc097ca68d72"
+    },
+    "Protocol.md": {
+      "bytes": 1446,
+      "sha256": "1261029871e91bbce31c80d81fb60ba8095e74c26d692a1a987eac8ea6f2f0d5"
+    },
+    "protocol.json": {
+      "bytes": 181,
+      "sha256": "f5855f66e8139061ebf94bb3e39dfcb9ad955126701f73c5741836ed367fca3a"
+    },
+    "Final_Protocol.md": {
+      "bytes": 5418,
+      "sha256": "362f417a5a92f79f098670ecb3eacf1be2ced8c8fc853ad666a65de37703c4dd"
+    },
+    "Frozen_Parameters.json": {
+      "bytes": 1289,
+      "sha256": "3c5ebf7cde20349b9840074b21a81dff95aa1aabfbeaf6e0fc7506117cb9dbf4"
+    },
+    "Mathematical_Specification.md": {
+      "bytes": 2186,
+      "sha256": "29fc767077fb8c5ed89d5f53a64b0c873b8000ff05f65b7216c9982b62ad1be4"
+    },
+    "Comparator_Fairness_Matrix.md": {
+      "bytes": 1632,
+      "sha256": "890499308064d7857a96fe896db3db999220a23a36437d6fe2d4084b0347179a"
+    },
+    "Comparator_Fairness_Report.md": {
+      "bytes": 1419,
+      "sha256": "6b0d522b6a7cc7e05d7abf1d39df1e8199b8614499d1b2822638c729267fd37b"
+    },
+    "Final_Comparator_Fairness_Report.md": {
+      "bytes": 5683,
+      "sha256": "19d8f2fd10d4a26231fd9148f446a9b042e6721d5e75fd9ee17586e9669aa46c"
+    },
+    "Updated_Light_Robustness_Source_Verification.md": {
+      "bytes": 6010,
+      "sha256": "12a9f9a70b14b25b4a3423734c544b9950a7e58cc72204c92805caede2a00ed1"
+    },
+    "Independent_Review_Resolution.md": {
+      "bytes": 5283,
+      "sha256": "c5f8a792930e4f710ad7fb854e8199acfb5676febdd63d79644b44ce98d3460d"
+    },
+    "Cohort_Selection_Plan.md": {
+      "bytes": 1798,
+      "sha256": "82be1672e02bf6ea1e062c5cc5e4a4328abb72333f3d789b550384d44a65e72f"
+    },
+    "Cohort_Freeze_Report.json": {
+      "bytes": 9697,
+      "sha256": "efa01a69a08d4d08c2628c1db8d600b923a4aa86820a93b73ac4e7163756e3d3"
+    },
+    "Calibration_Results.md": {
+      "bytes": 8285,
+      "sha256": "b1eacb26673fa5ca7c7b0f6d3a9a5658a316ac11ddc0fd0f4437d1a94d49a9a2"
+    },
+    "Calibration_Results.json": {
+      "bytes": 68061,
+      "sha256": "a8354e5f6bc3c2618898b3658c5bc4b7af62ebe989942f8895313d8a66d70356"
+    },
+    "Independent_Verification_Report.json": {
+      "bytes": 6066,
+      "sha256": "b6b053e2e4df7db9c3efdf66c198af3e7502f66dc21b382e9dab9e0df2bcd5c6"
+    },
+    "Workload_Estimate.json": {
+      "bytes": 749,
+      "sha256": "c8688e3290b1b502d35a0d491c0e643b190358e9377e6a0df11c2d77c8626457"
+    },
+    "Workload_Reconciliation.md": {
+      "bytes": 1644,
+      "sha256": "e28df2d990a38b5b9e0a13aca8adc499084694837d5c0594de74d2f9c44f83cc"
+    },
+    "Final_Workload_Reconciliation.json": {
+      "bytes": 3605,
+      "sha256": "af55218c80fdc4ac3dc96b791fd28678e821de536ac900ebc12ad99491690168"
+    },
+    "Execution_Readiness_Report.md": {
+      "bytes": 3858,
+      "sha256": "ab99c620a68536f40798d18555e8b0ba6ba54d90811d04ed9863aaf152304923"
+    },
+    "Statistical_Analysis_Plan.md": {
+      "bytes": 450,
+      "sha256": "c74806713d2c0f4072337b15fe0e1bf00140373dacdd1b9e7188b4e8ed644506"
+    },
+    "Verification_Plan.md": {
+      "bytes": 649,
+      "sha256": "74a2bf8629b2fc6b8ab81e326c6a125ad4367128bbd85d51f90b65532f473390"
+    },
+    "Implementation_Plan.md": {
+      "bytes": 498,
+      "sha256": "464d4c6929a7f7137e32c468dc87359cd2bae115d03153f373fe2e679e77bd3a"
+    },
+    "Implementation_Report.md": {
+      "bytes": 1782,
+      "sha256": "47f611761411657f20390a0c140915e3ac88a8c55d202b64d0134e2f9601a084"
+    },
+    "Mathematical_Verification_Report.md": {
+      "bytes": 2331,
+      "sha256": "ac1c4995bc94e1390f7eed178f9036bc8cc1e121abd9d8615951111436553e96"
+    },
+    "Test_Results.md": {
+      "bytes": 1685,
+      "sha256": "f001fe2e774f5b91d81baadd7e7129009ce048c23cac44dc0d87e46d6544c0ac"
+    }
+  },
+  "external_source_and_catalog_bindings_sha256": {
+    "Stage 3\\food_composition_cooked_sourced.json": "a66b145f088f02c82ed9e8f81639a063bf3aed0bc44fcb2aab381e8bda24e64b",
+    "Stage 3\\stage3_milp_solver.py": "84416daf88ce8616550fec932b232c352cbd0ea71c0501390acd9f9e82d51d4e",
+    "research\\Stage 3\\scripts\\stage3_target_aware_solver.py": "0c93a069f591b4944f434023ab497e66edde30951e0cb9cfb6775b9aa31d7dc8",
+    "research\\Stage 3\\experiments\\exp2_robust_margin_milp_v1\\frozen_weights.json": "67e48388f47d050a09c4fe8177b1efab12a5609dfd0cfb1990632071bc516043",
+    "research\\Stage 3\\experiments\\exp2_robust_margin_milp_v1\\exp2_solvers.py": "4c4643b2a608a522e06f2e6a856404e209dfc2890aef5240e7afc6e19ec79683"
+  },
+  "restricted_local_artifacts_sha256": {
+    "calib_cases_LOCAL.json": {
+      "bytes": 1609939,
+      "sha256": "c15d232362588129cbe0e76a89a820842ddcc1f377373d4b36d499cb99a61e28"
+    },
+    "calib_perturbations_LOCAL.npz": {
+      "bytes": 13319148,
+      "sha256": "50b24070a4434fe60e9f322ec73af67b48717f3f77e28709baee323304d661e7"
+    },
+    "calibration_runs\\calib_20261202T162328Z\\calibration_records_LOCAL.jsonl": {
+      "bytes": 7525498,
+      "sha256": "52e382bcb61243d41df615b88ffae2daa6f2907de128c730d58a3113885b2d09"
+    },
+    "eval_cases_LOCAL.json": {
+      "bytes": 6439553,
+      "sha256": "35852b7f683d9bdc071fec218989ce65d202c8c77ea3360f53852ac1b7f9b9f9"
+    },
+    "eval_perturbations_LOCAL.npz": {
+      "bytes": 13318775,
+      "sha256": "dcc9521dc8c1e6d492778da62ca7161d3e5c8147d90f7e227585ff1880a30314"
+    },
+    "frozen_cohort_ids_LOCAL.json": {
+      "bytes": 10642,
+      "sha256": "7cf7f32611066e63df34ecd5bc9061bf830f5919407e6d0d232f25ad90e804d2"
+    }
+  },
+  "missing_expected_files": []
+}

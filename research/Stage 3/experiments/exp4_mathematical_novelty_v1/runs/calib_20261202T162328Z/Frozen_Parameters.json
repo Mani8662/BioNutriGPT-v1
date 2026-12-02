@@ -1,0 +1,53 @@
+{
+  "experiment_id": "exp4_mathematical_novelty_v1",
+  "run_id": "calib_20261202T162328Z",
+  "frozen_utc": "2026-12-02T19:17:07.240690+00:00",
+  "arm_c": {
+    "lambda_base": 100.0,
+    "eta": 0.25,
+    "energy_tiers": [
+      0.025,
+      0.045
+    ],
+    "non_energy_tiers": [
+      0.025,
+      0.05,
+      0.08
+    ],
+    "tier_weights": [
+      0.5,
+      0.35,
+      0.15
+    ]
+  },
+  "arm_e": {
+    "lambda_base": 100.0,
+    "eta": 0.1,
+    "arm_e_energy_rho": 0.045,
+    "arm_e_other_rho": 0.08,
+    "time_limit_sec": 5.0,
+    "selected_candidate_id": "arm_e_e45p_o80p_lb100_eta0p1",
+    "used_fallback_rule": false
+  },
+  "arm_g_per_solve_5s": {
+    "delta": 0.2,
+    "budget_mode": "per_solve_equal_5s",
+    "time_limit_sec": 5.0,
+    "reference_time_limit_sec": 5.0,
+    "selected_candidate_id": "arm_g_per_solve_5s_delta0p2",
+    "used_fallback_rule": true
+  },
+  "arm_g_matched_total_5s": {
+    "delta": 0.2,
+    "budget_mode": "matched_total_5s_split_1p5_3p5",
+    "time_limit_sec": 3.5,
+    "reference_time_limit_sec": 1.5,
+    "selected_candidate_id": "arm_g_total5s_split_1p5_3p5_delta0p2",
+    "used_fallback_rule": false
+  },
+  "arm_h": {
+    "lambda_base": 100.0,
+    "eta": 0.25,
+    "bottleneck_removed": true
+  }
+}
