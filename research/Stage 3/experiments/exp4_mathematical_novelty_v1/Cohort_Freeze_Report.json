@@ -1,0 +1,306 @@
+{
+  "experiment_id": "exp4_mathematical_novelty_v1",
+  "cohort_characterization": "previously_unused_nhanes_2017_2020_optimization_profiles_not_untouched_external_validation",
+  "eligibility_and_missing_data_rules": {
+    "missingness_indicators_sum": 0,
+    "BMXWT_kg_range": [
+      30,
+      180
+    ],
+    "BMXHT_cm_range": [
+      120,
+      210
+    ],
+    "RIDAGEYR_min": 20,
+    "RIAGENDR_allowed": [
+      1,
+      2
+    ],
+    "stage2_activity_assumption": "sedentary",
+    "special_populations_excluded": [
+      "renal_disease",
+      "pregnant",
+      "lactating"
+    ]
+  },
+  "temporal_clean_rows": 7004,
+  "eligible_clean_adults": 6033,
+  "historical_union_excluded_seqns": 685,
+  "historical_breakdown_by_manifest": {
+    "research/Stage 2/results/stage2_ablation_v1/development_participants_LOCAL.json": 3,
+    "research/Stage 2/results/stage2_ablation_v1/evaluation_participants_LOCAL.json": 100,
+    "research/Stage 2/results/stage2_ablation_v2/development_participants_LOCAL.json": 3,
+    "research/Stage 2/results/stage2_ablation_v2/evaluation_participants_LOCAL.json": 100,
+    "research/Stage 2/results/stage2_comparison_design_v1/selected_participants_LOCAL.json": 100,
+    "research/Stage 2/results/stage2_comparison_study_v1/cases_LOCAL.json": 100,
+    "research/Stage 2/results/stage2_comparison_study_v2/cases_LOCAL.json": 100,
+    "research/Stage 2/results/stage2_constraint_audit_repaired_v1/cases_LOCAL.json": 32,
+    "research/Stage 2/results/stage2_joint_constraint_repair_v1/cases_LOCAL.json": 32,
+    "research/Stage 2/results/stage2_joint_constraint_repair_v1/verification_cases_LOCAL.json": 0,
+    "research/Stage 2/results/stage2_joint_constraint_repair_v2/cases_LOCAL.json": 32,
+    "research/Stage 2/results/stage2_joint_repair_correction_v2/verification_cases_LOCAL.json": 0,
+    "research/Stage 2/results/stage2_research_adapter_pilot_v1/envelopes_LOCAL.json": 5,
+    "research/Stage 2/results/stage2_stage3_translation_study_v1/cases_LOCAL.json": 100,
+    "research/Stage 3/results/stage3_budget_experiment_v1/cases_LOCAL.json": 100,
+    "research/Stage 3/results/stage3_target_aware_experiment_v1/cases_LOCAL.json": 100,
+    "research/Stage 1/checkpoints_and_reports/stage1_downstream_study_v1/selected_participants_LOCAL.csv": 100,
+    "e2_calibration": 25,
+    "e2_evaluation": 100,
+    "e3_development": 20,
+    "e3_evaluation": 100
+  },
+  "remaining_disjoint_eligible_pool": 5359,
+  "n_calib": 25,
+  "n_eval": 100,
+  "dietary_modes": [
+    "pure_vegetarian",
+    "veg_nonveg_combo",
+    "pure_non_vegetarian"
+  ],
+  "calib_instances": 75,
+  "eval_instances": 300,
+  "overlap_calib_vs_historical": 0,
+  "overlap_eval_vs_historical": 0,
+  "overlap_calib_vs_eval": 0,
+  "seeds": {
+    "calib_cohort_seed": 202612020,
+    "eval_cohort_seed": 202612021,
+    "calib_perturbation_seed": 202612022,
+    "eval_perturbation_seed": 202612023,
+    "bootstrap_and_perm_seed": 20261202
+  },
+  "solver_configuration": {
+    "backend": "scipy.optimize.milp / HiGHS",
+    "mip_rel_gap": 0.01,
+    "presolve": true,
+    "allow_zero_dairy": false,
+    "zero_active_nutrient_slack": true,
+    "time_limit_equal_per_solve_sec": 5.0,
+    "time_limit_matched_total_arm_g_sec": {
+      "ref": 2.0,
+      "robust": 3.0,
+      "total": 5.0
+    }
+  },
+  "food_catalog_sha256": "a66b145f088f02c82ed9e8f81639a063bf3aed0bc44fcb2aab381e8bda24e64b",
+  "temporal_clean_sha256": "59be953fd3fd10ec20b05ca66b51cf7cdcc68fca574213114c102f848b15823e",
+  "restricted_local_storage_dir": "C:\\Users\\MANI KUMAR\\CURRENT\\BioNutriGPT_LASI_Restricted_Data\\Saved Model\\exp4_mathematical_novelty_v1_LOCAL",
+  "restricted_local_sha256": {
+    "frozen_cohort_ids_LOCAL.json": "7cf7f32611066e63df34ecd5bc9061bf830f5919407e6d0d232f25ad90e804d2",
+    "calib_cases_LOCAL.json": "c15d232362588129cbe0e76a89a820842ddcc1f377373d4b36d499cb99a61e28",
+    "eval_cases_LOCAL.json": "35852b7f683d9bdc071fec218989ce65d202c8c77ea3360f53852ac1b7f9b9f9",
+    "calib_perturbations_LOCAL.npz": "50b24070a4434fe60e9f322ec73af67b48717f3f77e28709baee323304d661e7",
+    "eval_perturbations_LOCAL.npz": "dcc9521dc8c1e6d492778da62ca7161d3e5c8147d90f7e227585ff1880a30314"
+  },
+  "calib_perturbation_audit": {
+    "seed": 202612022,
+    "n_draws": 200,
+    "food_count": 49,
+    "nutrient_count": 39,
+    "catalog_sha256": "a66b145f088f02c82ed9e8f81639a063bf3aed0bc44fcb2aab381e8bda24e64b",
+    "suites": {
+      "U1_food_scale_mc__5pct": {
+        "shape": [
+          200,
+          49,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 162,
+        "achieved_rel_energy_shift": {
+          "min": -0.049998,
+          "p05": -0.045138,
+          "median": -0.000345,
+          "p95": 0.045326,
+          "max": 0.049975
+        }
+      },
+      "U1_food_scale_mc__10pct": {
+        "shape": [
+          200,
+          49,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 162,
+        "achieved_rel_energy_shift": {
+          "min": -0.099994,
+          "p05": -0.09027,
+          "median": 0.000922,
+          "p95": 0.089916,
+          "max": 0.099982
+        }
+      },
+      "U2_independent_cell_mc__5pct": {
+        "shape": [
+          200,
+          49,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 162,
+        "achieved_rel_energy_shift": {
+          "min": -0.049974,
+          "p05": -0.04514,
+          "median": -0.000587,
+          "p95": 0.044568,
+          "max": 0.049991
+        }
+      },
+      "U2_independent_cell_mc__10pct": {
+        "shape": [
+          200,
+          49,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 162,
+        "achieved_rel_energy_shift": {
+          "min": -0.099986,
+          "p05": -0.089949,
+          "median": 0.000186,
+          "p95": 0.091304,
+          "max": 0.09995
+        }
+      },
+      "U3_atwater_coherent_mc__5pct": {
+        "shape": [
+          200,
+          49,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 162,
+        "achieved_rel_energy_shift": {
+          "min": -0.052658,
+          "p05": -0.035995,
+          "median": -0.000697,
+          "p95": 0.035545,
+          "max": 0.055649
+        }
+      },
+      "U3_atwater_coherent_mc__10pct": {
+        "shape": [
+          200,
+          49,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 162,
+        "achieved_rel_energy_shift": {
+          "min": -0.109143,
+          "p05": -0.072493,
+          "median": 0.000291,
+          "p95": 0.07268,
+          "max": 0.111751
+        }
+      }
+    }
+  },
+  "eval_perturbation_audit": {
+    "seed": 202612023,
+    "n_draws": 200,
+    "food_count": 49,
+    "nutrient_count": 39,
+    "catalog_sha256": "a66b145f088f02c82ed9e8f81639a063bf3aed0bc44fcb2aab381e8bda24e64b",
+    "suites": {
+      "U1_food_scale_mc__5pct": {
+        "shape": [
+          200,
+          49,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 162,
+        "achieved_rel_energy_shift": {
+          "min": -0.049993,
+          "p05": -0.04503,
+          "median": 0.000145,
+          "p95": 0.044924,
+          "max": 0.049961
+        }
+      },
+      "U1_food_scale_mc__10pct": {
+        "shape": [
+          200,
+          49,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 162,
+        "achieved_rel_energy_shift": {
+          "min": -0.099974,
+          "p05": -0.089597,
+          "median": 0.002171,
+          "p95": 0.089884,
+          "max": 0.099999
+        }
+      },
+      "U2_independent_cell_mc__5pct": {
+        "shape": [
+          200,
+          49,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 162,
+        "achieved_rel_energy_shift": {
+          "min": -0.049998,
+          "p05": -0.044846,
+          "median": 0.000389,
+          "p95": 0.044878,
+          "max": 0.049993
+        }
+      },
+      "U2_independent_cell_mc__10pct": {
+        "shape": [
+          200,
+          49,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 162,
+        "achieved_rel_energy_shift": {
+          "min": -0.099947,
+          "p05": -0.090227,
+          "median": 0.000287,
+          "p95": 0.089658,
+          "max": 0.099999
+        }
+      },
+      "U3_atwater_coherent_mc__5pct": {
+        "shape": [
+          200,
+          49,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 162,
+        "achieved_rel_energy_shift": {
+          "min": -0.053891,
+          "p05": -0.036605,
+          "median": 0.000586,
+          "p95": 0.036372,
+          "max": 0.055346
+        }
+      },
+      "U3_atwater_coherent_mc__10pct": {
+        "shape": [
+          200,
+          49,
+          39
+        ],
+        "min_nonnegative_verified": true,
+        "missingness_preserved_count": 162,
+        "achieved_rel_energy_shift": {
+          "min": -0.108202,
+          "p05": -0.07242,
+          "median": 0.000597,
+          "p95": 0.072116,
+          "max": 0.108344
+        }
+      }
+    }
+  },
+  "evaluation_outcomes_inspected": false
+}
