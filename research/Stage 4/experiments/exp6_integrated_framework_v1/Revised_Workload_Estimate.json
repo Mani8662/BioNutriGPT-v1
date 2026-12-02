@@ -1,0 +1,62 @@
+{
+  "experiment": "E6",
+  "status": "prespecified_engineering_upper_bound_not_executed",
+  "participants": 24,
+  "factorial_arms": 4,
+  "scenario_families": 6,
+  "turns_per_family": {
+    "substitution": 2,
+    "portion": 2,
+    "allergy_unknown": 3,
+    "compound": 4,
+    "accept_stale_rollback": 4,
+    "infeasible_medical": 2
+  },
+  "turns_per_complete_dialogue": 17,
+  "assigned_revision_attempts_per_complete_dialogue": 7,
+  "controlled": {
+    "replays": 576,
+    "turns": 1632,
+    "assigned_revision_solver_calls_max": 672,
+    "canonical_reference_revision_solves_max": 144,
+    "reference_initial_solutions_reused_from_optimizer_specific_initial_solves": 24,
+    "infeasibility_oracle_calls_shared_across_arms_max": 24
+  },
+  "autonomous": {
+    "dialogues": 96,
+    "turns": 1632,
+    "assigned_revision_solver_calls_max": 672,
+    "optimizer_specific_initial_solves": 48,
+    "initial_solution_reuse": "One nominal and one robust initial solve per adult, cloned across their two routers; failures cloned and retained",
+    "infeasibility_oracle_calls_max": 96
+  },
+  "combined": {
+    "conversational_evaluations": 672,
+    "turns": 3264,
+    "assigned_revision_solver_calls_max": 1344,
+    "optimizer_specific_initial_solves": 48,
+    "canonical_reference_revision_solves_max": 144,
+    "independent_infeasibility_oracle_calls_max": 120,
+    "additional_diagnostic_probe_calls": 0,
+    "combined_milp_calls_max": 1656,
+    "solver_budget_seconds_per_call": 5,
+    "maximum_nominal_aggregate_solver_budget_seconds": 8280,
+    "guarded_qwen_turns": 1632,
+    "max_qwen_calls_per_guarded_turn": 5,
+    "guarded_qwen_calls_max": 8160,
+    "max_tool_calls_per_turn_all_arms": 5,
+    "tool_calls_max": 16320,
+    "shared_u2_draws_per_final_case": 200,
+    "final_plan_draw_checks_max": 134400,
+    "reference_plan_draw_checks_if_all_144_checked": 28800
+  },
+  "old_720_milp_estimate_status": "superseded: omitted reference, diagnostic and many per-scenario revision calls",
+  "notes": [
+    "Upper bounds count attempts including failures and timeouts; a structural refusal may use zero HiGHS calls but must remain in the record.",
+    "Controlled reference revision solves are counted independently; no free reference plans are assumed.",
+    "The 24 nominal initial solutions are reused as controlled starting references, not solved again.",
+    "No extra scenario-discovery diagnostic probes are authorized; adding them requires an amended estimate before execution.",
+    "Five-second per-call optimization cap does not include Qwen inference, routing, independent verification, IPC or total turn latency.",
+    "Actual hardware runtime and storage were not measured."
+  ]
+}
