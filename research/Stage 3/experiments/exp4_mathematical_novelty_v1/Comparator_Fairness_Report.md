@@ -1,0 +1,7 @@
+# E4 comparator fairness report — 2026-12-01
+
+One development case confirmed A–D structural parity with the original E2 code. All eight E4 arms use the same food catalog, Stage 2 envelope, dietary mode, integer serving bounds, plate rules, nominal nutrient and coupled constraints, solver options and zero active slack. E/H retain soft feasibility; F is paired with D at identical severities but changes U1 to U2. C's frozen `(100,.25)` weights are enforced. E alone receives a prespecified calibration grid. H deliberately does not receive retuning in its main ablation.
+
+The primary scientific contrast is C versus calibrated E; the E tier differs from C's tier locations as well as tier count. Therefore, it tests the practical value of the complete multi-tier design, not a mathematically pure change in tier count alone. A matched-total-weight sensitivity and a one-tier position sensitivity should be reported as exploratory if time allows. G has a quality cap and a reference-solve overhead; it is an external-method adaptation, not a matched nominal-feasible-set arm. Report G's extra time and any reference incumbent gap. Hard F may be infeasible; never drop its failures from denominators.
+
+Fairness gate pending: run input-hash and parameter-equivalence checks for every locked evaluation call, and require independent per-case objective reconstruction. Full calibration/evaluation remains unauthorized.

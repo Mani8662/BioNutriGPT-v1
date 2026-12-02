@@ -1,0 +1,8 @@
+# E4 workload reconciliation — 2026-12-01
+
+Calibration: 25 adults × 3 modes = 75 cases. Four anchor arms A–D, six E grid points, three G delta values, F and H give 15 candidate-arm solves/case = 1,125. G needs one nominal reference/case, at most 75 additional calls if A cannot be reused. Evaluation: 100 adults × 3 modes × 8 arms = 2,400 arm solves, plus at most 300 G reference calls. Conservative no-reuse total: **3,900 MILP calls**, not the earlier 3,600. With validated same-fingerprint A-result reuse, 3,525 arm calls suffice; reuse and its timing must be explicit. G's nominal reference is never free computation.
+
+At five seconds per solve, the conservative solver-time cap is 19,500 seconds (5.42 hours); data preparation, model construction, verification, and reporting add wall time. The current E2-style solver budget times the HiGHS call, not the entire request; total request latency must therefore be reported separately. Evaluation U2 draw checks: 100 × 3 × 8 × 200 = 480,000, including failed plans scored zero. G grid calibration checks add 75 × 9 × 200 = 135,000 for E/G tuned candidates. Save per-case records and seeded perturbation provenance without duplicating large tensors. The prior 0.5–2 GB storage range is a planning estimate, not a measurement.
+
+The 3,900 maximum assumes that G's three calibration delta settings share one reference per participant-mode. solve_g_delta_grid_case implements and counts that reuse. Calling G separately without any reference reuse would instead require 4,050 calls. Reusing a verified identical-input A result can lower the count further; report the actual count.
+

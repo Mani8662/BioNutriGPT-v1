@@ -1,0 +1,108 @@
+{
+  "scope": "one historical E2 calibration case; development smoke only",
+  "solver_time_limit_per_call_s": 0.5,
+  "results": {
+    "A": {
+      "accepted": true,
+      "failure_code": null,
+      "solver_status_code": 1,
+      "selected_origin": "solver",
+      "milp_call_count": 1,
+      "variable_count": 166,
+      "constraint_count": 136,
+      "solve_wall_ms": 503.794,
+      "total_wall_ms": 510.0722000006499,
+      "reference_objective": null,
+      "independent_objective_a": 0.7770932677548072
+    },
+    "B": {
+      "accepted": true,
+      "failure_code": null,
+      "solver_status_code": 1,
+      "selected_origin": "solver",
+      "milp_call_count": 1,
+      "variable_count": 224,
+      "constraint_count": 165,
+      "solve_wall_ms": 504.561,
+      "total_wall_ms": 512.003800000457,
+      "reference_objective": null,
+      "independent_objective_a": 1.4765900405367807
+    },
+    "C": {
+      "accepted": true,
+      "failure_code": null,
+      "solver_status_code": 1,
+      "selected_origin": "solver",
+      "milp_call_count": 1,
+      "variable_count": 356,
+      "constraint_count": 510,
+      "solve_wall_ms": 506.002,
+      "total_wall_ms": 517.4919000000955,
+      "reference_objective": null,
+      "independent_objective_a": 2.018708892177915
+    },
+    "D": {
+      "accepted": false,
+      "failure_code": "time_limit_or_no_valid_incumbent",
+      "solver_status_code": 1,
+      "selected_origin": null,
+      "milp_call_count": 1,
+      "variable_count": 166,
+      "constraint_count": 199,
+      "solve_wall_ms": 503.97,
+      "total_wall_ms": 508.1259999997201,
+      "reference_objective": null
+    },
+    "E": {
+      "accepted": true,
+      "failure_code": null,
+      "solver_status_code": 1,
+      "selected_origin": "solver",
+      "milp_call_count": 1,
+      "variable_count": 230,
+      "constraint_count": 262,
+      "solve_wall_ms": 505.748,
+      "total_wall_ms": 518.6233000003995,
+      "reference_objective": null,
+      "independent_objective_a": 1.1726356586973605
+    },
+    "F": {
+      "accepted": false,
+      "failure_code": "time_limit_or_no_valid_incumbent",
+      "solver_status_code": 1,
+      "selected_origin": null,
+      "milp_call_count": 1,
+      "variable_count": 166,
+      "constraint_count": 199,
+      "solve_wall_ms": 512.662,
+      "total_wall_ms": 519.7829999997339,
+      "reference_objective": null
+    },
+    "G": {
+      "accepted": false,
+      "failure_code": "time_limit_or_no_valid_incumbent",
+      "solver_status_code": 1,
+      "selected_origin": null,
+      "milp_call_count": 2,
+      "variable_count": 229,
+      "constraint_count": 200,
+      "solve_wall_ms": 505.026,
+      "total_wall_ms": 1030.998900000668,
+      "reference_objective": 0.7770932677548072,
+      "reference_reused": false
+    },
+    "H": {
+      "accepted": true,
+      "failure_code": null,
+      "solver_status_code": 1,
+      "selected_origin": "solver",
+      "milp_call_count": 1,
+      "variable_count": 353,
+      "constraint_count": 323,
+      "solve_wall_ms": 508.672,
+      "total_wall_ms": 525.5005999997593,
+      "reference_objective": null,
+      "independent_objective_a": 0.8284922349339744
+    }
+  }
+}

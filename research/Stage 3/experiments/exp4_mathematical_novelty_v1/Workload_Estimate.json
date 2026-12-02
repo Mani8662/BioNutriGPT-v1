@@ -7,8 +7,10 @@
   "arms": 8,
   "evaluation_solves": 2400,
   "calibration_candidate_solves_max": 1125,
-  "reference_solves_max": 75,
-  "total_solves_max": 3600,
+  "calibration_reference_solves_max": 75,
+  "evaluation_reference_solves_max": 300,
+  "total_solves_max": 3900,
+  "reference_reuse_note": "G's three calibration deltas share one reference per case via solve_g_delta_grid_case. An identical-input Arm A solve may be reused too. 3900 assumes no A reuse but does require within-G delta reuse; separate references for every delta would raise the count to 4050.",
   "mc_plan_draw_checks": 480000,
   "solver_budget_seconds_per_call": 5,
   "storage_gb_estimate": [

@@ -1158,7 +1158,7 @@
       "optimization_status": "numerical_solver_converged",
       "objective_value": 4.853736110184471e-05,
       "projection_distance_normalized": 0.00985265051667263,
-      "runtime_ms": 405.84429999944405,
+      "runtime_ms": 366.49159999998915,
       "max_bound_residual": 0.0,
       "max_linear_residual": 0.0
     },
@@ -1221,7 +1221,7 @@
     "optimization_status": "numerical_solver_converged",
     "objective_value": 4.853736110184471e-05,
     "projection_distance_normalized": 0.00985265051667263,
-    "runtime_ms": 405.84429999944405,
+    "runtime_ms": 366.49159999998915,
     "max_bound_residual": 0.0,
     "max_linear_residual": 0.0
   },
