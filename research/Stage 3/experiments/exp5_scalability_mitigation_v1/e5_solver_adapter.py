@@ -1,7 +1,7 @@
 """Experimental E5 adapter to read-only E3/Stage3 construction; no import-time solve."""
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from math import isfinite
 from pathlib import Path
 from time import monotonic
@@ -27,7 +27,7 @@ try:
 finally:
     sys.dont_write_bytecode=_previous_bytecode_policy
 
-from e5_controller import RequestResult, SolverResult, run_request
+from e5_controller import RequestResult, SolverResult, allocation_weights, run_request
 from e5_core import CanonicalRow, Food, SelectionRequest, StructuralFailure, nested_pools, rank_candidates
 from e5_verifier import FullVerifier,category_rules
 from e5_watchdog import run_with_watchdog
@@ -220,14 +220,17 @@ def assert_matrix_zero_extension_equivalence(context: FullContext, pool_ids: Seq
         raise ValueError("base_matrix_zero_extension_mismatch")
 
 
-def solve_worker(context: FullContext, pool_ids: tuple[str,...], arm_id: str, *,
+def solve_worker(context: FullContext, pool_ids: tuple[str,...], arm_id: str,
+                 worker_result_reserve_seconds: float, *,
                  deadline: float, signal_solver_start: Any) -> SolverResult:
-    """Called only in watchdog child. Recalculate remaining immediately before milp."""
+    """Leave measured time for extraction and IPC before worker cutoff."""
+    if worker_result_reserve_seconds<=0:
+        raise ValueError("positive measured worker result reserve required")
     bundle=build_e3_matrix(context,pool_ids,arm_id)
-    remaining=deadline-monotonic()
+    remaining=deadline-monotonic()-worker_result_reserve_seconds
     if remaining<=0:return SolverResult(1,None,message="deadline_before_milp",solver_calls=0)
     signal_solver_start()
-    remaining=deadline-monotonic()
+    remaining=deadline-monotonic()-worker_result_reserve_seconds
     if remaining<=0:return SolverResult(1,None,message="deadline_before_milp",solver_calls=0)
     res=milp(c=bundle.c,integrality=bundle.integrality,bounds=bundle.bounds,
              constraints=bundle.constraints,options={"time_limit":remaining,
@@ -243,8 +246,8 @@ def solve_worker(context: FullContext, pool_ids: tuple[str,...], arm_id: str, *,
 
 
 def watchdog_solve(context: FullContext, pool: tuple[str,...], arm_id: str,
-                   allowance: float) -> SolverResult:
-    outcome=run_with_watchdog(solve_worker,(context,pool,arm_id),
+                   allowance: float, worker_result_reserve_seconds: float) -> SolverResult:
+    outcome=run_with_watchdog(solve_worker,(context,pool,arm_id,worker_result_reserve_seconds),
                               deadline=monotonic()+allowance)
     if outcome.status=="completed" and isinstance(outcome.value,SolverResult):
         value=outcome.value
@@ -256,18 +259,55 @@ def watchdog_solve(context: FullContext, pool: tuple[str,...], arm_id: str,
                         deadline_overrun_seconds=outcome.deadline_overrun_seconds)
 
 
+def pools_for_arm(full_ids: Sequence[str], arm_id: str,
+                  ranking: Any | None = None,
+                  pool_sizes: Sequence[int] = (80,160)) -> tuple[tuple[str,...],...]:
+    """Preserve full E3 variable order whenever a pool is the identity catalog."""
+    full=tuple(full_ids)
+    if arm_id in {"full_A","full_C"}:
+        return (full,)
+    if ranking is None:
+        raise ValueError("candidate ranking required for reduced/adaptive C")
+    pools=list(nested_pools(ranking,pool_sizes))
+    # The terminal full solve has E3's original variable order, including any
+    # zero-locked food absent from the ranked positive candidate set.
+    pools[-1]=full
+    if arm_id=="reduced_C":
+        return (full if set(pools[0])==set(full) else pools[0],)
+    if arm_id!="adaptive_C":
+        raise ValueError("unsupported arm")
+    return tuple(pools)
+
+
+def _serialize_preflight_failure(result: RequestResult, start: float,
+                                 budget_seconds: float) -> RequestResult:
+    serialization_start=monotonic()
+    payload=json.dumps(asdict(result),sort_keys=True)
+    now=monotonic();status=result.status
+    if now>=start+budget_seconds and status!="deadline_exceeded":
+        status="deadline_exceeded"
+        payload=json.dumps(asdict(replace(result,status=status)),sort_keys=True)
+        now=monotonic()
+    return replace(result,status=status,elapsed_seconds=now-start,
+        deadline_overrun_seconds=max(0.,now-start-budget_seconds),
+        serialization_seconds=now-serialization_start,serialized_response=payload)
+
+
 def execute_e5_request(stage2_input: Mapping[str,Any], food_rows: Sequence[Mapping[str,Any]],
                        dietary_mode: str, arm_id: str, *, pool_sizes: Sequence[int] = (80,160),
                        budget_seconds: float = 5., policy: str = "standard",
                        finalization_reserve_seconds: float | None = None,
+                       worker_result_reserve_seconds: float | None = None,
                        allow_zero_dairy: bool = False,
                        excluded_ids: frozenset[str] = frozenset(),
                        locked_quantities: Mapping[str,int] | None = None,
                        preferred_ids: frozenset[str] = frozenset(),
                        core_ids: frozenset[str] = frozenset()) -> RequestResult:
     """One common clock/wrapper for all comparators; not invoked by pure tests."""
-    if finalization_reserve_seconds is None or not 0 < finalization_reserve_seconds < budget_seconds:
-        raise RuntimeError("measured finalization reserve must be explicitly supplied before execution")
+    if (finalization_reserve_seconds is None or worker_result_reserve_seconds is None
+            or not 0 < worker_result_reserve_seconds < budget_seconds-finalization_reserve_seconds
+            or not 0 < finalization_reserve_seconds < budget_seconds):
+        raise RuntimeError("measured worker and finalization reserves must be explicitly supplied before execution")
     start=monotonic()
     try:
         context=prepare_full_context(stage2_input,food_rows,dietary_mode,policy=policy,
@@ -276,7 +316,7 @@ def execute_e5_request(stage2_input: Mapping[str,Any], food_rows: Sequence[Mappi
         verifier=FullVerifier(context.foods,stage2_input,dietary_mode,context.excluded_ids,
                               context.locked_quantities,allow_zero_dairy)
         if arm_id in {"full_A","full_C"}:
-            pools=(tuple(context.foods),);fractions=(1.,)
+            pools=pools_for_arm(tuple(context.foods),arm_id)
         else:
             cats,_=category_rules(dietary_mode,allow_zero_dairy)
             req=SelectionRequest(dietary_mode,frozenset(
@@ -285,21 +325,21 @@ def execute_e5_request(stage2_input: Mapping[str,Any], food_rows: Sequence[Mappi
                 locked_quantities=context.locked_quantities,preferred_ids=preferred_ids,
                 core_ids=core_ids,category_minimum={c:int(lo) for c,(lo,_) in cats.items() if lo>0})
             rank=rank_candidates(tuple(context.foods.values()),context.rows,req)
-            all_pools=nested_pools(rank,pool_sizes)
-            pools=(all_pools[0],) if arm_id=="reduced_C" else all_pools
-            fractions=(1.,) if arm_id=="reduced_C" else (.2,.3,.5)
+            pools=pools_for_arm(tuple(context.foods),arm_id,rank,pool_sizes)
     except (StructuralFailure,ValueError,KeyError,TypeError) as exc:
         elapsed=monotonic()-start
         status="deadline_exceeded" if elapsed>=budget_seconds else "structural:preflight_failure"
-        return RequestResult(status,None,None,0,elapsed,(),(str(exc),))
+        return _serialize_preflight_failure(
+            RequestResult(status,None,None,0,elapsed,(),(str(exc),)),start,budget_seconds)
     return run_request(build_pools=lambda:pools,
-        solve=lambda pool,allow:watchdog_solve(context,pool,arm_id,allow),
+        solve=lambda pool,allow:watchdog_solve(context,pool,arm_id,allow,
+                                              worker_result_reserve_seconds),
         full_foods=context.foods,rows=context.rows,
         target_kcal=verifier._target(),
         independent_verify=lambda basket:verifier.verify(basket).accepted,
         arm_id=arm_id,locked_quantities=context.locked_quantities,
         inventory_check=lambda:verifier.validate_inventory(context.rows),
         finalize_response=lambda result:json.dumps(asdict(result),sort_keys=True),
-        fractions=fractions,require_full_terminal=arm_id=="adaptive_C",
+        fractions=allocation_weights(len(pools)),require_full_terminal=arm_id=="adaptive_C",
         request_start_time=start,budget_seconds=budget_seconds,
         reserve_seconds=finalization_reserve_seconds)

@@ -5,18 +5,20 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 from time import monotonic
+from types import SimpleNamespace
+import json
 
 import pytest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from e5_process_fixtures import quick_task,slow_task
-from e5_controller import SolverResult,VerifiedIncumbents,run_request
-from e5_core import CanonicalRow,Food,SelectionRequest,rank_candidates,nested_pools
+from e5_controller import SolverResult,VerifiedIncumbents,allocation_weights,run_request
+from e5_core import CanonicalRow,CandidateRanking,Food,SelectionRequest,rank_candidates,nested_pools
 from e5_objective import compare_reported_objective,reconstruct_arm_a,reconstruct_arm_c
 from e5_solver_adapter import (prepare_full_context,build_e3_matrix,
     assert_zero_extension_equivalence,assert_matrix_zero_extension_equivalence,
-    execute_e5_request,s3)
+    execute_e5_request,pools_for_arm,s3)
 from e5_verifier import FullVerifier
 from e5_watchdog import run_with_watchdog
 
@@ -114,6 +116,35 @@ def test_synthetic_e3_matrix_restriction_and_zero_extension_without_solving():
     assert reconstruct_arm_c(basket,context.foods,context.rows,2000.).total>=reconstruct_arm_a(basket,context.foods,2000.)
 
 
+@pytest.mark.parametrize("e3_arm,e5_arm",[
+    ("arm_a_nominal_current","full_A"),
+    ("arm_c_exp2_margin_robust","full_C"),
+])
+def test_exact_e3_full_matrix_parity_with_milp_capture(monkeypatch,e3_arm,e5_arm):
+    import e5_solver_adapter as adapter
+    stage,raw,_=_fixture_stage_and_foods()
+    context=prepare_full_context(stage,raw,"pure_vegetarian")
+    captured=[]
+    def capture_milp(**kwargs):
+        captured.append(kwargs)
+        return SimpleNamespace(x=None,fun=None,status=1,message="capture only",mip_gap=None)
+    monkeypatch.setattr(adapter.e3,"milp",capture_milp)
+    adapter.e3.solve_exp3_arm(stage,raw,adapter.e3.food_rows_to_food_items(raw),
+        "pure_vegetarian",e3_arm,time_limit_sec=.01,measure_tracemalloc=False)
+    assert len(captured)==1  # no SciPy/HiGHS invocation
+    reference=captured[0]
+    actual=build_e3_matrix(context,tuple(context.foods),e5_arm)
+    import numpy as np
+    assert np.allclose(reference["c"],actual.c)
+    assert np.array_equal(reference["integrality"],actual.integrality)
+    assert np.allclose(reference["bounds"].lb,actual.bounds.lb)
+    assert np.allclose(reference["bounds"].ub,actual.bounds.ub)
+    assert reference["constraints"].A.shape==actual.constraints.A.shape
+    assert np.allclose((reference["constraints"].A-actual.constraints.A).data,0.)
+    assert np.allclose(reference["constraints"].lb,actual.constraints.lb)
+    assert np.allclose(reference["constraints"].ub,actual.constraints.ub)
+
+
 def test_soft_preference_not_mandatory_and_nutritional_tie_break():
     foods=[Food("a","x","pure_vegetarian","s",{"N":1.}),
            Food("z","x","pure_vegetarian","s",{"N":10.}),
@@ -161,7 +192,7 @@ def test_parent_incumbent_survives_later_worker_overrun(late_index):
     pools=[("a",),("a","b"),("a","b","c")][:late_index+1]
     result=run_request(build_pools=lambda:pools,solve=solve,full_foods=foods,rows=[row],
         target_kcal=300.,independent_verify=lambda b:True,clock=clock,
-        fractions=(.2,.3,.5),reserve_seconds=1.,require_inventory=False)
+        fractions=allocation_weights(len(pools)),reserve_seconds=1.,require_inventory=False)
     assert result.status=="accepted" and result.basket=={"a":1}
     assert "late_candidate_after_worker_cutoff" in result.rejected_candidates
     assert result.elapsed_seconds<5.
@@ -191,8 +222,84 @@ def test_watchdog_process_fixture_and_preexpired_deadline():
 
 
 def test_experimental_runner_fails_closed_without_measured_reserve():
-    with pytest.raises(RuntimeError,match="measured finalization reserve"):
+    with pytest.raises(RuntimeError,match="measured worker and finalization reserves"):
         execute_e5_request({},[],"pure_vegetarian","full_A")
     failure=execute_e5_request({},[],"pure_vegetarian","full_A",
-        finalization_reserve_seconds=1.)
+        finalization_reserve_seconds=1.,worker_result_reserve_seconds=.1)
     assert failure.status=="structural:preflight_failure" and failure.solver_calls==0
+    assert json.loads(failure.serialized_response)["status"]=="structural:preflight_failure"
+
+
+def test_identity_pool_full_order_and_two_pool_redistribution():
+    ranking=CandidateRanking(("a","b","z"),0,{})
+    full=("z","a","b")
+    assert pools_for_arm(full,"full_C")== (full,)
+    assert pools_for_arm(full,"adaptive_C",ranking,(3,))==(full,)
+    assert pools_for_arm(full,"reduced_C",ranking,(3,))==(full,)
+    assert allocation_weights(1)==(1.,)
+    assert pools_for_arm(full,"adaptive_C",ranking,(2,))==(("a","b"),full)
+    assert allocation_weights(2)==(.4,.6)
+    foods,row=_tiny_controller_fixture();clock=Clock();allowances=[]
+    def solve(pool,allowance):
+        allowances.append(allowance);clock.advance(.5)
+        return SolverResult(2,None)
+    run_request(build_pools=lambda:[("a",),("a","b","c")],solve=solve,
+        full_foods=foods,rows=[row],target_kcal=300.,
+        independent_verify=lambda b:True,clock=clock,reserve_seconds=1.,
+        fractions=allocation_weights(2),require_inventory=False)
+    assert allowances[0]==pytest.approx(1.6)
+    assert allowances[1]==pytest.approx(3.5)  # first-stage unused time goes to final pool
+
+
+def test_identity_pool_gets_full_worker_window():
+    foods,row=_tiny_controller_fixture();clock=Clock();allowances=[]
+    def solve(pool,allowance):
+        allowances.append(allowance)
+        return SolverResult(2,None)
+    run_request(build_pools=lambda:[("a","b","c")],solve=solve,
+        full_foods=foods,rows=[row],target_kcal=300.,
+        independent_verify=lambda b:True,clock=clock,reserve_seconds=1.,
+        fractions=allocation_weights(1),require_inventory=False)
+    assert allowances==[4.]
+
+
+def test_success_and_failure_serialization_charged_to_deadline():
+    foods,row=_tiny_controller_fixture();clock=Clock()
+    def serialize(result):
+        clock.advance(.2)
+        return json.dumps({"status":result.status})
+    failure=run_request(build_pools=lambda:[],solve=lambda p,t:pytest.fail("no solve"),
+        full_foods=foods,rows=[row],target_kcal=300.,
+        independent_verify=lambda b:True,clock=clock,
+        finalize_response=serialize,require_inventory=False)
+    assert failure.status=="structural:empty_candidate_pool"
+    assert failure.serialization_seconds==pytest.approx(.2)
+    assert json.loads(failure.serialized_response)["status"]==failure.status
+    clock=Clock()
+    def slow_serialize(result):
+        clock.advance(5.)
+        return json.dumps({"status":result.status})
+    late=run_request(build_pools=lambda:[],solve=lambda p,t:pytest.fail("no solve"),
+        full_foods=foods,rows=[row],target_kcal=300.,
+        independent_verify=lambda b:True,clock=clock,
+        finalize_response=slow_serialize,require_inventory=False)
+    assert late.status=="deadline_exceeded" and late.deadline_overrun_seconds>0
+    assert json.loads(late.serialized_response)["status"]=="deadline_exceeded"
+
+
+def test_worker_solver_reserve_is_subtracted_without_actual_milp(monkeypatch):
+    import e5_solver_adapter as adapter
+    fake_bundle=SimpleNamespace(c=[0.],integrality=[1],bounds=None,constraints=None)
+    monkeypatch.setattr(adapter,"build_e3_matrix",lambda *args:fake_bundle)
+    monkeypatch.setattr(adapter,"monotonic",lambda:0.)
+    captured=[];signals=[]
+    def fake_milp(**kwargs):
+        captured.append(kwargs["options"]["time_limit"])
+        return SimpleNamespace(x=[1.],fun=0.,status=0,message="mocked")
+    monkeypatch.setattr(adapter,"milp",fake_milp)
+    result=adapter.solve_worker(None,("a",),"full_C",1.,deadline=5.,
+        signal_solver_start=lambda:signals.append(1))
+    assert captured==[4.] and signals==[1] and result.basket=={"a":1}
+    expired=adapter.solve_worker(None,("a",),"full_C",1.,deadline=.5,
+        signal_solver_start=lambda:pytest.fail("no solver start"))
+    assert expired.solver_calls==0 and len(captured)==1

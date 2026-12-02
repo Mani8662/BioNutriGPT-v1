@@ -1,7 +1,7 @@
 """Pure E5 request controller; solver and clock are injected for inexpensive tests."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from time import monotonic
 from typing import Callable, Mapping, Sequence
 
@@ -31,6 +31,17 @@ class RequestResult:
     warnings: tuple[str, ...] = ()
     worker_events: tuple[str, ...] = ()
     worker_overruns_seconds: tuple[float, ...] = ()
+    deadline_overrun_seconds: float = 0.0
+    serialization_seconds: float = 0.0
+    serialized_response: str | None = None
+
+
+def allocation_weights(pool_count: int) -> tuple[float,...]:
+    """Prespecified stage weights after deduplication; final stage inherits unused time."""
+    if pool_count==1:return (1.,)
+    if pool_count==2:return (.4,.6)
+    if pool_count==3:return (.2,.3,.5)
+    raise ValueError("E5 permits one to three distinct pools")
 
 
 @dataclass
@@ -95,9 +106,9 @@ def run_request(*, build_pools: Callable[[], Sequence[Sequence[str]]],
                 arm_id: str = "full_C", locked_quantities: Mapping[str,int] | None = None,
                 inventory_check: Callable[[],None] | None = None,
                 require_inventory: bool = True,
-                finalize_response: Callable[[RequestResult],None] | None = None,
+                finalize_response: Callable[[RequestResult],str] | None = None,
                 budget_seconds: float = 5.0, reserve_seconds: float = 0.10,
-                fractions: Sequence[float] = (0.2,0.3,0.5),
+                fractions: Sequence[float] | None = None,
                 require_full_terminal: bool = False,
                 request_start_time: float | None = None,
                 clock: Callable[[],float] = monotonic) -> RequestResult:
@@ -106,7 +117,7 @@ def run_request(*, build_pools: Callable[[], Sequence[Sequence[str]]],
     A blocking in-process solver cannot be forcibly interrupted here; the eventual
     production experimental harness must add a matched watchdog or report best-effort.
     """
-    if budget_seconds <= 0 or reserve_seconds < 0 or not fractions or any(x <= 0 for x in fractions):
+    if budget_seconds <= 0 or reserve_seconds < 0 or reserve_seconds>=budget_seconds:
         raise ValueError("invalid budget/schedule")
     start=clock() if request_start_time is None else request_start_time
     deadline=start+budget_seconds
@@ -116,35 +127,46 @@ def run_request(*, build_pools: Callable[[], Sequence[Sequence[str]]],
     calls=0; attempted=[]; last_status=None; full_solver_invoked=False
     worker_events=[];worker_overruns=[]
     def result(status:str) -> RequestResult:
+        now=clock()
         return RequestResult(status,bank.best_basket if status=="accepted" else None,
-            bank.best_objective if status=="accepted" else None,calls,clock()-start,
+            bank.best_objective if status=="accepted" else None,calls,now-start,
             tuple(attempted),tuple(bank.rejections),tuple(bank.warnings),
-            tuple(worker_events),tuple(worker_overruns))
+            tuple(worker_events),tuple(worker_overruns),max(0.,now-deadline))
+    def finish(status:str) -> RequestResult:
+        """Serialize successes and failures within the charged request clock."""
+        serialize_start=clock()
+        payload=finalize_response(result(status)) if finalize_response is not None else None
+        if clock()>=deadline and status!="deadline_exceeded":
+            status="deadline_exceeded"
+            payload=finalize_response(result(status)) if finalize_response is not None else None
+        return replace(result(status),serialization_seconds=clock()-serialize_start,
+                       serialized_response=payload)
     if arm_id not in {"full_A","full_C","reduced_C","adaptive_C"}:
         raise ValueError("unknown comparator arm")
     if require_inventory:
         if inventory_check is None:
-            return result("structural:canonical_inventory_unverified")
+            return finish("structural:canonical_inventory_unverified")
         try:
             inventory_check()
         except (StructuralFailure,ValueError) as exc:
-            return result("structural:canonical_inventory_invalid:"+str(exc))
+            return finish("structural:canonical_inventory_invalid:"+str(exc))
     try:
         pools=tuple(tuple(p) for p in build_pools())
     except StructuralFailure as exc:
-        return result(classify_failure(structural=exc.code))
+        return finish(classify_failure(structural=exc.code))
     if not pools or any(not p for p in pools):
-        return result("structural:empty_candidate_pool")
+        return finish("structural:empty_candidate_pool")
     if (any(len(p)!=len(set(p)) or not set(p)<=set(full_foods) for p in pools)
             or any(not set(a).issubset(b) for a,b in zip(pools,pools[1:]))
-            or (require_full_terminal and set(pools[-1])!=effective_full_ids)):
-        return result("structural:non_nested_or_missing_full_catalog")
-    if len(fractions)<len(pools):
-        raise ValueError("one time allocation per pool required")
+            or (require_full_terminal and set(pools[-1]) not in (effective_full_ids,set(full_foods)))):
+        return finish("structural:non_nested_or_missing_full_catalog")
+    weights=tuple(fractions) if fractions is not None else allocation_weights(len(pools))
+    if len(weights)!=len(pools) or any(x<=0 for x in weights):
+        raise ValueError("one positive weight per pool required")
     worker_cutoff=deadline-reserve_seconds
     for index,pool in enumerate(pools):
         if clock()>=deadline:
-            return result("deadline_exceeded")
+            return finish("deadline_exceeded")
         attempted.append(len(pool))
         if structural_check is not None:
             try:
@@ -153,11 +175,11 @@ def run_request(*, build_pools: Callable[[], Sequence[Sequence[str]]],
                 bank.rejections.append(classify_failure(structural=exc.code))
                 continue
         if clock()>=deadline:
-            return result("deadline_exceeded")
+            return finish("deadline_exceeded")
         remaining=worker_cutoff-clock()
         if remaining<=0:
             break
-        allowance=min(remaining,budget_seconds*fractions[index])
+        allowance=remaining*weights[index]/sum(weights[index:])
         try:
             candidate=solve(pool,allowance)
         except StructuralFailure as exc:
@@ -168,11 +190,12 @@ def run_request(*, build_pools: Callable[[], Sequence[Sequence[str]]],
         calls+=candidate.solver_calls
         worker_events.append(candidate.message)
         worker_overruns.append(candidate.deadline_overrun_seconds)
-        full_solver_invoked = full_solver_invoked or (candidate.solver_calls==1 and set(pool)==effective_full_ids)
+        full_solver_invoked = full_solver_invoked or (candidate.solver_calls==1 and
+            set(pool) in (effective_full_ids,set(full_foods)))
         # A candidate arriving after the worker cutoff is late for this solve.
         # Preserve an earlier parent-owned verified incumbent for final response.
         if clock()>=deadline:
-            return result("deadline_exceeded")
+            return finish("deadline_exceeded")
         if clock()>=worker_cutoff:
             bank.rejections.append("late_candidate_after_worker_cutoff")
             break
@@ -182,17 +205,14 @@ def run_request(*, build_pools: Callable[[], Sequence[Sequence[str]]],
             break
         bank.consider(candidate,pool)
         if clock()>=deadline:
-            return result("deadline_exceeded")
+            return finish("deadline_exceeded")
         if bank.best_basket is not None and index==len(pools)-1:
             break
     if clock()>=deadline:
-        return result("deadline_exceeded")
+        return finish("deadline_exceeded")
     if bank.best_basket is not None:
         # Final independent check is charged to the same clock.
         if not independent_verify(bank.best_basket) or clock()>=deadline:
-            return result("deadline_exceeded" if clock()>=deadline else "final_verification_failed")
-        accepted=result("accepted")
-        if finalize_response is not None:
-            finalize_response(accepted)
-        return result("deadline_exceeded") if clock()>=deadline else result("accepted")
-    return result(classify_failure(solver_status=last_status,full_catalog_attempted=full_solver_invoked))
+            return finish("deadline_exceeded" if clock()>=deadline else "final_verification_failed")
+        return finish("accepted")
+    return finish(classify_failure(solver_status=last_status,full_catalog_attempted=full_solver_invoked))

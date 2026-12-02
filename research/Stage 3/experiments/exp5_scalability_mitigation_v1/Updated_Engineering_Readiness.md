@@ -8,7 +8,9 @@ Date: 2026-12-02. Isolated branch: `codex/e5-engineering`. The E5-only adapter, 
 - Synthetic canonical U2 row reconstruction matches read-only E3 coefficients/scales; synthetic base matrix zero-extension and pool restriction checks pass.
 - Full-catalog scalar verification covers pool membership, exact locks, eligibility, active nutrient bounds, category variety/servings, energy, AMDR, Na:K, fiber and U2 radius.
 - Parent-held incumbent survives late second/third solve; the common experimental process wrapper rejects expired/late worker output.
-- The lightweight suite reports **26 passing tests**. No real MILP solve was invoked. The runner fails closed without an explicitly supplied measured finalization reserve.
+- The lightweight suite reports **36 passing tests and 5 skipped future integration cases**. No real MILP solve was invoked. The runner fails closed without explicitly supplied measured worker-result and finalization reserves. Exact E3 A/C full matrix capture parity, identity-pool timing, success/failure serialization and pure orchestration checks were added.
+
+For the current execution gates and remaining integration work, see Final_Integration_Review.md and Precalibration_Readiness_Checklist.md. The bounded real-solve suite is prepared but has not been executed.
 
 ## Remaining blockers before any development calibration
 
