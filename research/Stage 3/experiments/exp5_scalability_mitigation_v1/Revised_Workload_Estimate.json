@@ -1,0 +1,42 @@
+{
+  "experiment": "E5",
+  "status": "engineering_proposal_not_executed",
+  "calibration": {
+    "cohort_adults": 20,
+    "dietary_modes_per_adult": 3,
+    "catalogs": ["E3_670_only"],
+    "anchor_configurations": ["full_A", "full_C"],
+    "fixed_pool_configurations": ["first_80_eligible", "first_160_eligible"],
+    "adaptive_configurations": ["80_160_full", "160_320_full"],
+    "repetitions_per_adult_mode_configuration": 1,
+    "configurations_per_adult_mode": 6,
+    "external_requests": 360,
+    "max_solver_calls_per_adult_mode": 10,
+    "max_solver_calls": 600,
+    "selection": "On calibration adults only: choose fixed pool and adaptive schedule by maximum failure-inclusive U2 +/-10% compliance with shared draws; tie-break by nominal validity, p95 total request time, then food/source diversity; freeze before evaluation. Do not use evaluation outcomes."
+  },
+  "evaluation": {
+    "cohort_adults": 100,
+    "dietary_modes_per_adult": 3,
+    "catalogs": 3,
+    "arms": 4,
+    "repetitions_per_cell": 1,
+    "external_requests": 3600,
+    "single_solve_arm_requests": 2700,
+    "adaptive_arm_requests": 900,
+    "adaptive_solver_calls_per_request_max": 3,
+    "max_solver_calls": 5400,
+    "u2_draws_per_request": 200,
+    "plan_draw_checks_nominal": 720000
+  },
+  "combined": {
+    "external_requests": 3960,
+    "max_solver_calls": 6000,
+    "budget_seconds_per_external_request": 5,
+    "maximum_nominal_aggregate_request_budget_seconds": 19800,
+    "maximum_nominal_aggregate_request_budget_hours": 5.5,
+    "note": "Aggregate request budget is an arithmetic cap across sequential requests, not measured wall time. Cohort preparation, perturbation analysis, IO and overhead outside a request may add runtime. Identity pools and structural skips can lower actual solver calls."
+  },
+  "supersedes_unverified_calibration_request_count": 540,
+  "historical_artifacts_modified": false
+}
