@@ -10,7 +10,7 @@ from e5_core import Food,CanonicalRow,SelectionRequest,StructuralFailure,eligibl
 from e5_objective import reconstruct_arm_c,LAMBDA_BASE,ETA
 from e5_controller import SolverResult,VerifiedIncumbents,run_request,classify_failure
 from e5_cohort_plan import check_cohort_gate
-from e5_fairness import ARMS,MatchedContext,assert_matched,arm_order
+from e5_fairness import ARMS,MatchedContext,assert_matched,arm_order,make_context
 from dataclasses import replace
 
 
@@ -36,10 +36,8 @@ def test_deterministic_ranking_eligibility_and_locks():
                          category_minimum={"cereal_grain":1,"vegetable_sabzi":1})
     eligible=eligible_foods(foods,req)
     assert [f.food_id for f in eligible]==["a","b"]
-    sub=CanonicalRow(row.name,{k:v for k,v in row.a.items() if k!="c"},
-                     {k:v for k,v in row.d2.items() if k!="c"},row.rhs,row.scale)
-    first=rank_candidates(foods,[sub],req)
-    assert first==rank_candidates(list(reversed(foods)),[sub],req)
+    first=rank_candidates(foods,[row],req)
+    assert first==rank_candidates(list(reversed(foods)),[row],req)
     assert first.ordered_ids[:2]==("a","b") and first.mandatory_prefix_len==2
     with pytest.raises(StructuralFailure):nested_pools(first,[1,2])
     assert nested_pools(first,[2])==(("a","b"),)
@@ -84,13 +82,13 @@ def test_deadline_expired_before_solve_and_late_valid():
         return SolverResult(0,{"a":1})
     res=run_request(build_pools=lambda:[("a","b","c")],solve=late,full_foods=by,
                     rows=[row],target_kcal=300.,independent_verify=lambda b:True,
-                    clock=clock,fractions=(1.,))
+                    clock=clock,fractions=(1.,),require_inventory=False)
     assert res.status=="deadline_exceeded" and res.basket is None and res.solver_calls==1
     clock=Clock()
     def slow_build():clock.advance(5.1);return [("a","b","c")]
     res=run_request(build_pools=slow_build,solve=lambda p,t:pytest.fail("late solve"),
                     full_foods=by,rows=[row],target_kcal=300.,independent_verify=lambda b:True,
-                    clock=clock,fractions=(1.,))
+                    clock=clock,fractions=(1.,),require_inventory=False)
     assert res.status=="deadline_exceeded" and res.solver_calls==0
 
 
@@ -101,7 +99,7 @@ def test_incumbent_retention_call_accounting_and_failure_types():
         return SolverResult(0,{"a":1} if len(pool)==1 else {"b":1})
     res=run_request(build_pools=lambda:[("a",),("a","b","c")],solve=solve,
                     full_foods=by,rows=[row],target_kcal=300.,
-                    independent_verify=lambda b:True,clock=clock,fractions=(.2,.5))
+                    independent_verify=lambda b:True,clock=clock,fractions=(.2,.5),require_inventory=False)
     assert res.status=="accepted" and res.basket=={"a":1} and res.solver_calls==2
     assert classify_failure(structural="required_category_absent").startswith("structural:")
     assert classify_failure(solver_status=2,full_catalog_attempted=False)=="reduced_pool_infeasible"
@@ -122,7 +120,7 @@ def test_structural_skip_does_not_count_as_solver_call():
         return SolverResult(0,{"a":1})
     res=run_request(build_pools=lambda:[("a",),("a","b","c")],solve=solve,
         structural_check=check,full_foods=by,rows=[row],target_kcal=300.,
-        independent_verify=lambda b:True,fractions=(.2,.5))
+        independent_verify=lambda b:True,fractions=(.2,.5),require_inventory=False)
     assert res.solver_calls==1 and len(calls)==1 and res.status=="accepted"
     assert "structural:required_category_absent" in res.rejected_candidates
 
@@ -136,6 +134,13 @@ def test_matched_comparator_context_and_reproducible_order():
     arms["reduced_C"]=replace(ctx,draws_hash="wrong")
     with pytest.raises(ValueError,match="unmatched_arm_context"):
         assert_matched(arms)
+    a=make_context(11,"pure_vegetarian",catalog_digest="cat",stage2={"T":2000},
+        ordered_eligible_ids=["x","y"],ordered_canonical_rows=[{"name":"energy"}],
+        draws_digest="draws",solver_options={"gap":.01})
+    b=make_context(11,"pure_vegetarian",catalog_digest="cat",stage2={"T":2000},
+        ordered_eligible_ids=["y","x"],ordered_canonical_rows=[{"name":"energy"}],
+        draws_digest="draws",solver_options={"gap":.01})
+    assert a.eligible_hash!=b.eligible_hash
 
 
 def test_objective_manual_energy_and_selection_components():
@@ -158,7 +163,7 @@ def test_late_final_verification_is_deadline_failure():
         return True
     res=run_request(build_pools=lambda:[("a","b","c")],solve=lambda p,t:SolverResult(0,{"a":1}),
         full_foods=by,rows=[row],target_kcal=300.,independent_verify=verify,
-        clock=clock,fractions=(1.,))
+        clock=clock,fractions=(1.,),require_inventory=False)
     assert res.status=="deadline_exceeded" and res.basket is None and len(checks)==2
 
 
@@ -169,5 +174,5 @@ def test_full_pool_structural_skip_cannot_be_called_math_infeasible():
     res=run_request(build_pools=lambda:[("a",),("a","b","c")],
         solve=lambda p,t:SolverResult(2,None),structural_check=check,
         full_foods=by,rows=[row],target_kcal=300.,independent_verify=lambda b:True,
-        fractions=(.2,.5))
+        fractions=(.2,.5),require_inventory=False)
     assert res.status=="reduced_pool_infeasible" and res.solver_calls==1

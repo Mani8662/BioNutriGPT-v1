@@ -4,23 +4,24 @@
 
 ## Input and invariant
 
-`Food(food_id, category, dietary_type, source, nutrients, selection_cost)`, `SelectionRequest(dietary_mode, active_nutrients, excluded_ids, locked_ids, preferred_ids, core_ids, category_minimum)`, and full-catalog `CanonicalRow(name, a, d2, rhs, scale, is_energy)` are immutable for one request. `a[r,i] q_i <= rhs[r]` is the canonical nominal row and `d2[r,i]=sum_k |c[r,k]| F[k,i] >= 0` is the exact U2 independent-cell coefficient. `scale[r]` is the positive frozen E2 patient scale. The adapter must produce identical active rows and coefficients for all four arms and hash them before reduction.
+`Food(food_id, category, dietary_type, source, nutrients, selection_cost)`, `SelectionRequest(dietary_mode, active_nutrients, excluded_ids, locked_ids, locked_quantities, preferred_ids, core_ids, category_minimum)`, and full-catalog `CanonicalRow(name, a, d2, rhs, scale, is_energy)` are immutable for one request. `a[r,i] q_i <= rhs[r]` is the canonical nominal row and `d2[r,i]=sum_k |c[r,k]| F[k,i] >= 0` is exact U2 independent-cell sensitivity. `scale[r]` is the positive frozen E2 patient scale. The adapter produces identical active rows and coefficients for all arms before reduction.
 
-Let `E` be the eligible food ID set after the *same* full-catalog dietary, known-allergen/user-exclusion, unknown-active-nutrient and category-policy filters used by the full arms. Current pure skeleton checks exclusion, pure vegetarian status, complete finite active nutrients, locks and category counts; it does **not** implement allergen metadata or the full Stage 3 policy. The adapter must do those checks; unknown allergen status cannot be called allergen-safe. A request preference is mandatory only if the frozen full-catalog request semantics say it is required; ordinary soft preferences must not be converted into hard locks.
+Let `E` be the eligible food ID set after the same full-catalog dietary, known-allergen/user-exclusion, unknown-active-nutrient and category-policy filters used by the full arms. The adapter applies E3's read-only policy filter and explicit exclusions before reduction. Zero-quantity locks stay in the original full eligible catalog but are omitted from positive candidate pools; the independent verifier checks the exact zero. Ordinary `preferred_ids` are soft tie-breaks and never mandatory. Missing preferences do not cause structural failure. Unknown allergen status cannot be called allergen-safe.
 
 ## Deterministic ranking
 
-For each row `r` and eligible food `i`, compute `g[r,i]=(a[r,i]+rho[r] d2[r,i])/scale[r]`, with `rho=.045` for energy rows and `.05` for all other rows **for ranking only**. Because every row is canonical `<=`, smaller is favorable in isolation. Stable ties use food ID; a future source hash tie break must be frozen before evaluation. Define `Top_k(r)` as the first `k=2` IDs by `(g,food_id)`. Form the mandatory prefix from eligible C0 anchors, explicit required foods and enough distinct candidate foods in each required category. Then greedily add the food that covers the most still-uncovered `Top_k` row targets; break ties by new source, then ID. Continue to rank all of `E`. The category counts are candidate-list structure checks, **not** serving-level feasibility checks.
+For each row `r` and eligible food `i`, compute `g[r,i]=(a[r,i]+rho[r] d2[r,i])/scale[r]`, with `rho=.045` for energy rows and `.05` for other rows **for ranking only**. Because every row is canonical `<=`, smaller is favorable in isolation. Define `Top_k(r)` as the first `k=2` IDs by `(g,food_id)`. Form the mandatory prefix from eligible C0 anchors, positive locks and required category minima. Greedily add the food covering the most still-uncovered row targets; break ties by new source, then the sum of normalized nutrient-rank percentiles across all rows, then soft preference, then stable ID. This secondary nutritional score prevents food-ID ordering from dominating after coverage saturates. Category counts are candidate-list structure checks, **not** serving-level feasibility checks.
 
 ```text
 E := common_full_catalog_eligibility(request, catalog)
 assert unique IDs, complete finite coefficients and identical row ID domains
 for each canonical row r: Top_k(r) := first k IDs sorted by (g[r,i], ID)
 P := sorted(eligible C0 core ∪ required locked IDs)
-fill frozen category minima with maximum new row coverage, then ID
+fill frozen category minima by coverage, nutrient-rank score, then ID
 while |P| < |E|:
     choose i in E\P maximizing (# uncovered row targets,
-                               new-source indicator, -stable_ID_order)
+                               new-source indicator, nutrient-rank score,
+                               soft-preference indicator, -stable_ID_order)
     append i; update coverage
 return CandidateRanking(ordered_ids=P, mandatory_prefix_len, row_top_ids)
 ```

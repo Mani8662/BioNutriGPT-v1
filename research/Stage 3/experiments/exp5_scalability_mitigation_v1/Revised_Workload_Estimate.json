@@ -13,7 +13,7 @@
     "external_requests": 360,
     "max_solver_calls_per_adult_mode": 10,
     "max_solver_calls": 600,
-    "selection": "On calibration adults only: choose fixed pool and adaptive schedule by maximum failure-inclusive U2 +/-10% compliance with shared draws; tie-break by nominal validity, p95 total request time, then food/source diversity; freeze before evaluation. Do not use evaluation outcomes."
+    "selection": "On calibration adults only: choose fixed pool and adaptive schedule separately by maximum failure-inclusive U2 +/-10% compliance with shared draws; ties within 1e-12 break by nominal validity, lower p95 total request time (linear quantile), greater food/source diversity, then lexicographically smaller configuration ID; freeze before evaluation. Do not use evaluation outcomes."
   },
   "evaluation": {
     "cohort_adults": 100,

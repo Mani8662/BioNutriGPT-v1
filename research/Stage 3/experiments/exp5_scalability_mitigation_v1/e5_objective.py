@@ -23,6 +23,41 @@ class ObjectiveBreakdown:
     tier_shortfall_sums: tuple[float, float, float]
 
 
+def reconstruct_arm_a(basket: Mapping[str, int], full_foods: Mapping[str, Food],
+                      target_kcal: float) -> float:
+    """Historical E3 arm_a_nominal_current with active nutrient slack fixed at zero."""
+    if not isfinite(target_kcal) or target_kcal <= 0 or not basket:
+        raise ValueError("invalid target or basket")
+    selection = 0.0
+    energy = 0.0
+    for fid, q in basket.items():
+        if fid not in full_foods or type(q) is not int or not 1 <= q <= 3:
+            raise ValueError("invalid basket")
+        food = full_foods[fid]
+        kcal = food.nutrients.get("DR1TKCAL")
+        if kcal is None or not isfinite(float(kcal)):
+            raise ValueError("invalid energy")
+        selection += .10 * food.selection_cost
+        energy += float(kcal) * q
+    return selection + 150.0/max(target_kcal,1.0)*abs(energy-target_kcal)
+
+
+def compare_reported_objective(minimized_basket_objective: float,
+                               reported_solver_objective: float | None,
+                               tolerance: float = 1e-5) -> str:
+    """A feasible incumbent can have nonminimal nonnegative auxiliary values."""
+    if reported_solver_objective is None:
+        return "not_reported"
+    if not isfinite(reported_solver_objective) or not isfinite(minimized_basket_objective):
+        raise ValueError("nonfinite_objective")
+    allowed = tolerance * max(1.0, abs(minimized_basket_objective))
+    if reported_solver_objective < minimized_basket_objective - allowed:
+        raise ValueError("reported_below_analytical_minimum")
+    if reported_solver_objective > minimized_basket_objective + allowed:
+        return "nonminimal_auxiliary_objective"
+    return "consistent"
+
+
 def reconstruct_arm_c(basket: Mapping[str, int], full_foods: Mapping[str, Food],
                       rows: Sequence[CanonicalRow], target_kcal: float) -> ObjectiveBreakdown:
     if not isfinite(target_kcal) or target_kcal <= 0 or not rows:
