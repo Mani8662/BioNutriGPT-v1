@@ -132,12 +132,30 @@ def test_dry_run_pilot_calibration_and_evaluation_wiring(tmp_path):
         pilot_cases=pilot_cases,
         catalog_rows=raw,
         request_executor=pilot_req_mock,
+        run_id="pilot_test_run",
+        local_dir=tmp_path / "pilot_local",
         output_dir=tmp_path / "pilot_out",
     )
     assert p_rep["pilot_requests"] == 60
     assert p_rep["overrun_count"] == 1
     assert p_rep["recommended_worker_result_reserve_seconds"] == pytest.approx(0.250, abs=1e-6)
     assert p_rep["recommended_finalization_reserve_seconds"] == pytest.approx(0.135, abs=1e-6)
+    pilot_local_run = tmp_path / "pilot_local" / "pilot_runs" / "pilot_test_run"
+    assert (pilot_local_run / "pilot_records_LOCAL.jsonl").exists()
+    assert (pilot_local_run / "pilot_worker_timings_LOCAL.jsonl").exists()
+    assert (pilot_local_run / "pilot_attempted_requests_LOCAL.jsonl").exists()
+    assert (pilot_local_run / "RUN_COMPLETED_IMMUTABLE.json").exists()
+    assert (tmp_path / "pilot_out" / "runs" / "pilot_test_run" / "RUN_COMPLETED_IMMUTABLE.json").exists()
+    with pytest.raises(FileExistsError):
+        runner.run_deadline_reserve_pilot(
+            authorized=True,
+            pilot_cases=pilot_cases,
+            catalog_rows=raw,
+            request_executor=pilot_req_mock,
+            run_id="pilot_test_run",
+            local_dir=tmp_path / "pilot_local",
+            output_dir=tmp_path / "pilot_out",
+        )
 
     # Wire calibration + crash recovery + evaluation consuming selected configs
     cal_ids = [81000 + i for i in range(20)]
@@ -242,3 +260,221 @@ def test_dry_run_pilot_calibration_and_evaluation_wiring(tmp_path):
     assert cal_seal["interrupted_or_uncertain_requests"] == 1
     assert cal_seal["selected_fixed_config"] in {"fixed_80", "fixed_160"}
     assert cal_seal["selected_adaptive_config"] in {"adaptive_80_160_full", "adaptive_160_320_full"}
+
+
+def test_ipc_transfer_and_censored_worker_timings(monkeypatch):
+    """Verify IPC transfer uses worker_sent_monotonic/ipc_recv_monotonic and censored runs keep None."""
+    import e5_solver_adapter as sa
+    from e5_controller import SolverResult
+    from e5_watchdog import WorkerOutcome
+
+    monkeypatch.setattr(
+        sa,
+        "run_with_watchdog",
+        lambda fn, payload, deadline: WorkerOutcome(
+            status="completed",
+            value=SolverResult(
+                0,
+                {"f0": 1},
+                1.0,
+                "OPTIMAL",
+                1,
+                stage_timings={
+                    "matrix_build_s": 0.02,
+                    "milp_s": 0.10,
+                    "extraction_s": 0.01,
+                    "worker_sent_monotonic": 10.0,
+                },
+            ),
+            stage_timings={
+                "worker_startup_s": 0.03,
+                "ipc_recv_monotonic": 10.025,
+                "ipc_and_teardown_s": 0.03,
+                "os_termination_overhead_s": 0.0,
+            },
+            solver_calls=1,
+            elapsed_seconds=0.20,
+            deadline_overrun_seconds=0.0,
+        ),
+    )
+    ok_res = sa.watchdog_solve(SimpleNamespace(), ("f0",), "arm_a_nominal_current", 1.0, 0.25)
+    assert ok_res.stage_timings["ipc_transfer_s"] == pytest.approx(0.025, abs=1e-9)
+    assert ok_res.stage_timings["ipc_and_teardown_s"] == pytest.approx(0.055, abs=1e-9)
+    assert ok_res.stage_timings["worker_result_overhead_s"] == pytest.approx(0.065, abs=1e-9)
+
+    monkeypatch.setattr(
+        sa,
+        "run_with_watchdog",
+        lambda fn, payload, deadline: WorkerOutcome(
+            status="timeout",
+            value=None,
+            error="timeout",
+            stage_timings={
+                "worker_startup_s": 0.03,
+                "ipc_and_teardown_s": 0.02,
+                "os_termination_overhead_s": 0.04,
+            },
+            solver_calls=1,
+            elapsed_seconds=1.01,
+            deadline_overrun_seconds=0.01,
+        ),
+    )
+    to_res = sa.watchdog_solve(SimpleNamespace(), ("f0",), "arm_a_nominal_current", 1.0, 0.25)
+    assert to_res.stage_timings["matrix_build_s"] is None
+    assert to_res.stage_timings["milp_s"] is None
+    assert to_res.stage_timings["extraction_s"] is None
+    assert to_res.stage_timings["ipc_transfer_s"] is None
+    assert to_res.stage_timings["worker_result_overhead_s"] is None
+
+
+def test_pilot_safety_guards_call_ceiling_and_accepted_overrun(tmp_path):
+    """Verify pilot rejects >90 total MILP calls and rejects accepted responses >5.0s."""
+    stage, raw, _ = _fixture_stage_and_foods()
+    pilot_cases = [{"SEQN": 96000 + i, "stage2_input": copy.deepcopy(stage)} for i in range(5)]
+
+    def two_calls_per_req(*args, **kwargs):
+        return RequestResult(
+            status="accepted",
+            basket={"f0": 1},
+            objective=1.0,
+            solver_calls=2,
+            elapsed_seconds=0.40,
+            pool_sizes_attempted=(6, 12),
+            rejected_candidates=(),
+            serialization_seconds=0.005,
+            serialized_response="{}",
+        )
+
+    with pytest.raises(RuntimeError, match="90"):
+        runner.run_deadline_reserve_pilot(
+            authorized=True,
+            pilot_cases=pilot_cases,
+            catalog_rows=raw,
+            request_executor=two_calls_per_req,
+            run_id="pilot_over_90_calls",
+            local_dir=tmp_path / "local_calls",
+            output_dir=tmp_path / "out_calls",
+        )
+
+    def accepted_over_budget(*args, **kwargs):
+        return RequestResult(
+            status="accepted",
+            basket={"f0": 1},
+            objective=1.0,
+            solver_calls=1,
+            elapsed_seconds=5.05,
+            pool_sizes_attempted=(6,),
+            rejected_candidates=(),
+            serialization_seconds=0.005,
+            serialized_response="{}",
+        )
+
+    with pytest.raises(RuntimeError, match="5.0"):
+        runner.run_deadline_reserve_pilot(
+            authorized=True,
+            pilot_cases=pilot_cases,
+            catalog_rows=raw,
+            request_executor=accepted_over_budget,
+            run_id="pilot_accepted_overrun",
+            local_dir=tmp_path / "local_acc",
+            output_dir=tmp_path / "out_acc",
+        )
+
+
+def test_verify_pilot_prerequisites_checks(tmp_path, monkeypatch):
+    """Verify cohort SHA-256, E4 disjointness, and C_max SHA-256 verification before pilot."""
+    import hashlib
+
+    root = tmp_path / "repo"
+    exp_dir = root / "research" / "Stage 3" / "experiments" / "exp5_scalability_mitigation_v1"
+    e3_exp_dir = root / "research" / "Stage 3" / "experiments" / "exp3_catalog_scalability_v1"
+    local_dir = tmp_path / "exp5_local"
+    e3_local_dir = tmp_path / "exp3_local"
+    for d in (exp_dir, e3_exp_dir, local_dir, e3_local_dir / "catalogs"):
+        d.mkdir(parents=True, exist_ok=True)
+
+    def _w(path: Path, obj) -> str:
+        raw_bytes = json.dumps(obj, indent=2).encode("utf-8")
+        path.write_bytes(raw_bytes)
+        return hashlib.sha256(raw_bytes).hexdigest()
+
+    pilot_ids = [95001, 95002, 95003, 95004, 95005]
+    cal_ids = [96001 + i for i in range(20)]
+    ev_ids = [97001 + i for i in range(100)]
+    e4_ids_path = tmp_path / "e4_ids.json"
+    _w(
+        e4_ids_path,
+        {
+            "historical_excluded_seqns_sorted": [60001, 60002],
+            "calib_seqns_sorted": [70001 + i for i in range(25)],
+            "eval_seqns_sorted": [71001 + i for i in range(100)],
+        },
+    )
+
+    def _write_manifest(p_ids):
+        h_ids = _w(
+            local_dir / "e5_frozen_cohort_ids_LOCAL.json",
+            {
+                "pilot_seqns_sorted": sorted(p_ids),
+                "calib_seqns_sorted": sorted(cal_ids),
+                "eval_seqns_sorted": sorted(ev_ids),
+            },
+        )
+        h_pilot = _w(local_dir / "e5_pilot_cases_LOCAL.json", [{"SEQN": pid} for pid in p_ids])
+        h_cal = _w(local_dir / "e5_calib_cases_LOCAL.json", [{"SEQN": cid} for cid in cal_ids])
+        h_ev = _w(local_dir / "e5_eval_cases_LOCAL.json", [{"SEQN": eid} for eid in ev_ids])
+        _w(
+            exp_dir / "E5_Cohort_Freeze_Manifest.json",
+            {
+                "restricted_local_sha256": {
+                    "e5_frozen_cohort_ids_LOCAL.json": h_ids,
+                    "e5_pilot_cases_LOCAL.json": h_pilot,
+                    "e5_calib_cases_LOCAL.json": h_cal,
+                    "e5_eval_cases_LOCAL.json": h_ev,
+                }
+            },
+        )
+
+    _write_manifest(pilot_ids)
+    cmax_rows = [{"food_id": f"f{i}"} for i in range(670)]
+    h_cmax = _w(e3_local_dir / "catalogs" / "C_max.json", cmax_rows)
+    _w(e3_exp_dir / "pre_exec_freeze_manifest.json", {"catalog_sha256": {"C_max": h_cmax}})
+
+    monkeypatch.setattr(cf, "verify_e4_reservations_and_pool", lambda **kwargs: {"gate_ready": True})
+
+    res = runner.verify_pilot_prerequisites(
+        root=root,
+        exp_dir=exp_dir,
+        local_dir=local_dir,
+        e3_local_dir=e3_local_dir,
+        e4_ids_path=e4_ids_path,
+        live_historical_check=True,
+    )
+    assert res["all_passed"] is True
+    assert res["pilot_count"] == 5
+    assert res["cmax_catalog_sha256"] == h_cmax
+
+    # Tamper cohort hash
+    _w(local_dir / "e5_pilot_cases_LOCAL.json", [{"SEQN": 95001}])
+    bad_hash = runner.verify_pilot_prerequisites(
+        root=root, exp_dir=exp_dir, local_dir=local_dir, e3_local_dir=e3_local_dir, e4_ids_path=e4_ids_path, live_historical_check=True
+    )
+    assert bad_hash["all_passed"] is False
+    assert any("SHA-256 mismatch" in e for e in bad_hash["errors"])
+
+    # Restore valid hash but overlap with E4
+    _write_manifest([70001, 95002, 95003, 95004, 95005])
+    bad_overlap = runner.verify_pilot_prerequisites(
+        root=root, exp_dir=exp_dir, local_dir=local_dir, e3_local_dir=e3_local_dir, e4_ids_path=e4_ids_path, live_historical_check=True
+    )
+    assert bad_overlap["all_passed"] is False
+    assert any("overlap" in e for e in bad_overlap["errors"])
+
+    # Restore valid pilot IDs, tamper C_max catalog
+    _write_manifest(pilot_ids)
+    _w(e3_local_dir / "catalogs" / "C_max.json", [{"food_id": "tampered"}])
+    bad_cmax = runner.verify_pilot_prerequisites(
+        root=root, exp_dir=exp_dir, local_dir=local_dir, e3_local_dir=e3_local_dir, e4_ids_path=e4_ids_path, live_historical_check=True
+    )
+    assert bad_cmax["all_passed"] is False
+    assert any("C_max" in e for e in bad_cmax["errors"])

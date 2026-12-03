@@ -271,27 +271,35 @@ def watchdog_solve(context: FullContext, pool: tuple[str,...], arm_id: str,
         value=outcome.value
         v_timings=dict(value.stage_timings or {})
         ext_s=float(v_timings.get("extraction_s",0.0))
-        ipc_teardown_s=float(w_timings.get("ipc_and_teardown_s",0.0))
+        teardown_s=float(w_timings.get("ipc_and_teardown_s",0.0))
+        ipc_transfer_s=max(0.0,float(w_timings.get("ipc_recv_monotonic",0.0))-float(v_timings.get("worker_sent_monotonic",0.0)))
+        ipc_and_teardown_s=round(ipc_transfer_s+teardown_s,6)
         merged={
             "worker_startup_s":float(w_timings.get("worker_startup_s",0.0)),
             "matrix_build_s":float(v_timings.get("matrix_build_s",0.0)),
             "milp_s":float(v_timings.get("milp_s",0.0)),
             "extraction_s":ext_s,
-            "ipc_and_teardown_s":ipc_teardown_s,
+            "ipc_transfer_s":round(ipc_transfer_s,6),
+            "ipc_and_teardown_s":ipc_and_teardown_s,
             "os_termination_overhead_s":float(w_timings.get("os_termination_overhead_s",0.0)),
-            "worker_result_overhead_s":round(ext_s+ipc_teardown_s,6),
+            "worker_result_overhead_s":round(ext_s+ipc_and_teardown_s,6),
         }
         return SolverResult(value.status_code,value.basket,value.claimed_objective,
                             "completed:"+value.message,value.solver_calls,
                             outcome.deadline_overrun_seconds,merged)
+    # Censored/interrupted worker: unobserved worker-side stages remain None (distinct from 0.0)
     return SolverResult(1,None,message=outcome.status+":"+str(outcome.error or ""),
                         solver_calls=outcome.solver_calls,
                         deadline_overrun_seconds=outcome.deadline_overrun_seconds,
                         stage_timings={
                             "worker_startup_s":float(w_timings.get("worker_startup_s",0.0)),
+                            "matrix_build_s":None,
+                            "milp_s":None,
+                            "extraction_s":None,
+                            "ipc_transfer_s":None,
                             "ipc_and_teardown_s":float(w_timings.get("ipc_and_teardown_s",0.0)),
                             "os_termination_overhead_s":float(w_timings.get("os_termination_overhead_s",0.0)),
-                            "worker_result_overhead_s":float(w_timings.get("ipc_and_teardown_s",0.0)),
+                            "worker_result_overhead_s":None,
                         })
 
 

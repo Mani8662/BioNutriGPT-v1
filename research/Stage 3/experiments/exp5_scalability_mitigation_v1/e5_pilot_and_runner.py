@@ -196,6 +196,77 @@ def run_dry_run_manifest_audit(*, root: Path = WORKTREE_ROOT) -> dict[str, Any]:
     }
 
 
+def verify_pilot_prerequisites(
+    *,
+    root: Path = WORKTREE_ROOT,
+    exp_dir: Path = EXP_DIR,
+    local_dir: Path = EXP5_LOCAL,
+    e3_local_dir: Path = EXP3_LOCAL,
+    e4_ids_path: Path | None = None,
+    live_historical_check: bool = True,
+) -> dict[str, Any]:
+    """Verify cohort manifest SHA-256s, E4/historical disjointness, 5 pilot IDs, and E3 C_max fingerprint."""
+    errors: list[str] = []
+    manifest_p = exp_dir / "E5_Cohort_Freeze_Manifest.json"
+    if not manifest_p.exists():
+        return {"all_passed": False, "errors": [f"Missing {manifest_p}"]}
+    manifest = json.loads(manifest_p.read_text(encoding="utf-8"))
+
+    # 1. Verify all 4 restricted cohort SHA-256s
+    res_map = manifest.get("restricted_local_sha256", {})
+    for fname in ("e5_frozen_cohort_ids_LOCAL.json", "e5_pilot_cases_LOCAL.json", "e5_calib_cases_LOCAL.json", "e5_eval_cases_LOCAL.json"):
+        fp = local_dir / fname
+        if not fp.exists():
+            errors.append(f"Missing restricted cohort file: {fname}")
+        elif _sha256_file(fp) != res_map.get(fname):
+            errors.append(f"SHA-256 mismatch for {fname}")
+
+    # 2. Verify exact 5 pilot IDs and disjointness against E4 + historical
+    pilot_cases: list[dict[str, Any]] = []
+    if not errors:
+        ids_obj = json.loads((local_dir / "e5_frozen_cohort_ids_LOCAL.json").read_text(encoding="utf-8"))
+        pilot_cases = json.loads((local_dir / "e5_pilot_cases_LOCAL.json").read_text(encoding="utf-8"))
+        pilot_ids = [int(c["SEQN"]) for c in pilot_cases]
+        if len(pilot_cases) != 5 or sorted(pilot_ids) != list(ids_obj.get("pilot_seqns_sorted", [])):
+            errors.append("Pilot case IDs mismatch e5_frozen_cohort_ids_LOCAL.json")
+        if set(pilot_ids) & (set(ids_obj.get("calib_seqns_sorted", [])) | set(ids_obj.get("eval_seqns_sorted", []))):
+            errors.append("Pilot IDs overlap E5 calib or eval IDs")
+        if live_historical_check:
+            res_check = cf.verify_e4_reservations_and_pool(root=root, e4_ids_path=e4_ids_path)
+            if not res_check.get("gate_ready"):
+                errors.append(f"E4/historical reservation check failed: {res_check.get('reason')}")
+            e4_ids = cf.EXP4_LOCAL / "frozen_cohort_ids_LOCAL.json" if e4_ids_path is None else e4_ids_path
+            e4_obj = json.loads(e4_ids.read_text(encoding="utf-8"))
+            blocked = set(e4_obj["historical_excluded_seqns_sorted"]) | set(e4_obj["calib_seqns_sorted"]) | set(e4_obj["eval_seqns_sorted"])
+            if set(pilot_ids) & blocked:
+                errors.append("Pilot IDs overlap historical or E4 reserved cohorts")
+
+    # 3. Validate C_max catalog against authoritative E3 pre_exec_freeze_manifest.json
+    e3_man_p = root / "research/Stage 3/experiments/exp3_catalog_scalability_v1/pre_exec_freeze_manifest.json"
+    cmax_p = e3_local_dir / "catalogs" / "C_max.json"
+    cmax_sha = None
+    if not e3_man_p.exists() or not cmax_p.exists():
+        errors.append(f"Missing E3 C_max manifest or catalog: {cmax_p}")
+    else:
+        e3_man = json.loads(e3_man_p.read_text(encoding="utf-8"))
+        exp_sha = e3_man.get("catalog_sha256", {}).get("C_max")
+        cmax_sha = _sha256_file(cmax_p)
+        if not exp_sha or cmax_sha != exp_sha:
+            errors.append(f"C_max catalog SHA-256 mismatch: {cmax_sha} != {exp_sha}")
+        else:
+            crows = json.loads(cmax_p.read_text(encoding="utf-8"))
+            if not crows or len({str(r["food_id"]) for r in crows}) != len(crows):
+                errors.append("C_max catalog empty or has duplicate food_id")
+
+    return {
+        "all_passed": len(errors) == 0,
+        "errors": errors,
+        "cohort_manifest_digest": _sha256_file(manifest_p),
+        "cmax_catalog_sha256": cmax_sha,
+        "pilot_count": len(pilot_cases),
+    }
+
+
 def run_deadline_reserve_pilot(
     *,
     authorized: bool = False,
@@ -207,6 +278,8 @@ def run_deadline_reserve_pilot(
     initial_finalization_reserve_s: float = 0.25,
     budget_seconds: float = 5.0,
     request_executor: Callable[..., Any] = execute_e5_request,
+    run_id: str | None = None,
+    local_dir: Path = EXP5_LOCAL,
     output_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Execute prespecified 60-request pilot measuring actual worker-result & finalization overheads."""
@@ -215,18 +288,38 @@ def run_deadline_reserve_pilot(
     if len(pilot_cases) != 5:
         raise ValueError(f"Prespecified pilot requires exactly 5 pilot adults, got {len(pilot_cases)}")
 
+    pilot_run_id = run_id or ("pilot_" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
+    local_run = local_dir / "pilot_runs" / pilot_run_id
+    out_root = output_dir or EXP_DIR
+    repo_run = out_root / "runs" / pilot_run_id
+    top_report_p = out_root / "Pilot_Reserve_Measurement_Report.json"
+    if top_report_p.exists():
+        raise FileExistsError(f"Immutable pilot report already exists: {top_report_p}")
+    local_run.mkdir(parents=True, exist_ok=False)
+    repo_run.mkdir(parents=True, exist_ok=False)
+
+    rec_p = local_run / "pilot_records_LOCAL.jsonl"
+    wt_p = local_run / "pilot_worker_timings_LOCAL.jsonl"
+    att_p = local_run / "pilot_attempted_requests_LOCAL.jsonl"
+    _atomic_write_text(rec_p, "")
+    _atomic_write_text(wt_p, "")
+    _atomic_write_text(att_p, "")
+
     records: list[dict[str, Any]] = []
     overruns = 0
+    total_calls = 0
     worker_overheads: list[float] = []
+    censored_worker_count = 0
     final_overheads: list[float] = []
     os_terms: list[float] = []
-    stage_samples: dict[str, list[float]] = {
+    stage_samples: dict[str, list[float | None]] = {
         "preprocessing_s": [],
         "ranking_s": [],
         "worker_startup_s": [],
         "matrix_build_s": [],
         "milp_s": [],
         "extraction_s": [],
+        "ipc_transfer_s": [],
         "ipc_and_teardown_s": [],
         "verification_s": [],
         "serialization_s": [],
@@ -238,6 +331,13 @@ def run_deadline_reserve_pilot(
         for mode in MODES:
             ctx = MatchedContext(seqn, mode, catalog_digest or "pilot", "pilot", "pilot", "pilot", "pilot", "pilot")
             for arm in arm_order(ctx, 202612031):
+                if len(records) >= PILOT_WORKLOAD_REQUESTS:
+                    raise RuntimeError("Pilot 60-request ceiling exceeded")
+                aid = uuid.uuid4().hex
+                _fsync_append_lines(
+                    att_p,
+                    [json.dumps({"event": "invocation_start", "attempt_id": aid, "SEQN": seqn, "mode": mode, "arm": arm, "utc": datetime.now(timezone.utc).isoformat()}) + "\n"],
+                )
                 res = request_executor(
                     st,
                     catalog_rows,
@@ -249,35 +349,64 @@ def run_deadline_reserve_pilot(
                 )
                 if res.status == "accepted" and res.elapsed_seconds > budget_seconds:
                     raise RuntimeError(f"Accepted pilot response exceeded {budget_seconds}s deadline: {res.elapsed_seconds}")
+                total_calls += int(res.solver_calls)
+                if total_calls > PILOT_MAX_SOLVER_CALLS:
+                    raise RuntimeError(f"Pilot 90-MILP-call ceiling exceeded: {total_calls}")
+                _fsync_append_lines(
+                    att_p,
+                    [json.dumps({"event": "invocation_complete", "attempt_id": aid, "confirmed_solver_calls": int(res.solver_calls), "status": res.status, "utc": datetime.now(timezone.utc).isoformat()}) + "\n"],
+                )
                 if res.status == "deadline_exceeded" or res.deadline_overrun_seconds > 0.0:
                     overruns += 1
                 st_map = dict(getattr(res, "stage_timings", {}) or {})
                 for k in stage_samples:
-                    stage_samples[k].append(float(st_map.get(k, 0.0)))
-                w_oh = float(st_map.get("worker_result_overhead_s", float(st_map.get("extraction_s", 0.0)) + float(st_map.get("ipc_and_teardown_s", 0.0))))
-                f_oh = float(st_map.get("parent_finalization_overhead_s", float(st_map.get("verification_s", 0.0)) + float(res.serialization_seconds)))
-                worker_overheads.append(w_oh)
-                final_overheads.append(f_oh)
-                os_terms.append(float(st_map.get("os_termination_overhead_s", 0.0)))
-                records.append(
-                    {
-                        "SEQN": seqn,
-                        "dietary_mode": mode,
-                        "arm_id": arm,
-                        "status": res.status,
-                        "solver_calls": int(res.solver_calls),
-                        "elapsed_seconds": float(res.elapsed_seconds),
-                        "worker_result_overhead_s": w_oh,
-                        "parent_finalization_overhead_s": f_oh,
-                        "os_termination_overhead_s": float(st_map.get("os_termination_overhead_s", 0.0)),
-                        "deadline_overrun_seconds": float(res.deadline_overrun_seconds),
-                    }
+                    v = st_map.get(k)
+                    stage_samples[k].append(None if v is None else float(v))
+                w_oh_raw = st_map.get("worker_result_overhead_s")
+                if w_oh_raw is None:
+                    censored_worker_count += 1
+                else:
+                    worker_overheads.append(float(w_oh_raw))
+                f_oh = float(
+                    st_map.get("parent_finalization_overhead_s")
+                    if st_map.get("parent_finalization_overhead_s") is not None
+                    else float(st_map.get("verification_s") or 0.0) + float(res.serialization_seconds)
                 )
+                final_overheads.append(f_oh)
+                os_t = st_map.get("os_termination_overhead_s")
+                if os_t is not None:
+                    os_terms.append(float(os_t))
+
+                rec_row = {
+                    "SEQN": seqn,
+                    "dietary_mode": mode,
+                    "arm_id": arm,
+                    "status": res.status,
+                    "solver_calls": int(res.solver_calls),
+                    "elapsed_seconds": float(res.elapsed_seconds),
+                    "deadline_overrun_seconds": float(res.deadline_overrun_seconds),
+                    "serialization_seconds": float(res.serialization_seconds),
+                    "worker_events": list(res.worker_events),
+                }
+                wt_row = {
+                    "SEQN": seqn,
+                    "dietary_mode": mode,
+                    "arm_id": arm,
+                    "status": res.status,
+                    "worker_result_overhead_s": None if w_oh_raw is None else float(w_oh_raw),
+                    "parent_finalization_overhead_s": f_oh,
+                    "stage_timings": st_map,
+                }
+                _fsync_append_lines(rec_p, [json.dumps(rec_row, default=str) + "\n"])
+                _fsync_append_lines(wt_p, [json.dumps(wt_row, default=str) + "\n"])
+                records.append(rec_row)
 
     assert len(records) == PILOT_WORKLOAD_REQUESTS
+    if not worker_overheads:
+        raise RuntimeError("All pilot worker timing observations were censored; cannot compute worker reserve")
     w_arr = np.asarray(worker_overheads, dtype=float)
     f_arr = np.asarray(final_overheads, dtype=float)
-    os_arr = np.asarray(os_terms, dtype=float)
+    os_arr = np.asarray(os_terms if os_terms else [0.0], dtype=float)
     rec_worker_res = round(
         max(
             float(np.percentile(w_arr, 99)) + WORKER_RESERVE_P99_MARGIN_S,
@@ -293,28 +422,45 @@ def run_deadline_reserve_pilot(
         3,
     )
 
+    stage_summary = {}
+    for k, vals in stage_samples.items():
+        obs = [v for v in vals if v is not None]
+        stage_summary[k] = {
+            "observed_count": len(obs),
+            "censored_count": len(vals) - len(obs),
+            "p99_seconds": round(float(np.percentile(obs, 99)), 6) if obs else None,
+            "max_seconds": round(float(np.max(obs)), 6) if obs else None,
+        }
+
     report = {
         "experiment_id": "exp5_scalability_mitigation_v1",
+        "pilot_run_id": pilot_run_id,
+        "pilot_scope_note": "Prespecified practical stress test on C_max; NOT a mathematically guaranteed runtime upper bound.",
         "pilot_requests": len(records),
-        "total_solver_calls": sum(r["solver_calls"] for r in records),
+        "total_solver_calls": total_calls,
+        "pilot_call_ceiling": PILOT_MAX_SOLVER_CALLS,
         "overrun_count": overruns,
         "overrun_rate": round(overruns / len(records), 6),
         "hardware_and_software": _runtime_environment(),
         "catalog_digest": catalog_digest,
         "cohort_manifest_digest": cohort_manifest_digest,
         "protocol_sha256": _sha256_file(EXP_DIR / "protocol.json"),
-        "reserve_selection_rule": "max(p99 + margin, max + 0.050s) over measured stage overheads (including failures)",
+        "reserve_selection_rule": "max(p99 + margin, max + 0.050s) over observed non-censored stage overheads (including failure responses for finalization)",
         "margins_seconds": {
             "worker_p99_margin": WORKER_RESERVE_P99_MARGIN_S,
             "finalization_p99_margin": FINALIZATION_RESERVE_P99_MARGIN_S,
             "max_floor_margin": RESERVE_MAX_FLOOR_MARGIN_S,
         },
         "worker_result_overhead_s": {
+            "observed_count": len(worker_overheads),
+            "censored_count": censored_worker_count,
             "p50": round(float(np.percentile(w_arr, 50)), 6),
             "p99": round(float(np.percentile(w_arr, 99)), 6),
             "max": round(float(np.max(w_arr)), 6),
         },
         "parent_finalization_overhead_s": {
+            "observed_count": len(final_overheads),
+            "censored_count": 0,
             "p50": round(float(np.percentile(f_arr, 50)), 6),
             "p99": round(float(np.percentile(f_arr, 99)), 6),
             "max": round(float(np.max(f_arr)), 6),
@@ -324,13 +470,22 @@ def run_deadline_reserve_pilot(
             "max": round(float(np.max(os_arr)), 6),
             "note": "Best-effort OS process termination overhead reported honestly; not a hard real-time guarantee.",
         },
-        "stage_timing_p99_seconds": {k: round(float(np.percentile(v, 99)), 6) for k, v in stage_samples.items()},
+        "stage_timing_summary": stage_summary,
         "recommended_worker_result_reserve_seconds": rec_worker_res,
         "recommended_finalization_reserve_seconds": rec_final_res,
     }
-    if output_dir is not None:
-        output_dir.mkdir(parents=True, exist_ok=True)
-        _atomic_write_json(output_dir / "Pilot_Reserve_Measurement_Report.json", report)
+    _atomic_write_json(repo_run / "Pilot_Reserve_Measurement_Report.json", report)
+    _atomic_write_json(top_report_p, report)
+    seal = {
+        "pilot_run_id": pilot_run_id,
+        "immutable": True,
+        "pilot_records_sha256": _sha256_file(rec_p),
+        "pilot_worker_timings_sha256": _sha256_file(wt_p),
+        "pilot_attempted_requests_sha256": _sha256_file(att_p),
+        "report_sha256": _sha256_file(top_report_p),
+    }
+    _atomic_write_json(local_run / "RUN_COMPLETED_IMMUTABLE.json", seal)
+    _atomic_write_json(repo_run / "RUN_COMPLETED_IMMUTABLE.json", seal)
     return report
 
 
@@ -630,22 +785,19 @@ def main() -> None:
         return
 
     if args.authorize_pilot:
-        manifest_p = EXP_DIR / "E5_Cohort_Freeze_Manifest.json"
-        if not manifest_p.exists():
-            print("Missing E5_Cohort_Freeze_Manifest.json; run --freeze-cohorts --authorize-cohort-freeze first.", file=sys.stderr)
+        pre = verify_pilot_prerequisites()
+        if not pre["all_passed"]:
+            print(json.dumps(pre, indent=2), file=sys.stderr)
             raise SystemExit(2)
-        cmax_path = EXP3_LOCAL / "Cmax_670_catalog_LOCAL.json"
-        if not cmax_path.exists():
-            print(f"Missing verified Cmax_670 catalog at {cmax_path}", file=sys.stderr)
-            raise SystemExit(2)
+        cmax_path = EXP3_LOCAL / "catalogs" / "C_max.json"
         pilot_cases = json.loads((EXP5_LOCAL / "e5_pilot_cases_LOCAL.json").read_text(encoding="utf-8"))
         cmax_rows = json.loads(cmax_path.read_text(encoding="utf-8"))
         rep = run_deadline_reserve_pilot(
             authorized=True,
             pilot_cases=pilot_cases,
             catalog_rows=cmax_rows,
-            catalog_digest=_sha256_file(cmax_path),
-            cohort_manifest_digest=_sha256_file(manifest_p),
+            catalog_digest=pre["cmax_catalog_sha256"],
+            cohort_manifest_digest=pre["cohort_manifest_digest"],
             output_dir=EXP_DIR,
         )
         print(json.dumps(rep, indent=2))

@@ -129,14 +129,9 @@ def run_request(*, build_pools: Callable[[], Sequence[Sequence[str]]],
     effective_full_ids=set(full_foods)-{fid for fid,q in (locked_quantities or {}).items() if q==0}
     calls=0; attempted=[]; last_status=None; full_solver_invoked=False
     worker_events=[];worker_overruns=[]
-    timings: dict[str, float] = {k: float(v) for k, v in (initial_stage_timings or {}).items()}
-    timings.setdefault("worker_startup_s", 0.0)
-    timings.setdefault("matrix_build_s", 0.0)
-    timings.setdefault("milp_s", 0.0)
-    timings.setdefault("extraction_s", 0.0)
-    timings.setdefault("ipc_and_teardown_s", 0.0)
-    timings.setdefault("os_termination_overhead_s", 0.0)
-    timings.setdefault("worker_result_overhead_s", 0.0)
+    timings: dict[str, float | None] = {k: (None if v is None else float(v)) for k, v in (initial_stage_timings or {}).items()}
+    for k in ("worker_startup_s","matrix_build_s","milp_s","extraction_s","ipc_transfer_s","ipc_and_teardown_s","os_termination_overhead_s","worker_result_overhead_s"):
+        timings.setdefault(k, None)
     timings.setdefault("verification_s", 0.0)
     timings.setdefault("serialization_s", 0.0)
     timings.setdefault("parent_finalization_overhead_s", 0.0)
@@ -208,9 +203,15 @@ def run_request(*, build_pools: Callable[[], Sequence[Sequence[str]]],
         calls+=candidate.solver_calls
         worker_events.append(candidate.message)
         worker_overruns.append(candidate.deadline_overrun_seconds)
-        for tk in ("worker_startup_s","matrix_build_s","milp_s","extraction_s","ipc_and_teardown_s","os_termination_overhead_s"):
-            timings[tk]=round(timings[tk]+float(candidate.stage_timings.get(tk,0.0)),6)
-        timings["worker_result_overhead_s"]=round(max(timings["worker_result_overhead_s"],float(candidate.stage_timings.get("worker_result_overhead_s",0.0))),6)
+        for tk in ("worker_startup_s","matrix_build_s","milp_s","extraction_s","ipc_transfer_s","ipc_and_teardown_s","os_termination_overhead_s"):
+            val=candidate.stage_timings.get(tk)
+            if val is not None:
+                prev=timings.get(tk)
+                timings[tk]=round((0.0 if prev is None else float(prev))+float(val),6)
+        w_oh=candidate.stage_timings.get("worker_result_overhead_s")
+        if w_oh is not None:
+            prev_w=timings.get("worker_result_overhead_s")
+            timings["worker_result_overhead_s"]=round(max((0.0 if prev_w is None else float(prev_w)),float(w_oh)),6)
         full_solver_invoked = full_solver_invoked or (candidate.solver_calls==1 and
             set(pool) in (effective_full_ids,set(full_foods)))
         # A candidate arriving after the worker cutoff is late for this solve.
