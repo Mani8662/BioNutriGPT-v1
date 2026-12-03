@@ -359,23 +359,73 @@ def run_deadline_reserve_pilot(
                 if res.status == "deadline_exceeded" or res.deadline_overrun_seconds > 0.0:
                     overruns += 1
                 st_map = dict(getattr(res, "stage_timings", {}) or {})
-                for k in stage_samples:
+                for k in ("preprocessing_s", "ranking_s", "verification_s", "serialization_s"):
                     v = st_map.get(k)
                     stage_samples[k].append(None if v is None else float(v))
-                w_oh_raw = st_map.get("worker_result_overhead_s")
-                if w_oh_raw is None:
-                    censored_worker_count += 1
+                obs_list = list(getattr(res, "worker_stage_observations", ()) or ())
+                if obs_list:
+                    wt_rows = []
+                    for w_idx, obs in enumerate(obs_list):
+                        obs_map = dict(obs)
+                        for k in ("worker_startup_s", "matrix_build_s", "milp_s", "extraction_s", "ipc_transfer_s", "ipc_and_teardown_s"):
+                            v = obs_map.get(k)
+                            stage_samples[k].append(None if v is None else float(v))
+                        w_oh_raw = obs_map.get("worker_result_overhead_s")
+                        if w_oh_raw is None:
+                            censored_worker_count += 1
+                        else:
+                            worker_overheads.append(float(w_oh_raw))
+                        os_t = obs_map.get("os_termination_overhead_s")
+                        if os_t is not None:
+                            os_terms.append(float(os_t))
+                        wt_rows.append(
+                            json.dumps(
+                                {
+                                    "SEQN": seqn,
+                                    "dietary_mode": mode,
+                                    "arm_id": arm,
+                                    "status": res.status,
+                                    "worker_call_index": w_idx,
+                                    "worker_result_overhead_s": None if w_oh_raw is None else float(w_oh_raw),
+                                    "worker_observation": obs_map,
+                                },
+                                default=str,
+                            )
+                            + "\n"
+                        )
                 else:
-                    worker_overheads.append(float(w_oh_raw))
+                    for k in ("worker_startup_s", "matrix_build_s", "milp_s", "extraction_s", "ipc_transfer_s", "ipc_and_teardown_s"):
+                        v = st_map.get(k)
+                        stage_samples[k].append(None if v is None else float(v))
+                    w_oh_raw = st_map.get("worker_result_overhead_s")
+                    if w_oh_raw is None:
+                        censored_worker_count += 1
+                    else:
+                        worker_overheads.append(float(w_oh_raw))
+                    os_t = st_map.get("os_termination_overhead_s")
+                    if os_t is not None:
+                        os_terms.append(float(os_t))
+                    wt_rows = [
+                        json.dumps(
+                            {
+                                "SEQN": seqn,
+                                "dietary_mode": mode,
+                                "arm_id": arm,
+                                "status": res.status,
+                                "worker_call_index": 0,
+                                "worker_result_overhead_s": None if w_oh_raw is None else float(w_oh_raw),
+                                "stage_timings": st_map,
+                            },
+                            default=str,
+                        )
+                        + "\n"
+                    ]
                 f_oh = float(
                     st_map.get("parent_finalization_overhead_s")
                     if st_map.get("parent_finalization_overhead_s") is not None
                     else float(st_map.get("verification_s") or 0.0) + float(res.serialization_seconds)
                 )
                 final_overheads.append(f_oh)
-                os_t = st_map.get("os_termination_overhead_s")
-                if os_t is not None:
-                    os_terms.append(float(os_t))
 
                 rec_row = {
                     "SEQN": seqn,
@@ -388,17 +438,8 @@ def run_deadline_reserve_pilot(
                     "serialization_seconds": float(res.serialization_seconds),
                     "worker_events": list(res.worker_events),
                 }
-                wt_row = {
-                    "SEQN": seqn,
-                    "dietary_mode": mode,
-                    "arm_id": arm,
-                    "status": res.status,
-                    "worker_result_overhead_s": None if w_oh_raw is None else float(w_oh_raw),
-                    "parent_finalization_overhead_s": f_oh,
-                    "stage_timings": st_map,
-                }
                 _fsync_append_lines(rec_p, [json.dumps(rec_row, default=str) + "\n"])
-                _fsync_append_lines(wt_p, [json.dumps(wt_row, default=str) + "\n"])
+                _fsync_append_lines(wt_p, wt_rows)
                 records.append(rec_row)
 
     assert len(records) == PILOT_WORKLOAD_REQUESTS
@@ -432,6 +473,16 @@ def run_deadline_reserve_pilot(
             "max_seconds": round(float(np.max(obs)), 6) if obs else None,
         }
 
+    accepted_by_arm: dict[str, dict[str, Any]] = {}
+    for arm_name in sorted({str(r["arm_id"]) for r in records}):
+        arm_recs = [r for r in records if r["arm_id"] == arm_name]
+        acc_n = sum(1 for r in arm_recs if r["status"] == "accepted")
+        accepted_by_arm[arm_name] = {
+            "requests": len(arm_recs),
+            "accepted": acc_n,
+            "accepted_rate": round(acc_n / len(arm_recs), 6) if arm_recs else 0.0,
+        }
+
     report = {
         "experiment_id": "exp5_scalability_mitigation_v1",
         "pilot_run_id": pilot_run_id,
@@ -439,6 +490,7 @@ def run_deadline_reserve_pilot(
         "pilot_requests": len(records),
         "total_solver_calls": total_calls,
         "pilot_call_ceiling": PILOT_MAX_SOLVER_CALLS,
+        "accepted_by_arm": accepted_by_arm,
         "overrun_count": overruns,
         "overrun_rate": round(overruns / len(records), 6),
         "hardware_and_software": _runtime_environment(),
@@ -473,6 +525,7 @@ def run_deadline_reserve_pilot(
         "stage_timing_summary": stage_summary,
         "recommended_worker_result_reserve_seconds": rec_worker_res,
         "recommended_finalization_reserve_seconds": rec_final_res,
+        "remaining_effective_solver_time_seconds": round(float(budget_seconds) - rec_worker_res - rec_final_res, 6),
     }
     _atomic_write_json(repo_run / "Pilot_Reserve_Measurement_Report.json", report)
     _atomic_write_json(top_report_p, report)

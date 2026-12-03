@@ -478,3 +478,69 @@ def test_verify_pilot_prerequisites_checks(tmp_path, monkeypatch):
     )
     assert bad_cmax["all_passed"] is False
     assert any("C_max" in e for e in bad_cmax["errors"])
+
+
+def test_missing_timestamp_never_zero_and_individual_worker_observations(monkeypatch, tmp_path):
+    """Verify missing worker_sent_monotonic/ipc_recv_monotonic stay censored and individual worker observations are preserved."""
+    import e5_solver_adapter as sa
+    from e5_controller import SolverResult
+    from e5_watchdog import WorkerOutcome
+
+    # Missing worker_sent_monotonic must never substitute 0.0
+    monkeypatch.setattr(
+        sa,
+        "run_with_watchdog",
+        lambda fn, payload, deadline: WorkerOutcome(
+            status="completed",
+            value=SolverResult(1, None, message="deadline_before_milp", solver_calls=0, stage_timings={"matrix_build_s": 0.02}),
+            stage_timings={"worker_startup_s": 0.01, "ipc_recv_monotonic": 5000.0, "ipc_and_teardown_s": 0.02, "os_termination_overhead_s": 0.0},
+            solver_calls=0,
+            elapsed_seconds=0.04,
+            deadline_overrun_seconds=0.0,
+        ),
+    )
+    miss_ts = sa.watchdog_solve(SimpleNamespace(), ("f0",), "arm_a_nominal_current", 1.0, 0.25)
+    assert miss_ts.stage_timings["ipc_transfer_s"] is None
+    assert miss_ts.stage_timings["worker_result_overhead_s"] is None
+
+    # Individual worker observations (2 per request -> 120 total) preserved instead of request-level max
+    stage, raw, _ = _fixture_stage_and_foods()
+    pilot_cases = [{"SEQN": 97000 + i, "stage2_input": copy.deepcopy(stage)} for i in range(5)]
+
+    def two_worker_obs(*args, **kwargs):
+        return RequestResult(
+            status="accepted",
+            basket={"f0": 1},
+            objective=1.0,
+            solver_calls=1,
+            elapsed_seconds=0.35,
+            pool_sizes_attempted=(6, 12),
+            rejected_candidates=(),
+            serialization_seconds=0.005,
+            serialized_response="{}",
+            stage_timings={
+                "preprocessing_s": 0.01,
+                "ranking_s": 0.01,
+                "verification_s": 0.02,
+                "serialization_s": 0.005,
+                "worker_result_overhead_s": 0.18,
+                "parent_finalization_overhead_s": 0.025,
+            },
+            worker_stage_observations=(
+                {"pool_size": 6, "solver_calls": 1, "worker_result_overhead_s": 0.04, "ipc_transfer_s": 0.01},
+                {"pool_size": 12, "solver_calls": 0, "worker_result_overhead_s": 0.18, "ipc_transfer_s": 0.02},
+            ),
+        )
+
+    rep = runner.run_deadline_reserve_pilot(
+        authorized=True,
+        pilot_cases=pilot_cases,
+        catalog_rows=raw,
+        request_executor=two_worker_obs,
+        run_id="pilot_indiv_obs",
+        local_dir=tmp_path / "local_obs",
+        output_dir=tmp_path / "out_obs",
+    )
+    assert rep["worker_result_overhead_s"]["observed_count"] == 120
+    wt_lines = (tmp_path / "local_obs" / "pilot_runs" / "pilot_indiv_obs" / "pilot_worker_timings_LOCAL.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(wt_lines) == 120

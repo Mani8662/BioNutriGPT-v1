@@ -232,12 +232,16 @@ def solve_worker(context: FullContext, pool_ids: tuple[str,...], arm_id: str,
     remaining=deadline-monotonic()-worker_result_reserve_seconds
     if remaining<=0:
         return SolverResult(1,None,message="deadline_before_milp",solver_calls=0,
-                            stage_timings={"matrix_build_s":round(matrix_build_s,6)})
+                            stage_timings={"matrix_build_s":round(matrix_build_s,6),
+                                           "milp_s":None,"extraction_s":None,
+                                           "worker_sent_monotonic":monotonic()})
     signal_solver_start()
     remaining=deadline-monotonic()-worker_result_reserve_seconds
     if remaining<=0:
         return SolverResult(1,None,message="deadline_before_milp",solver_calls=0,
-                            stage_timings={"matrix_build_s":round(matrix_build_s,6)})
+                            stage_timings={"matrix_build_s":round(matrix_build_s,6),
+                                           "milp_s":None,"extraction_s":None,
+                                           "worker_sent_monotonic":monotonic()})
     t_milp0=monotonic()
     res=milp(c=bundle.c,integrality=bundle.integrality,bounds=bundle.bounds,
              constraints=bundle.constraints,options={"time_limit":remaining,
@@ -270,19 +274,29 @@ def watchdog_solve(context: FullContext, pool: tuple[str,...], arm_id: str,
     if outcome.status=="completed" and isinstance(outcome.value,SolverResult):
         value=outcome.value
         v_timings=dict(value.stage_timings or {})
-        ext_s=float(v_timings.get("extraction_s",0.0))
+        mat_raw=v_timings.get("matrix_build_s")
+        milp_raw=v_timings.get("milp_s")
+        ext_raw=v_timings.get("extraction_s")
+        sent_ts=v_timings.get("worker_sent_monotonic")
+        recv_ts=w_timings.get("ipc_recv_monotonic")
         teardown_s=float(w_timings.get("ipc_and_teardown_s",0.0))
-        ipc_transfer_s=max(0.0,float(w_timings.get("ipc_recv_monotonic",0.0))-float(v_timings.get("worker_sent_monotonic",0.0)))
-        ipc_and_teardown_s=round(ipc_transfer_s+teardown_s,6)
+        if sent_ts is not None and recv_ts is not None and isfinite(float(sent_ts)) and isfinite(float(recv_ts)):
+            ipc_transfer_s=round(max(0.0,float(recv_ts)-float(sent_ts)),6)
+            ipc_and_teardown_s=round(ipc_transfer_s+teardown_s,6)
+        else:
+            ipc_transfer_s=None
+            ipc_and_teardown_s=round(teardown_s,6)
+        ext_s=None if ext_raw is None else float(ext_raw)
+        w_oh=None if (ext_s is None or ipc_transfer_s is None) else round(ext_s+ipc_and_teardown_s,6)
         merged={
             "worker_startup_s":float(w_timings.get("worker_startup_s",0.0)),
-            "matrix_build_s":float(v_timings.get("matrix_build_s",0.0)),
-            "milp_s":float(v_timings.get("milp_s",0.0)),
+            "matrix_build_s":None if mat_raw is None else float(mat_raw),
+            "milp_s":None if milp_raw is None else float(milp_raw),
             "extraction_s":ext_s,
-            "ipc_transfer_s":round(ipc_transfer_s,6),
+            "ipc_transfer_s":ipc_transfer_s,
             "ipc_and_teardown_s":ipc_and_teardown_s,
             "os_termination_overhead_s":float(w_timings.get("os_termination_overhead_s",0.0)),
-            "worker_result_overhead_s":round(ext_s+ipc_and_teardown_s,6),
+            "worker_result_overhead_s":w_oh,
         }
         return SolverResult(value.status_code,value.basket,value.claimed_objective,
                             "completed:"+value.message,value.solver_calls,

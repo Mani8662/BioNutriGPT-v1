@@ -36,6 +36,7 @@ class RequestResult:
     serialization_seconds: float = 0.0
     serialized_response: str | None = None
     stage_timings: Mapping[str, float] = field(default_factory=dict)
+    worker_stage_observations: tuple[Mapping[str, float | None], ...] = ()
 
 
 def allocation_weights(pool_count: int) -> tuple[float,...]:
@@ -128,7 +129,7 @@ def run_request(*, build_pools: Callable[[], Sequence[Sequence[str]]],
                            arm_id,locked_quantities or {})
     effective_full_ids=set(full_foods)-{fid for fid,q in (locked_quantities or {}).items() if q==0}
     calls=0; attempted=[]; last_status=None; full_solver_invoked=False
-    worker_events=[];worker_overruns=[]
+    worker_events=[];worker_overruns=[]; worker_observations: list[dict[str, float | int | str | None]] = []
     timings: dict[str, float | None] = {k: (None if v is None else float(v)) for k, v in (initial_stage_timings or {}).items()}
     for k in ("worker_startup_s","matrix_build_s","milp_s","extraction_s","ipc_transfer_s","ipc_and_teardown_s","os_termination_overhead_s","worker_result_overhead_s"):
         timings.setdefault(k, None)
@@ -141,7 +142,8 @@ def run_request(*, build_pools: Callable[[], Sequence[Sequence[str]]],
             bank.best_objective if status=="accepted" else None,calls,now-start,
             tuple(attempted),tuple(bank.rejections),tuple(bank.warnings),
             tuple(worker_events),tuple(worker_overruns),max(0.,now-deadline),
-            stage_timings=dict(timings))
+            stage_timings=dict(timings),
+            worker_stage_observations=tuple(worker_observations))
     def finish(status:str) -> RequestResult:
         """Serialize successes and failures within the charged request clock."""
         serialize_start=clock()
@@ -203,6 +205,16 @@ def run_request(*, build_pools: Callable[[], Sequence[Sequence[str]]],
         calls+=candidate.solver_calls
         worker_events.append(candidate.message)
         worker_overruns.append(candidate.deadline_overrun_seconds)
+        worker_observations.append({
+            "pool_size": len(pool),
+            "solver_calls": int(candidate.solver_calls),
+            "message": candidate.message,
+            "deadline_overrun_seconds": float(candidate.deadline_overrun_seconds),
+            **{
+                tk: candidate.stage_timings.get(tk)
+                for tk in ("worker_startup_s","matrix_build_s","milp_s","extraction_s","ipc_transfer_s","ipc_and_teardown_s","os_termination_overhead_s","worker_result_overhead_s")
+            },
+        })
         for tk in ("worker_startup_s","matrix_build_s","milp_s","extraction_s","ipc_transfer_s","ipc_and_teardown_s","os_termination_overhead_s"):
             val=candidate.stage_timings.get(tk)
             if val is not None:
