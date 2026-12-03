@@ -1080,6 +1080,12 @@ def test_calibration_prerequisites_provenance_ceilings_and_resume_verification(t
     def _too_many_calls(*args, **kwargs):
         return RequestResult("accepted", {"f0": 1}, 1.0, 2, 0.2, (6,), (), serialization_seconds=0.001, serialized_response="{}")
 
+    fake_foods = {
+        str(r["food_id"]): Food(str(r["food_id"]), str(r["category"]), str(r["dietary_type"]), "synthetic", r["nutrients_per_serving"])
+        for r in raw
+    }
+    fake_prep = lambda st, rows, mode: SimpleNamespace(foods=fake_foods, rows=())
+
     with pytest.raises(RuntimeError, match="Per-request solver call ceiling"):
         runner.run_gated_phase(
             "calibration",
@@ -1097,4 +1103,81 @@ def test_calibration_prerequisites_provenance_ceilings_and_resume_verification(t
             local_dir=tmp_path / "cal_local",
             repo_runs_dir=tmp_path / "cal_runs",
             request_executor=_too_many_calls,
+            context_preparer=fake_prep,
+        )
+
+    # Missing nutrient in U2 tensor must fail before any solve runs
+    bad_u2 = make_u2_tensor([str(r["food_id"]) for r in raw], ncodes[:-1], frozen_seed=202612032, draws=200)
+    with pytest.raises(ValueError, match="perturbation_tensor_nutrient_or_food_mismatch"):
+        runner.run_gated_phase(
+            "calibration",
+            gate=gate_cal,
+            matrix=mat,
+            cases_by_id={i: {"stage2_input": stage} for i in cal_ids},
+            catalogs_by_name={"Cmax_670": raw},
+            u2_tensors_by_catalog={"Cmax_670": bad_u2},
+            worker_result_reserve_seconds=0.153,
+            finalization_reserve_seconds=0.546,
+            run_id="cal_bad_u2",
+            local_dir=tmp_path / "cal_local2",
+            repo_runs_dir=tmp_path / "cal_runs2",
+            request_executor=lambda *a, **k: pytest.fail("must fail before solving"),
+            context_preparer=fake_prep,
+        )
+
+    # Cumulative ceiling with prior superseded + interrupted attempts on resume
+    from dataclasses import asdict as _asdict
+    cal_loc3 = tmp_path / "cal_local3"
+    cal_runs3 = tmp_path / "cal_runs3"
+    run_dir3 = cal_loc3 / "calibration_runs" / "cal_resume_ceil"
+    run_dir3.mkdir(parents=True, exist_ok=True)
+    (cal_runs3 / "cal_resume_ceil").mkdir(parents=True, exist_ok=True)
+    (run_dir3 / "run_manifest_LOCAL.json").write_text(
+        json.dumps(
+            {
+                "source_digest": runner._e5_source_digest(),
+                "protocol_sha256": runner._sha256_file(runner.EXP_DIR / "protocol.json"),
+                "hardware_and_software": runner._runtime_environment(),
+                "solver_settings": {"gamma": 0.10, "budget_seconds": 5.0, "worker_result_reserve_seconds": 0.153, "finalization_reserve_seconds": 0.546},
+                "catalog_digests": {"Cmax_670": runner.stable_hash([str(r["food_id"]) for r in raw])},
+                "tensor_digests": {"Cmax_670": u2_200.digest},
+                "calibration_selection_digest": None,
+                "cohort_manifest_digest": pre["cohort_manifest_digest"],
+                "amended_pilot_provenance_digest": runner.stable_hash(dict(pre["amended_pilot_provenance"])),
+                "cases_digest": runner.stable_hash([[int(pid), runner.stable_hash(stage)] for pid in sorted(cal_ids)]),
+                "matrix_order_digest": runner.stable_hash([list(_asdict(k).values()) for k in mat.calibration]),
+                "worker_result_reserve_seconds": 0.153,
+                "finalization_reserve_seconds": 0.546,
+            }
+        ),
+        encoding="utf-8",
+    )
+    (run_dir3 / "checkpoint_state_LOCAL.json").write_text(json.dumps({"completed_keys": []}), encoding="utf-8")
+    (run_dir3 / "calibration_records_LOCAL.jsonl").write_text("", encoding="utf-8")
+    (run_dir3 / "superseded_records_LOCAL.jsonl").write_text(json.dumps({"record": {"solver_calls": 599}}) + "\n", encoding="utf-8")
+    (run_dir3 / "attempted_requests_LOCAL.jsonl").write_text(
+        json.dumps({"event": "invocation_start", "attempt_id": "a1", "key": {"configuration": "adaptive_80_160_full"}}) + "\n",
+        encoding="utf-8",
+    )
+    (run_dir3 / "cold_start_and_recovery_LOCAL.jsonl").write_text("", encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="Cumulative participant solver call ceiling"):
+        runner.run_gated_phase(
+            "calibration",
+            gate=gate_cal,
+            matrix=mat,
+            cases_by_id={i: {"stage2_input": stage} for i in cal_ids},
+            catalogs_by_name={"Cmax_670": raw},
+            u2_tensors_by_catalog={"Cmax_670": u2_200},
+            worker_result_reserve_seconds=0.153,
+            finalization_reserve_seconds=0.546,
+            run_id="cal_resume_ceil",
+            amended_pilot_provenance=pre["amended_pilot_provenance"],
+            cohort_manifest_digest=pre["cohort_manifest_digest"],
+            require_amended_pilot_provenance=True,
+            local_dir=cal_loc3,
+            repo_runs_dir=cal_runs3,
+            resume=True,
+            request_executor=lambda *a, **k: RequestResult("accepted", {"f0": 1}, 1.0, 1, 0.2, (6,), (), serialization_seconds=0.001, serialized_response="{}"),
+            context_preparer=fake_prep,
         )

@@ -787,6 +787,53 @@ def _read_cold_start_jsonl(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
+def _e5_source_digest(exp_dir: Path = EXP_DIR) -> str:
+    files = sorted(p for p in exp_dir.glob("*.py") if p.is_file())
+    parts = {p.name: _sha256_file(p) for p in files}
+    prot = exp_dir / "protocol.json"
+    if prot.exists():
+        parts["protocol.json"] = _sha256_file(prot)
+    return stable_hash(parts)
+
+
+def _summarize_superseded_calls(sup_p: Path) -> int:
+    if not sup_p.exists():
+        return 0
+    total = 0
+    for line in sup_p.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            obj = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        rec = obj.get("record")
+        if isinstance(rec, Mapping):
+            total += int(rec.get("solver_calls", 0) or 0)
+    return total
+
+
+def _summarize_interrupted_upper_bound(attempt_p: Path, per_req_limits: Mapping[str, int]) -> int:
+    if not attempt_p.exists():
+        return 0
+    started: dict[str, str] = {}
+    completed: set[str] = set()
+    for line in attempt_p.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            ev = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        aid = str(ev.get("attempt_id", ""))
+        if ev.get("event") == "invocation_start" and aid:
+            k = ev.get("key") or {}
+            started[aid] = str(k.get("configuration", ""))
+        elif ev.get("event") == "invocation_complete" and aid:
+            completed.add(aid)
+    return sum(int(per_req_limits.get(started[aid], 3)) for aid in started if aid not in completed)
+
+
 def run_gated_phase(
     phase: str,
     *,
@@ -856,6 +903,8 @@ def run_gated_phase(
     manifest_p = local_run / "run_manifest_LOCAL.json"
 
     env_now = _runtime_environment()
+    source_digest = _e5_source_digest()
+    protocol_sha = _sha256_file(EXP_DIR / "protocol.json")
     cat_digests = {k: stable_hash([str(r["food_id"]) for r in v]) for k, v in sorted(catalogs_by_name.items())}
     tensor_digests = {k: v.digest for k, v in sorted(u2_tensors_by_catalog.items())}
     cal_sel_digest = stable_hash(calibration_selection_artifact) if calibration_selection_artifact is not None else None
@@ -863,23 +912,40 @@ def run_gated_phase(
     matrix_order_digest = stable_hash([list(asdict(k).values()) for k in expected_keys])
     prov_digest = stable_hash(dict(amended_pilot_provenance)) if amended_pilot_provenance is not None else None
 
-    # Pre-verify matched comparator block consistency per (participant_id, dietary_mode, catalog)
+    # Pre-verify matched comparator block consistency & U2 tensor nutrient/food coverage per (pid, mode, catalog)
     solver_opts = {
         "gamma": 0.10,
         "budget_seconds": float(budget_seconds),
         "worker_result_reserve_seconds": float(worker_result_reserve_seconds),
         "finalization_reserve_seconds": float(finalization_reserve_seconds),
     }
+    prepared_blocks: dict[tuple[int, str, str], Any] = {}
     block_contexts: dict[tuple[int, str, str], dict[str, MatchedContext]] = {}
     for k in expected_keys:
         bk = (k.participant_id, k.dietary_mode, k.catalog)
+        if bk not in prepared_blocks:
+            ctx_prep = context_preparer(cases_by_id[k.participant_id]["stage2_input"], catalogs_by_name[k.catalog], k.dietary_mode)
+            prepared_blocks[bk] = ctx_prep
+            tensor_bk = u2_tensors_by_catalog[k.catalog]
+            if not set(ctx_prep.foods) <= set(tensor_bk.food_ids):
+                raise ValueError(f"perturbation_tensor_nutrient_or_food_mismatch: missing eligible foods in {k.catalog}")
+            st_in = cases_by_id[k.participant_id]["stage2_input"]
+            if "nutrient_constraint_envelope" in st_in:
+                v_chk = FullVerifier(ctx_prep.foods, st_in, k.dietary_mode)
+                if set(v_chk._specs()) != set(tensor_bk.nutrient_codes):
+                    raise ValueError(f"perturbation_tensor_nutrient_or_food_mismatch: nutrient inventory mismatch in {bk}")
+        ctx_prep = prepared_blocks[bk]
+        ordered_rows = [
+            [r.name, round(float(r.rhs), 9), round(float(r.scale), 9), bool(r.is_energy)]
+            for r in getattr(ctx_prep, "rows", ())
+        ]
         ctx_m = make_context(
             k.participant_id,
             k.dietary_mode,
             catalog_digest=cat_digests[k.catalog],
             stage2=cases_by_id[k.participant_id]["stage2_input"],
-            ordered_eligible_ids=[str(r["food_id"]) for r in catalogs_by_name[k.catalog]],
-            ordered_canonical_rows=[],
+            ordered_eligible_ids=tuple(ctx_prep.foods),
+            ordered_canonical_rows=ordered_rows,
             draws_digest=tensor_digests[k.catalog],
             solver_options=solver_opts,
         )
@@ -890,10 +956,16 @@ def run_gated_phase(
 
     completed_keys: set[RequestKey] = set()
     prior_participant_calls = 0
+    prior_superseded_calls = 0
+    prior_interrupted_upper = 0
+    prior_init_calls = 0
+    prior_uncertain_init = 0
     if resume:
         if seal_local.exists():
             raise RuntimeError(f"Run {run_id} is finalized and immutable")
         rm = json.loads(manifest_p.read_text(encoding="utf-8"))
+        if rm.get("source_digest") != source_digest or rm.get("protocol_sha256") != protocol_sha:
+            raise ValueError("Experimental source or protocol digest mismatch on resume")
         if rm.get("catalog_digests") != cat_digests or rm.get("tensor_digests") != tensor_digests:
             raise ValueError("Catalog or U2 tensor digest mismatch on resume")
         if rm.get("calibration_selection_digest") != cal_sel_digest:
@@ -902,12 +974,12 @@ def run_gated_phase(
             raise ValueError("Cases or execution-order digest mismatch on resume")
         if rm.get("cohort_manifest_digest") != cohort_manifest_digest or rm.get("amended_pilot_provenance_digest") != prov_digest:
             raise ValueError("Cohort manifest or amended-pilot provenance mismatch on resume")
-        if float(rm.get("worker_result_reserve_seconds", -1)) != float(worker_result_reserve_seconds) or float(
+        if rm.get("solver_settings") != solver_opts or float(rm.get("worker_result_reserve_seconds", -1)) != float(worker_result_reserve_seconds) or float(
             rm.get("finalization_reserve_seconds", -1)
         ) != float(finalization_reserve_seconds):
-            raise ValueError("Reserve mismatch on resume")
-        if rm.get("hardware_and_software", {}).get("python") != env_now["python"] or rm.get("hardware_and_software", {}).get("scipy") != env_now["scipy"]:
-            raise ValueError("Software environment mismatch on resume")
+            raise ValueError("Solver settings or reserve mismatch on resume")
+        if rm.get("hardware_and_software") != env_now:
+            raise ValueError("Hardware/software environment mismatch on resume")
 
         existing = _clean_load_jsonl(jsonl_p, sup_p)
         ckpt = json.loads(ckpt_p.read_text(encoding="utf-8")) if ckpt_p.exists() else {}
@@ -927,6 +999,11 @@ def run_gated_phase(
         if sup_uncommitted:
             _fsync_append_lines(sup_p, sup_uncommitted)
         _atomic_write_text(jsonl_p, "".join(json.dumps(r, default=str) + "\n" for r in valid_rows))
+        prior_superseded_calls = _summarize_superseded_calls(sup_p)
+        prior_interrupted_upper = _summarize_interrupted_upper_bound(attempt_p, per_req_call_limits)
+        prior_cs = _read_cold_start_jsonl(cs_p)
+        prior_init_calls = sum(int(ev.get("initialization_solver_calls", 0) or 0) for ev in prior_cs)
+        prior_uncertain_init = sum(1 for ev in prior_cs if ev.get("initialization_calls_uncertain"))
         repo_run.mkdir(parents=True, exist_ok=True)
     else:
         local_run.mkdir(parents=True, exist_ok=False)
@@ -937,7 +1014,10 @@ def run_gated_phase(
                 "experiment_id": "exp5_scalability_mitigation_v1",
                 "phase": phase,
                 "run_id": run_id,
+                "source_digest": source_digest,
+                "protocol_sha256": protocol_sha,
                 "hardware_and_software": env_now,
+                "solver_settings": solver_opts,
                 "catalog_digests": cat_digests,
                 "tensor_digests": tensor_digests,
                 "calibration_selection_digest": cal_sel_digest,
@@ -974,8 +1054,16 @@ def run_gated_phase(
             rec_ev = gated_worker.ensure_ready(reason=f"{phase}_inter_request_recovery")
             if rec_ev is not None:
                 _fsync_append_lines(cs_p, [json.dumps(rec_ev, default=str) + "\n"])
-            if gated_worker.total_initialization_solver_calls > max_init_calls:
-                raise RuntimeError(f"Initialization MILP call ceiling ({max_init_calls}) exceeded")
+            cum_init_upper = (
+                prior_init_calls
+                + gated_worker.total_initialization_solver_calls
+                + prior_uncertain_init
+                + gated_worker.uncertain_initialization_attempts
+            )
+            if cum_init_upper > max_init_calls:
+                raise RuntimeError(
+                    f"Cumulative initialization MILP upper bound ({max_init_calls}) exceeded: {cum_init_upper}"
+                )
         st = cases_by_id[key.participant_id]["stage2_input"]
         cat_rows = catalogs_by_name[key.catalog]
         tensor = u2_tensors_by_catalog[key.catalog]
@@ -1015,8 +1103,11 @@ def run_gated_phase(
         if int(res.solver_calls) > per_req_limit:
             raise RuntimeError(f"Per-request solver call ceiling ({per_req_limit}) exceeded for {key.configuration}: {res.solver_calls}")
         running_participant_calls += int(res.solver_calls)
-        if running_participant_calls > max_total_participant_calls:
-            raise RuntimeError(f"Phase participant solver call ceiling ({max_total_participant_calls}) exceeded: {running_participant_calls}")
+        cum_part_upper = running_participant_calls + prior_superseded_calls + prior_interrupted_upper
+        if cum_part_upper > max_total_participant_calls:
+            raise RuntimeError(
+                f"Cumulative participant solver call ceiling ({max_total_participant_calls}) exceeded: {cum_part_upper}"
+            )
         _fsync_append_lines(
             attempt_p,
             [
@@ -1103,6 +1194,8 @@ def run_gated_phase(
 
     att_sum = _summarize_attempt_journal(attempt_p)
     sup_cnt = _count_lines(sup_p)
+    sup_calls = _summarize_superseded_calls(sup_p)
+    interrupted_upper = _summarize_interrupted_upper_bound(attempt_p, per_req_call_limits)
     cs_hist = _read_cold_start_jsonl(cs_p)
     init_calls = sum(int(ev.get("initialization_solver_calls", 0) or 0) for ev in cs_hist)
     uncertain_init = sum(1 for ev in cs_hist if ev.get("initialization_calls_uncertain"))
@@ -1117,17 +1210,25 @@ def run_gated_phase(
         "n_records": len(outcomes),
         "completed_solver_calls": completed_p_calls,
         "participant_solver_calls": completed_p_calls,
+        "superseded_solver_calls": sup_calls,
+        "interrupted_participant_upper_bound": interrupted_upper,
         "initialization_solver_calls": init_calls,
         "uncertain_initialization_attempts": uncertain_init,
         "total_computational_milp_calls": completed_p_calls + init_calls,
+        "conservative_cumulative_milp_upper_bound": max(completed_p_calls, int(att_sum["confirmed_attempted_solver_calls"])) + sup_calls + interrupted_upper + init_calls + uncertain_init,
         "workload_reconciliation": {
             "participant_solver_calls": completed_p_calls,
+            "superseded_solver_calls": sup_calls,
+            "interrupted_participant_upper_bound": interrupted_upper,
             "initialization_solver_calls": init_calls,
+            "uncertain_initialization_attempts": uncertain_init,
             "total_computational_milp_calls": completed_p_calls + init_calls,
             "reconciled": True,
         },
         **att_sum,
         "superseded_records_count": sup_cnt,
+        "source_digest": source_digest,
+        "protocol_sha256": protocol_sha,
         "cohort_manifest_digest": cohort_manifest_digest,
         "amended_pilot_provenance": dict(amended_pilot_provenance) if amended_pilot_provenance is not None else None,
         "cases_digest": cases_digest,
@@ -1135,25 +1236,45 @@ def run_gated_phase(
     }
 
     if phase == "calibration":
+        from collections import Counter
         by_cfg: dict[str, list[CaseOutcome]] = {c: [] for c in CALIBRATION_CONFIGS}
         for o in outcomes:
             by_cfg[o.key.configuration].append(o)
         metrics: dict[str, tuple[float, float, float, float, float]] = {}
-        for cname, rows_c in by_cfg.items():
+        metrics_by_config: dict[str, dict[str, Any]] = {}
+        for cname in CALIBRATION_CONFIGS:
+            rows_c = by_cfg[cname]
+            acc_n = sum(1 for o in rows_c if o.status == "accepted")
+            u2_m = float(np.mean([o.u2_survival for o in rows_c]))
+            nom_r = float(np.mean([1.0 if o.nominal_valid else 0.0 for o in rows_c]))
+            p50_t = float(np.quantile([o.total_seconds for o in rows_c], 0.50, method="linear"))
+            p95_t = float(np.quantile([o.total_seconds for o in rows_c], 0.95, method="linear"))
+            max_t = float(np.max([o.total_seconds for o in rows_c]))
+            d_m = float(np.mean([o.dish_count for o in rows_c]))
+            s_m = float(np.mean([o.source_count for o in rows_c]))
+            metrics_by_config[cname] = {
+                "requests": len(rows_c),
+                "accepted_count": acc_n,
+                "accepted_rate": round(acc_n / len(rows_c), 6),
+                "nominal_validity_rate": round(nom_r, 6),
+                "mean_u2_survival": round(u2_m, 6),
+                "p50_seconds": round(p50_t, 6),
+                "p95_seconds": round(p95_t, 6),
+                "max_seconds": round(max_t, 6),
+                "mean_dish_count": round(d_m, 6),
+                "mean_source_count": round(s_m, 6),
+                "participant_solver_calls": sum(o.solver_calls for o in rows_c),
+                "status_counts": dict(Counter(o.status for o in rows_c)),
+            }
             if cname in {"fixed_80", "fixed_160", "adaptive_80_160_full", "adaptive_160_320_full"}:
-                metrics[cname] = (
-                    float(np.mean([o.u2_survival for o in rows_c])),
-                    float(np.mean([1.0 if o.nominal_valid else 0.0 for o in rows_c])),
-                    float(np.quantile([o.total_seconds for o in rows_c], 0.95, method="linear")),
-                    float(np.mean([o.dish_count for o in rows_c])),
-                    float(np.mean([o.source_count for o in rows_c])),
-                )
+                metrics[cname] = (u2_m, nom_r, p95_t, d_m, s_m)
         sel_fixed, sel_adapt = select_calibration(metrics)
         summary_out.update(
             {
                 "selected_fixed_config": sel_fixed,
                 "selected_adaptive_config": sel_adapt,
                 "metrics_by_candidate": {k: list(v) for k, v in metrics.items()},
+                "metrics_by_config": metrics_by_config,
             }
         )
         _atomic_write_json(repo_run / "E5_Calibration_Selection_Artifact.json", summary_out)
@@ -1260,6 +1381,191 @@ def run_authorized_calibration(
     )
 
 
+def run_bounded_timing_validation(
+    *,
+    authorized: bool = False,
+    run_id: str | None = None,
+    exp_dir: Path = EXP_DIR,
+    local_dir: Path = EXP5_LOCAL,
+    e3_local_dir: Path = EXP3_LOCAL,
+    e4_ids_path: Path | None = None,
+    output_dir: Path | None = None,
+    budget_seconds: float = 5.0,
+    max_participant_calls: int = 20,
+    max_init_calls: int = 3,
+    request_executor: Callable[..., Any] = execute_e5_request,
+) -> dict[str, Any]:
+    """Run prespecified 12-request development timing validation on 1 deterministic frozen pilot adult."""
+    if not authorized:
+        raise PermissionError("E5 timing validation requires explicit authorized=True / --authorize-timing-validation")
+    pre = verify_calibration_prerequisites(
+        exp_dir=exp_dir,
+        local_dir=local_dir,
+        e3_local_dir=e3_local_dir,
+        e4_ids_path=e4_ids_path,
+        live_historical_check=(e4_ids_path is None),
+        budget_seconds=budget_seconds,
+    )
+    if not pre["all_passed"]:
+        raise RuntimeError(f"Timing validation prerequisites failed: {pre['errors']}")
+
+    pilot_cases = json.loads((local_dir / "e5_pilot_cases_LOCAL.json").read_text(encoding="utf-8"))
+    selected_case = min(pilot_cases, key=lambda c: int(c["SEQN"]))
+    seqn = int(selected_case["SEQN"])
+    st = selected_case["stage2_input"]
+    cmax_rows = json.loads((e3_local_dir / "catalogs" / "C_max.json").read_text(encoding="utf-8"))
+
+    w_res = float(pre["worker_result_reserve_seconds"])
+    f_res = float(pre["finalization_reserve_seconds"])
+    val_run_id = run_id or ("timing_val_" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
+    out_root = output_dir or exp_dir
+    top_report_p = out_root / "E5_Timing_Validation_Report.json"
+    if top_report_p.exists():
+        raise FileExistsError(f"Immutable timing validation report already exists: {top_report_p}")
+    local_run = local_dir / "timing_validation_runs" / val_run_id
+    repo_run = out_root / "runs" / val_run_id
+    local_run.mkdir(parents=True, exist_ok=False)
+    repo_run.mkdir(parents=True, exist_ok=False)
+
+    rec_p = local_run / "timing_validation_records_LOCAL.jsonl"
+    cs_p = local_run / "timing_validation_cold_start_and_recovery_LOCAL.jsonl"
+    _atomic_write_text(rec_p, "")
+    _atomic_write_text(cs_p, "")
+
+    worker = PersistentWorker(initializer=init_e5_worker) if request_executor is execute_e5_request else None
+    records: list[dict[str, Any]] = []
+    ranking_times: list[float] = []
+    elapsed_times: list[float] = []
+    censored_stages: dict[str, int] = {}
+    total_calls = 0
+    overruns = 0
+    verified_accepts = 0
+    try:
+        if worker is not None:
+            cs0 = worker.ensure_ready(reason="initial_launch")
+            if cs0 is not None:
+                _fsync_append_lines(cs_p, [json.dumps(cs0, default=str) + "\n"])
+        for mode in MODES:
+            ctx = MatchedContext(seqn, mode, str(pre["cmax_catalog_sha256"]), "val", "val", "val", "val", "val")
+            for arm in arm_order(ctx, 202612031):
+                if len(records) >= 12:
+                    raise RuntimeError("Timing validation 12-request ceiling exceeded")
+                if worker is not None:
+                    rec_ev = worker.ensure_ready(reason=f"inter_request_recovery_before_{arm}")
+                    if rec_ev is not None:
+                        _fsync_append_lines(cs_p, [json.dumps(rec_ev, default=str) + "\n"])
+                    if worker.total_initialization_solver_calls + worker.uncertain_initialization_attempts > max_init_calls:
+                        raise RuntimeError(f"Timing validation initialization MILP ceiling ({max_init_calls}) exceeded")
+                aid = uuid.uuid4().hex
+                exec_kw: dict[str, Any] = {
+                    "budget_seconds": float(budget_seconds),
+                    "worker_result_reserve_seconds": w_res,
+                    "finalization_reserve_seconds": f_res,
+                }
+                if worker is not None:
+                    exec_kw["persistent_worker"] = worker
+                    exec_kw["request_id"] = aid
+                res = request_executor(st, cmax_rows, mode, arm, **exec_kw)
+                if res.status == "accepted" and res.elapsed_seconds > float(budget_seconds):
+                    raise RuntimeError(f"Accepted response violated {budget_seconds}s deadline: {res.elapsed_seconds}")
+                total_calls += int(res.solver_calls)
+                if total_calls > max_participant_calls:
+                    raise RuntimeError(f"Timing validation participant MILP ceiling ({max_participant_calls}) exceeded: {total_calls}")
+                if res.status == "deadline_exceeded" or res.deadline_overrun_seconds > 0.0:
+                    overruns += 1
+                indep_ok = False
+                if res.status == "accepted" and res.basket:
+                    fctx = prepare_full_context(st, cmax_rows, mode)
+                    indep_ok = bool(FullVerifier(fctx.foods, st, mode).verify(res.basket).accepted)
+                    if not indep_ok:
+                        raise RuntimeError(f"Accepted basket failed independent verification in {mode}/{arm}")
+                    verified_accepts += 1
+                st_map = dict(getattr(res, "stage_timings", {}) or {})
+                if st_map.get("ranking_s") is not None:
+                    ranking_times.append(float(st_map["ranking_s"]))
+                elapsed_times.append(float(res.elapsed_seconds))
+                obs_list = list(getattr(res, "worker_stage_observations", ()) or ())
+                for obs in obs_list:
+                    for sk, sv in dict(obs).items():
+                        if sv is None:
+                            censored_stages[sk] = censored_stages.get(sk, 0) + 1
+                rec = {
+                    "SEQN": seqn,
+                    "dietary_mode": mode,
+                    "arm_id": arm,
+                    "status": res.status,
+                    "independent_verified": indep_ok,
+                    "solver_calls": int(res.solver_calls),
+                    "elapsed_seconds": float(res.elapsed_seconds),
+                    "deadline_overrun_seconds": float(res.deadline_overrun_seconds),
+                    "stage_timings": st_map,
+                    "worker_events": list(res.worker_events),
+                }
+                _fsync_append_lines(rec_p, [json.dumps(rec, default=str) + "\n"])
+                records.append(rec)
+    finally:
+        if worker is not None:
+            worker.shutdown()
+
+    from collections import Counter
+    by_arm = {}
+    for arm_name in sorted({str(r["arm_id"]) for r in records}):
+        sub = [r for r in records if r["arm_id"] == arm_name]
+        acc_n = sum(1 for r in sub if r["status"] == "accepted")
+        by_arm[arm_name] = {
+            "requests": len(sub),
+            "accepted": acc_n,
+            "accepted_rate": round(acc_n / len(sub), 6),
+            "statuses": dict(Counter(r["status"] for r in sub)),
+        }
+    init_calls = worker.total_initialization_solver_calls if worker is not None else 0
+    uncertain_init = worker.uncertain_initialization_attempts if worker is not None else 0
+    rec_events = len(worker.recovery_events) if worker is not None else 0
+    report = {
+        "experiment_id": "exp5_scalability_mitigation_v1",
+        "validation_run_id": val_run_id,
+        "selected_pilot_adult_index": 0,
+        "zero_calibration_or_eval_participants": True,
+        "requests_completed": len(records),
+        "participant_solver_calls": total_calls,
+        "initialization_solver_calls": init_calls,
+        "uncertain_initialization_attempts": uncertain_init,
+        "total_computational_milp_calls": total_calls + init_calls,
+        "worker_recovery_events_count": rec_events,
+        "overrun_count": overruns,
+        "overrun_rate": round(overruns / len(records), 6),
+        "verified_accepted_count": verified_accepts,
+        "accepted_by_arm": by_arm,
+        "ranking_s": {
+            "count": len(ranking_times),
+            "p50": round(float(np.percentile(ranking_times, 50)), 6) if ranking_times else None,
+            "p99": round(float(np.percentile(ranking_times, 99)), 6) if ranking_times else None,
+            "max": round(float(np.max(ranking_times)), 6) if ranking_times else None,
+        },
+        "total_request_seconds": {
+            "count": len(elapsed_times),
+            "p50": round(float(np.percentile(elapsed_times, 50)), 6),
+            "p99": round(float(np.percentile(elapsed_times, 99)), 6),
+            "max": round(float(np.max(elapsed_times)), 6),
+        },
+        "censored_stage_counts": censored_stages,
+        "reserves_used_seconds": {"worker_result_reserve": w_res, "finalization_reserve": f_res},
+        "amended_pilot_provenance": pre["amended_pilot_provenance"],
+    }
+    _atomic_write_json(repo_run / "E5_Timing_Validation_Report.json", report)
+    _atomic_write_json(top_report_p, report)
+    seal = {
+        "validation_run_id": val_run_id,
+        "immutable": True,
+        "records_sha256": _sha256_file(rec_p),
+        "cold_start_sha256": _sha256_file(cs_p),
+        "report_sha256": _sha256_file(top_report_p),
+    }
+    _atomic_write_json(local_run / "RUN_COMPLETED_IMMUTABLE.json", seal)
+    _atomic_write_json(repo_run / "RUN_COMPLETED_IMMUTABLE.json", seal)
+    return report
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="E5 Wired Runner (Dry-Run / Cohort Freeze / Pilot / Calibration / Evaluation)")
     ap.add_argument("--dry-run-manifest", action="store_true", help="Audit E4 reservations and gates without running MILP")
@@ -1267,6 +1573,7 @@ def main() -> None:
     ap.add_argument("--authorize-cohort-freeze", action="store_true", help="Explicitly authorize freezing 5+20+100 E5 cohorts")
     ap.add_argument("--authorize-pilot", action="store_true", help="Explicitly authorize 60-request deadline-reserve pilot")
     ap.add_argument("--authorize-amended-pilot", action="store_true", help="Explicitly authorize amended 60-request persistent-worker pilot")
+    ap.add_argument("--authorize-timing-validation", action="store_true", help="Explicitly authorize 12-request bounded development timing validation")
     ap.add_argument("--authorize-calibration", action="store_true", help="Explicitly authorize 360-request development calibration")
     ap.add_argument("--calibration-run-id", type=str, default=None, help="Run ID for calibration (required with --resume-calibration)")
     ap.add_argument("--resume-calibration", action="store_true", help="Resume an interrupted calibration run after manifest verification")
@@ -1319,6 +1626,11 @@ def main() -> None:
             cohort_manifest_digest=pre["cohort_manifest_digest"],
             output_dir=EXP_DIR,
         )
+        print(json.dumps(rep, indent=2))
+        return
+
+    if args.authorize_timing_validation:
+        rep = run_bounded_timing_validation(authorized=True)
         print(json.dumps(rep, indent=2))
         return
 

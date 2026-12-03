@@ -160,7 +160,7 @@ def rank_candidates(foods: Sequence[Food], rows: Sequence[CanonicalRow],
     covered = set().union(*(targets[fid] for fid in selected)) if selected else set()
     sources = {by_id[fid].source for fid in selected}
 
-    # Greedy coverage loop: O(N log N + R * N) exact equivalence, even when S == N distinct sources.
+    # Greedy coverage loop: O(N log N + R*N) after O(R*N log N) row scoring; exact equivalence.
     remaining_set = ids - selected_set
     preferred = request.preferred_ids
     static_order = sorted(
