@@ -1,0 +1,443 @@
+{
+  "experiment_id": "exp5_scalability_mitigation_v1",
+  "phase": "evaluation",
+  "run_id": "eval_20261203T154542Z",
+  "n_records": 3600,
+  "completed_solver_calls": 4788,
+  "participant_solver_calls": 4788,
+  "superseded_solver_calls": 0,
+  "interrupted_participant_upper_bound": 0,
+  "initialization_solver_calls": 203,
+  "uncertain_initialization_attempts": 0,
+  "total_computational_milp_calls": 4991,
+  "conservative_cumulative_milp_upper_bound": 4991,
+  "workload_reconciliation": {
+    "participant_solver_calls": 4788,
+    "superseded_solver_calls": 0,
+    "interrupted_participant_upper_bound": 0,
+    "initialization_solver_calls": 203,
+    "uncertain_initialization_attempts": 0,
+    "total_computational_milp_calls": 4991,
+    "reconciled": true
+  },
+  "confirmed_attempted_solver_calls": 4788,
+  "interrupted_or_uncertain_requests": 0,
+  "superseded_records_count": 0,
+  "source_digest": "fcb0639c13829be30a9ef168a17e0a77ca2197d416471dd74aea59f939c3ac07",
+  "protocol_sha256": "1a330f1ba7f407a99d793387f981fc8da44e6c8f74a144fbf7562c37e76a8ad9",
+  "cohort_manifest_digest": "0a688beaec71ada89fef790563a17b764d9e68df454d761a1883f003967f8c4a",
+  "amended_pilot_provenance": {
+    "amended_pilot_run_id": "amended_pilot_20261203T121757Z",
+    "amended_pilot_report_sha256": "fecad08dbab44e9043ba77d4ce6795728a5b091134dd3289dc605f013ccb4bd1",
+    "execution_architecture": "persistent_worker",
+    "amended_protocol": true,
+    "cohort_manifest_digest": "0a688beaec71ada89fef790563a17b764d9e68df454d761a1883f003967f8c4a",
+    "catalog_digest": "a80d8a1ca273d74230f2ff648d196b2036346f910d314c77f3045fcc5870e218",
+    "worker_result_reserve_seconds": 0.153,
+    "finalization_reserve_seconds": 0.546
+  },
+  "cases_digest": "303b40cb2d68816eb16976e9c4d83f2a468e94984743bf6dc6de21a8570c30a3",
+  "matrix_order_digest": "1526eab9df6412461e797f5a69caeeadcecff964af28df3431ca06e4a961e249",
+  "dependency_digests": {
+    "Stage 3/stage3_milp_solver.py": "84416daf88ce8616550fec932b232c352cbd0ea71c0501390acd9f9e82d51d4e",
+    "research/Stage 3/experiments/exp3_catalog_scalability_v1/exp3_solvers.py": "547e777f2e1484e4ca450ac1beaf5797a1d85ad989ed65ddd44e34359064ee8f",
+    "research/Stage 3/experiments/exp3_catalog_scalability_v1/exp3_independent_verifier.py": "1ab7cc101c6f1cba8c5fc9968c6d0ce95168510b1e9a467f239a8868c9e73f81",
+    "research/Stage 3/experiments/exp2_robust_margin_milp_v1/exp2_solvers.py": "217cb4b7dd5706655d964fc25cf8e58bc441113f902ab6b0853fb3bfb9bc8a49",
+    "research/Stage 3/experiments/exp2_robust_margin_milp_v1/frozen_weights.json": "67e48388f47d050a09c4fe8177b1efab12a5609dfd0cfb1990632071bc516043"
+  },
+  "catalog_digests": {
+    "C0_49": "9d7499af6fdd5c2a2de2642dd29c96fc7e9163ecc5472299c074939362b1da97",
+    "C250_250": "717702585880f8fe1f3d86a12067513a1ca9d6d08f4c13de20ad6478cda33136",
+    "Cmax_670": "e12389750b1b9c3f42c00ac9b271d2e774447898cda10077882ac1ed5f3099cf"
+  },
+  "tensor_digests": {
+    "C0_49": "0d976021ab979f18fbfb3f055064b53792b85c113cd63e561b8a3f5476fa3cb4",
+    "C250_250": "bbe72035ecee7d5e786d01404e19505ca9960c9ed9593aec6bfe62c9889ceaa8",
+    "Cmax_670": "d42ce593fc0b4380c5273fca8faecc9a7b7437744ba69fedb6481809a0d7bfae"
+  },
+  "frozen_selected_fixed_config": "fixed_160",
+  "frozen_selected_adaptive_config": "adaptive_80_160_full",
+  "overrun_count": 2,
+  "overrun_rate": 0.000556,
+  "cold_start_and_recovery": {
+    "initialization_solver_calls": 203,
+    "uncertain_initialization_attempts": 0,
+    "worker_recovery_events_count": 201,
+    "cold_start_events_count": 203,
+    "total_process_launch_s": 3.032807,
+    "total_ready_handshake_s": 2344.063766,
+    "total_worker_recovery_s": 0.0
+  },
+  "metrics_by_catalog_and_arm": {
+    "C0_49": {
+      "full_A": {
+        "requests": 300,
+        "accepted_count": 298,
+        "accepted_rate": 0.993333,
+        "nominal_validity_rate": 0.993333,
+        "failure_inclusive_u2_survival": 0.482617,
+        "conditional_valid_count": 298,
+        "conditional_valid_u2_survival": 0.485856,
+        "status_counts": {
+          "accepted": 298,
+          "mathematical_infeasible": 2
+        },
+        "p50_seconds": 4.318425,
+        "p95_seconds": 4.344836,
+        "p99_seconds": 4.353336,
+        "max_seconds": 4.35648,
+        "overrun_count": 0,
+        "overrun_rate": 0.0,
+        "mean_dish_count": 6.936667,
+        "mean_source_count": 6.936667,
+        "conditional_valid_mean_dish_count": 6.983221,
+        "conditional_valid_mean_source_count": 6.983221,
+        "participant_solver_calls": 300
+      },
+      "full_C": {
+        "requests": 300,
+        "accepted_count": 298,
+        "accepted_rate": 0.993333,
+        "nominal_validity_rate": 0.993333,
+        "failure_inclusive_u2_survival": 0.903783,
+        "conditional_valid_count": 298,
+        "conditional_valid_u2_survival": 0.909849,
+        "status_counts": {
+          "accepted": 298,
+          "mathematical_infeasible": 2
+        },
+        "p50_seconds": 4.322678,
+        "p95_seconds": 4.358309,
+        "p99_seconds": 4.363744,
+        "max_seconds": 4.366411,
+        "overrun_count": 0,
+        "overrun_rate": 0.0,
+        "mean_dish_count": 7.766667,
+        "mean_source_count": 7.766667,
+        "conditional_valid_mean_dish_count": 7.818792,
+        "conditional_valid_mean_source_count": 7.818792,
+        "participant_solver_calls": 300
+      },
+      "reduced_C": {
+        "requests": 300,
+        "accepted_count": 298,
+        "accepted_rate": 0.993333,
+        "nominal_validity_rate": 0.993333,
+        "failure_inclusive_u2_survival": 0.904133,
+        "conditional_valid_count": 298,
+        "conditional_valid_u2_survival": 0.910201,
+        "status_counts": {
+          "accepted": 298,
+          "mathematical_infeasible": 2
+        },
+        "p50_seconds": 4.322802,
+        "p95_seconds": 4.358641,
+        "p99_seconds": 4.364096,
+        "max_seconds": 4.368532,
+        "overrun_count": 0,
+        "overrun_rate": 0.0,
+        "mean_dish_count": 7.753333,
+        "mean_source_count": 7.753333,
+        "conditional_valid_mean_dish_count": 7.805369,
+        "conditional_valid_mean_source_count": 7.805369,
+        "participant_solver_calls": 300
+      },
+      "adaptive_C": {
+        "requests": 300,
+        "accepted_count": 298,
+        "accepted_rate": 0.993333,
+        "nominal_validity_rate": 0.993333,
+        "failure_inclusive_u2_survival": 0.9046,
+        "conditional_valid_count": 298,
+        "conditional_valid_u2_survival": 0.910671,
+        "status_counts": {
+          "accepted": 298,
+          "mathematical_infeasible": 2
+        },
+        "p50_seconds": 4.323232,
+        "p95_seconds": 4.357493,
+        "p99_seconds": 4.365845,
+        "max_seconds": 4.379225,
+        "overrun_count": 0,
+        "overrun_rate": 0.0,
+        "mean_dish_count": 7.766667,
+        "mean_source_count": 7.766667,
+        "conditional_valid_mean_dish_count": 7.818792,
+        "conditional_valid_mean_source_count": 7.818792,
+        "participant_solver_calls": 300
+      }
+    },
+    "C250_250": {
+      "full_A": {
+        "requests": 300,
+        "accepted_count": 285,
+        "accepted_rate": 0.95,
+        "nominal_validity_rate": 0.95,
+        "failure_inclusive_u2_survival": 0.402867,
+        "conditional_valid_count": 285,
+        "conditional_valid_u2_survival": 0.42407,
+        "status_counts": {
+          "accepted": 285,
+          "solver_timeout_no_verified_plan": 15
+        },
+        "p50_seconds": 4.369706,
+        "p95_seconds": 4.49234,
+        "p99_seconds": 4.51466,
+        "max_seconds": 4.548721,
+        "overrun_count": 0,
+        "overrun_rate": 0.0,
+        "mean_dish_count": 6.893333,
+        "mean_source_count": 6.893333,
+        "conditional_valid_mean_dish_count": 7.25614,
+        "conditional_valid_mean_source_count": 7.25614,
+        "participant_solver_calls": 300
+      },
+      "full_C": {
+        "requests": 300,
+        "accepted_count": 282,
+        "accepted_rate": 0.94,
+        "nominal_validity_rate": 0.94,
+        "failure_inclusive_u2_survival": 0.804883,
+        "conditional_valid_count": 282,
+        "conditional_valid_u2_survival": 0.856259,
+        "status_counts": {
+          "accepted": 282,
+          "solver_timeout_no_verified_plan": 18
+        },
+        "p50_seconds": 4.382007,
+        "p95_seconds": 4.518671,
+        "p99_seconds": 4.53956,
+        "max_seconds": 4.605004,
+        "overrun_count": 0,
+        "overrun_rate": 0.0,
+        "mean_dish_count": 7.19,
+        "mean_source_count": 7.19,
+        "conditional_valid_mean_dish_count": 7.648936,
+        "conditional_valid_mean_source_count": 7.648936,
+        "participant_solver_calls": 300
+      },
+      "reduced_C": {
+        "requests": 300,
+        "accepted_count": 294,
+        "accepted_rate": 0.98,
+        "nominal_validity_rate": 0.98,
+        "failure_inclusive_u2_survival": 0.852717,
+        "conditional_valid_count": 294,
+        "conditional_valid_u2_survival": 0.870119,
+        "status_counts": {
+          "accepted": 294,
+          "solver_timeout_no_verified_plan": 6
+        },
+        "p50_seconds": 4.377883,
+        "p95_seconds": 4.522113,
+        "p99_seconds": 4.53991,
+        "max_seconds": 4.577111,
+        "overrun_count": 0,
+        "overrun_rate": 0.0,
+        "mean_dish_count": 7.386667,
+        "mean_source_count": 7.386667,
+        "conditional_valid_mean_dish_count": 7.537415,
+        "conditional_valid_mean_source_count": 7.537415,
+        "participant_solver_calls": 300
+      },
+      "adaptive_C": {
+        "requests": 300,
+        "accepted_count": 280,
+        "accepted_rate": 0.933333,
+        "nominal_validity_rate": 0.933333,
+        "failure_inclusive_u2_survival": 0.772283,
+        "conditional_valid_count": 280,
+        "conditional_valid_u2_survival": 0.827446,
+        "status_counts": {
+          "solver_timeout_no_verified_plan": 20,
+          "accepted": 280
+        },
+        "p50_seconds": 4.377549,
+        "p95_seconds": 4.472751,
+        "p99_seconds": 4.529945,
+        "max_seconds": 4.590637,
+        "overrun_count": 0,
+        "overrun_rate": 0.0,
+        "mean_dish_count": 7.073333,
+        "mean_source_count": 7.073333,
+        "conditional_valid_mean_dish_count": 7.578571,
+        "conditional_valid_mean_source_count": 7.578571,
+        "participant_solver_calls": 897
+      }
+    },
+    "Cmax_670": {
+      "full_A": {
+        "requests": 300,
+        "accepted_count": 234,
+        "accepted_rate": 0.78,
+        "nominal_validity_rate": 0.78,
+        "failure_inclusive_u2_survival": 0.2884,
+        "conditional_valid_count": 234,
+        "conditional_valid_u2_survival": 0.369744,
+        "status_counts": {
+          "accepted": 234,
+          "solver_timeout_no_verified_plan": 66
+        },
+        "p50_seconds": 4.471389,
+        "p95_seconds": 4.803697,
+        "p99_seconds": 4.854689,
+        "max_seconds": 4.897399,
+        "overrun_count": 0,
+        "overrun_rate": 0.0,
+        "mean_dish_count": 5.986667,
+        "mean_source_count": 5.986667,
+        "conditional_valid_mean_dish_count": 7.675214,
+        "conditional_valid_mean_source_count": 7.675214,
+        "participant_solver_calls": 300
+      },
+      "full_C": {
+        "requests": 300,
+        "accepted_count": 181,
+        "accepted_rate": 0.603333,
+        "nominal_validity_rate": 0.603333,
+        "failure_inclusive_u2_survival": 0.4547,
+        "conditional_valid_count": 181,
+        "conditional_valid_u2_survival": 0.753646,
+        "status_counts": {
+          "solver_timeout_no_verified_plan": 119,
+          "accepted": 181
+        },
+        "p50_seconds": 4.49849,
+        "p95_seconds": 4.599019,
+        "p99_seconds": 4.630136,
+        "max_seconds": 4.818081,
+        "overrun_count": 0,
+        "overrun_rate": 0.0,
+        "mean_dish_count": 4.706667,
+        "mean_source_count": 4.706667,
+        "conditional_valid_mean_dish_count": 7.801105,
+        "conditional_valid_mean_source_count": 7.801105,
+        "participant_solver_calls": 300
+      },
+      "reduced_C": {
+        "requests": 300,
+        "accepted_count": 198,
+        "accepted_rate": 0.66,
+        "nominal_validity_rate": 0.66,
+        "failure_inclusive_u2_survival": 0.5442,
+        "conditional_valid_count": 198,
+        "conditional_valid_u2_survival": 0.824545,
+        "status_counts": {
+          "reduced_pool_infeasible": 82,
+          "accepted": 198,
+          "solver_timeout_no_verified_plan": 18,
+          "deadline_exceeded": 2
+        },
+        "p50_seconds": 4.474888,
+        "p95_seconds": 4.826195,
+        "p99_seconds": 4.921592,
+        "max_seconds": 5.167048,
+        "overrun_count": 2,
+        "overrun_rate": 0.006667,
+        "mean_dish_count": 5.066667,
+        "mean_source_count": 5.066667,
+        "conditional_valid_mean_dish_count": 7.676768,
+        "conditional_valid_mean_source_count": 7.676768,
+        "participant_solver_calls": 300
+      },
+      "adaptive_C": {
+        "requests": 300,
+        "accepted_count": 213,
+        "accepted_rate": 0.71,
+        "nominal_validity_rate": 0.71,
+        "failure_inclusive_u2_survival": 0.515383,
+        "conditional_valid_count": 213,
+        "conditional_valid_u2_survival": 0.725892,
+        "status_counts": {
+          "solver_timeout_no_verified_plan": 87,
+          "accepted": 213
+        },
+        "p50_seconds": 4.504991,
+        "p95_seconds": 4.672043,
+        "p99_seconds": 4.791642,
+        "max_seconds": 4.803621,
+        "overrun_count": 0,
+        "overrun_rate": 0.0,
+        "mean_dish_count": 5.476667,
+        "mean_source_count": 5.476667,
+        "conditional_valid_mean_dish_count": 7.713615,
+        "conditional_valid_mean_source_count": 7.713615,
+        "participant_solver_calls": 891
+      }
+    }
+  },
+  "primary_inference_adaptive_vs_full_C": {
+    "hypothesis": "adaptive_C minus full_C failure-inclusive U2 +/-10% survival at Cmax_670",
+    "catalog": "Cmax_670",
+    "arm_a": "full_C",
+    "arm_b": "adaptive_C",
+    "mean_difference": 0.06068333333333333,
+    "percentile_95ci": [
+      0.02253083333333333,
+      0.09968333333333332
+    ],
+    "signflip_two_sided_p": 0.0034996500349965005,
+    "signflip_assumptions": "Paired two-sided sign-flip test flips each adult's three-mode mean difference jointly; relies on a sharp symmetric/exchangeable zero-effect null across independent adults. If symmetry is questionable, treat the sign-flip p-value as exploratory and retain the 10,000-resample participant-cluster bootstrap 95% CI as primary uncertainty.",
+    "draw_monte_carlo_uncertainty": {
+      "draws": 200,
+      "exact_paired_draw_mc_se": 0.00275404,
+      "independent_arm_binomial_mc_se": 0.00175182,
+      "interpretation": "Reported confidence intervals are conditional on the fixed 200-draw U2 tensor and 100-adult evaluation cohort; draw_mc_se quantifies additional Monte Carlo variability from finite U2 draws."
+    }
+  },
+  "holm_secondary_family": {
+    "adaptive_vs_full_C_nominal_validity": {
+      "arm_a": "full_C",
+      "arm_b": "adaptive_C",
+      "metric": "nominal_valid",
+      "catalog": "Cmax_670",
+      "mean_difference": 0.10666666666666667,
+      "percentile_95ci": [
+        0.05991666666666673,
+        0.15666666666666665
+      ],
+      "signflip_two_sided_p": 9.999000099990002e-05,
+      "holm_adjusted_p": 0.00039996000399960006
+    },
+    "adaptive_vs_full_C_total_seconds": {
+      "arm_a": "full_C",
+      "arm_b": "adaptive_C",
+      "metric": "total_seconds",
+      "catalog": "Cmax_670",
+      "mean_difference": 0.011596760666240394,
+      "percentile_95ci": [
+        -0.027908984341636828,
+        0.0434789297239816
+      ],
+      "signflip_two_sided_p": 0.5443455654434557,
+      "holm_adjusted_p": 0.5443455654434557
+    },
+    "adaptive_vs_full_C_diversity_dishes": {
+      "arm_a": "full_C",
+      "arm_b": "adaptive_C",
+      "metric": "dish_count",
+      "catalog": "Cmax_670",
+      "mean_difference": 0.77,
+      "percentile_95ci": [
+        0.39000000000000007,
+        1.1566666666666665
+      ],
+      "signflip_two_sided_p": 0.00019998000199980003,
+      "holm_adjusted_p": 0.0005999400059994001
+    },
+    "reduced_vs_full_C_u2_survival": {
+      "arm_a": "full_C",
+      "arm_b": "reduced_C",
+      "metric": "u2_survival",
+      "catalog": "Cmax_670",
+      "mean_difference": 0.08950000000000001,
+      "percentile_95ci": [
+        0.04488208333333333,
+        0.13533416666666662
+      ],
+      "signflip_two_sided_p": 0.00029997000299970003,
+      "holm_adjusted_p": 0.0005999400059994001
+    }
+  },
+  "historical_timing_validation_qualification": "Original timing_val_20261203T132036Z records are preserved immutably; the historical mathematical_infeasible label in that pre-fix run must be treated as qualified whenever a confirmed full-catalog infeasibility result was unavailable."
+}

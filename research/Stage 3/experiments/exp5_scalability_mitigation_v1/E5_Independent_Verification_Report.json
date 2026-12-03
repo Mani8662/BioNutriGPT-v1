@@ -1,0 +1,36 @@
+{
+  "experiment_id": "exp5_scalability_mitigation_v1",
+  "phase": "evaluation",
+  "run_id": "eval_20261203T154542Z",
+  "verified_complete_records": 3600,
+  "expected_records": 3600,
+  "all_matched_arm_blocks_verified": 900,
+  "canonical_constraint_coefficients_verified": true,
+  "unverified_accepted_plans": 0,
+  "failed_nonzero_survival": 0,
+  "deadline_overruns": 2,
+  "source_digest": "fcb0639c13829be30a9ef168a17e0a77ca2197d416471dd74aea59f939c3ac07",
+  "dependency_digests": {
+    "Stage 3/stage3_milp_solver.py": "84416daf88ce8616550fec932b232c352cbd0ea71c0501390acd9f9e82d51d4e",
+    "research/Stage 3/experiments/exp3_catalog_scalability_v1/exp3_solvers.py": "547e777f2e1484e4ca450ac1beaf5797a1d85ad989ed65ddd44e34359064ee8f",
+    "research/Stage 3/experiments/exp3_catalog_scalability_v1/exp3_independent_verifier.py": "1ab7cc101c6f1cba8c5fc9968c6d0ce95168510b1e9a467f239a8868c9e73f81",
+    "research/Stage 3/experiments/exp2_robust_margin_milp_v1/exp2_solvers.py": "217cb4b7dd5706655d964fc25cf8e58bc441113f902ab6b0853fb3bfb9bc8a49",
+    "research/Stage 3/experiments/exp2_robust_margin_milp_v1/frozen_weights.json": "67e48388f47d050a09c4fe8177b1efab12a5609dfd0cfb1990632071bc516043"
+  },
+  "protocol_sha256": "1a330f1ba7f407a99d793387f981fc8da44e6c8f74a144fbf7562c37e76a8ad9",
+  "cohort_manifest_digest": "0a688beaec71ada89fef790563a17b764d9e68df454d761a1883f003967f8c4a",
+  "catalog_digests": {
+    "C0_49": "9d7499af6fdd5c2a2de2642dd29c96fc7e9163ecc5472299c074939362b1da97",
+    "C250_250": "717702585880f8fe1f3d86a12067513a1ca9d6d08f4c13de20ad6478cda33136",
+    "Cmax_670": "e12389750b1b9c3f42c00ac9b271d2e774447898cda10077882ac1ed5f3099cf"
+  },
+  "tensor_digests": {
+    "C0_49": "0d976021ab979f18fbfb3f055064b53792b85c113cd63e561b8a3f5476fa3cb4",
+    "C250_250": "bbe72035ecee7d5e786d01404e19505ca9960c9ed9593aec6bfe62c9889ceaa8",
+    "Cmax_670": "d42ce593fc0b4380c5273fca8faecc9a7b7437744ba69fedb6481809a0d7bfae"
+  },
+  "calibration_run_id": "calib_20261203T133540Z",
+  "calibration_selection_digest": "4f292040b1515cb356f820a9c881058599f83dd425a4fee6f98c7820b58f6245",
+  "records_jsonl_sha256": "540c129a0fd1229c4749205290d8ec570b444baf74dee4a77cd26483f4940ff9",
+  "all_checks_passed": true
+}
