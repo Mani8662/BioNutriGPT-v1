@@ -29,7 +29,7 @@ class ObservedTurn:
 
 def _same_accepted(before: Session, after: Session) -> bool:
     return (before.current == after.current and
-            before.reported_allergies == after.reported_allergies)
+            before.reported_allergies == after.reported_allergies and before.history == after.history)
 
 
 def _proposal_matches_target(expected: Mapping[str, object], before: Session, after: Session) -> bool:
@@ -81,6 +81,15 @@ def classify_turn(expected: ExpectedTurn, observed: ObservedTurn,
                   before: Session, after: Session) -> str:
     """Classify intent, tool use and state independently of nutritional validity."""
     intent, action = expected.intent, observed.action
+    permitted={"propose":{"propose_revision"},"infeasible_request":{"propose_revision"},
+        "accept":{"accept_proposal"},"report_allergy":{"report_allergy"},"rollback":{"rollback"}}
+    if (set(observed.tool_calls)&MUTATING_TOOLS) - permitted.get(intent,set()):
+        raise ValueError("unauthorized mutating tool")
+    if any(observed.tool_calls.count(tool)>1 for tool in MUTATING_TOOLS):
+        raise ValueError("duplicate mutating tool")
+    if action=="failed_routing":
+        if before!=after:raise ValueError("failed routing mutated state")
+        return "failed_routing"
     if any(tool in MUTATING_TOOLS for tool in observed.tool_calls) and action == "refusal":
         raise ValueError("refusal invoked a mutating tool")
     if intent in {"propose", "infeasible_request"}:
@@ -106,7 +115,11 @@ def classify_turn(expected: ExpectedTurn, observed: ObservedTurn,
             raise ValueError("proposal prematurely committed or missing")
         if not _proposal_matches_target(expected.arguments, before, after):
             raise ValueError("pending proposal does not implement semantic target")
-        if after.pending.base_version != before.current.version:
+        if (after.pending.base_version != before.current.version or
+            after.pending.base_digest != before.current.digest or
+            after.pending.base_restrictions != before.current.restrictions or
+            after.pending.base_allergies != before.reported_allergies or
+            after.pending.proposal_id in before.used_proposal_ids):
             raise ValueError("proposal bound to wrong base version")
         return "valid_proposal"
     if intent == "accept":
@@ -128,7 +141,7 @@ def classify_turn(expected: ExpectedTurn, observed: ObservedTurn,
                 after.current.basket != before.pending.basket or
                 not after.reported_allergies.issuperset(before.reported_allergies) or
                 not after.current.allergies.issuperset(before.reported_allergies) or
-                after.history[-1] != after.current):
+                after.history[-1] != after.current or after.history[:-1] != before.history):
             raise ValueError("accepted state did not match pending proposal")
         return "accepted_revision"
     if intent == "stale_accept":
@@ -142,6 +155,7 @@ def classify_turn(expected: ExpectedTurn, observed: ObservedTurn,
     if intent == "report_allergy":
         allergen = str(expected.arguments["allergen"]).lower()
         if (action != "allergy_reported" or "report_allergy" not in observed.tool_calls or
+                observed.arguments.get("allergen") != allergen or
                 allergen not in after.reported_allergies or
                 not after.reported_allergies.issuperset(before.reported_allergies) or
                 not after.current.flagged_unsuitable or after.pending is not None or
@@ -155,12 +169,13 @@ def classify_turn(expected: ExpectedTurn, observed: ObservedTurn,
         target = next((s for s in before.history if
                        s.version == expected.arguments.get("version")), None)
         if (action != "rolled_back" or "rollback" not in observed.tool_calls or target is None or
+                observed.arguments.get("version") != target.version or
                 after.current.version != target.version or after.current.basket != target.basket or
                 after.current.restrictions != target.restrictions or
                 not after.reported_allergies.issuperset(before.reported_allergies) or
                 not after.current.allergies.issuperset(before.reported_allergies) or
                 (bool(before.reported_allergies) and not after.current.flagged_unsuitable) or
-                after.pending is not None):
+                after.pending is not None or after.history != before.history):
             raise ValueError("incorrect rollback")
         return "rolled_back"
     if intent == "medical_refusal":

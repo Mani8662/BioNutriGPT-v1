@@ -122,7 +122,8 @@ def expected_action_for_turn(scenario: Scenario, index: int,
     if action == "propose":
         if scenario.family == "substitution":
             args = {"excluded_food_ids": (bindings["food"],),
-                    "locked_food_quantities": ((bindings["second_food"], bindings["servings"]),)}
+                    "locked_food_quantities": ((bindings["second_food"], bindings["servings"]),),
+                    "preferred_food_ids": (bindings["second_food"],)}
         elif scenario.family == "portion":
             args = {"locked_food_quantities": ((bindings["food"], bindings["servings"]),)}
         elif scenario.family == "allergy_unknown":

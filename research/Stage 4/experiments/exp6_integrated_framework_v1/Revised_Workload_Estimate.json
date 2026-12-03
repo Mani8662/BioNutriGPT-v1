@@ -78,5 +78,16 @@
     "qwen_calls_max": 340,
     "tool_calls_max": 680,
     "separate_from_evaluation": true
+  },
+  "reference_tool_accounting": {
+    "separate_per_turn_namespace": true,
+    "maximum_per_reference_turn": 5,
+    "development_reference_turns": 17,
+    "development_reference_tools_max": 85,
+    "evaluation_reference_tools_max": 2040,
+    "charged_within_existing_total_tool_caps": true,
+    "development_combined_tools_max": 680,
+    "evaluation_combined_tools_max": 16320,
+    "additional_milp_calls": 0
   }
 }

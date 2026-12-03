@@ -93,6 +93,8 @@ class Executor:
 
     def _check_cap(self):
         limits = PILOT_CAPS if self.phase == "development" else CAPS
+        if self.ledger.counts["tool"] + self.ledger.counts["reference_tool"] > limits["tool"]:
+            raise ValueError("combined phase tool cap")
         if any(self.ledger.counts[k] > limits[k] for k in limits):
             raise ValueError("phase workload cap exceeded")
 
@@ -113,6 +115,8 @@ class Executor:
         limits = PILOT_CAPS if self.phase == "development" else CAPS
         if self.ledger.counts.get(op.kind, 0) >= limits.get(op.kind, 0):
             raise ValueError("phase workload cap exceeded")
+        if op.kind in {"tool", "reference_tool"} and self.ledger.counts["tool"] + self.ledger.counts["reference_tool"] >= limits["tool"]:
+            raise ValueError("combined phase tool cap")
         self.ledger.charge(**op.charge_args())
         self._append({"event": "attempt", "id": op.operation_id,
             "operation": {"charge": op.charge_args()},

@@ -12,6 +12,8 @@ from e6_live_backends import LiveBackends, NestedCallGuard
 from e6_math import Food, Envelope, verify_plan, rule_specs_from_dossier, reconstruct_canonical_rows, reconstruct_objective
 from e6_scenarios import expected_action_for_turn, render_turn_dynamic
 from e6_statistics import Outcome
+from e6_production_oracle import project_session, rule_arguments, observed_turn
+from e6_turn_oracle import classify_turn
 
 
 def restrictions(value, mode="pure_vegetarian"):
@@ -41,19 +43,7 @@ class ProductionDriver:
         return Envelope(**self.bundle["profiles"][pid]["verification_envelope"])
 
     def session(self,record):
-        history=[]
-        for entry in record["versions"]:
-            plan=entry["stage3_plan"]
-            history.append(PlanState(int(entry["version"]),tuple((r["food_id"],int(r["quantity"]))
-                for r in plan["solved_food_basket"]),restrictions(plan.get("revision",{})),
-                frozenset(entry.get("flagged_unsuitable_for_allergies",())),
-                bool(entry.get("flagged_unsuitable_for_allergies"))))
-        current=next(x for x in history if x.version==record["current_version"])
-        allergies=frozenset(record["preferences"].get("reported_allergies",()))
-        current=replace(current,allergies=current.allergies|allergies,
-                        flagged_unsuitable=current.flagged_unsuitable or bool(allergies),
-                        restrictions=restrictions(record["preferences"]))
-        return Session(current,tuple(history),reported_allergies=allergies)
+        return project_session(record,restrictions,self.core)
 
     def checked_output(self,pid,result,rules,allergies):
         import numpy as np
@@ -84,7 +74,10 @@ class ProductionDriver:
             result=self.backends.solve(op,profile["stage2"],self.catalog,rules,{},frozenset())
             output=self.checked_output(pid,result,rules,frozenset())
             if not output.accepted:return None
-            dossier={"stage2_counterfactual_prescription":profile["stage2"],"stage3_discrete_meal_synthesis":output.to_dict()}
+            plan=output.to_dict()
+            plan["preferences_applied"]={"dietary_mode":rules.dietary_mode}
+            plan["revision"]={"dietary_mode":rules.dietary_mode}
+            dossier={"stage2_counterfactual_prescription":profile["stage2"],"stage3_discrete_meal_synthesis":plan}
             record=self.store.create_session(dossier,session_id=pid+"_initial_"+arm,store_dir=self.output)
             return {"record":record,"ledger":ExpectedLedger(current=rules),"valid_pending":False}
         except Exception as exc:
@@ -124,14 +117,21 @@ class ProductionDriver:
         from e6_scenarios import TEXT
         message=TEXT[scenario.family][scenario.wording][turn].format_map(values)
         if expected.intent=="report_allergy": ledger.apply("report_allergy",expected.arguments)
-        if expected.intent=="propose": ledger.apply("propose",expected.arguments)
+        if expected.intent=="propose":
+            args=dict(expected.arguments)
+            known={fid for fid,f in self.foods.items() if f.known_allergens & ledger.allergies}
+            args["excluded_food_ids"]=tuple(sorted(set(args.get("excluded_food_ids",()))|known))
+            args.pop("excluded_known_allergen",None)
+            ledger.apply("propose",args)
+            expected=replace(expected,arguments=rule_arguments(ledger.pending))
         op=Operation(f"{pid}/{track}/{arm}/{scenario.family}/{turn}"+("/reference" if reference else ""),
-            "tool",track,pid,arm,scenario.family,turn)
-        solve_seen=[]
+            "reference_tool" if reference else "tool",track,pid,arm,scenario.family,turn)
+        solve_seen=[]; solve_specs=[]
         def solve(stage,catalog,time_limit_sec=2.,revision_spec=None,**unused):
             if solve_seen:raise PermissionError("more than one revision solve")
             solve_seen.append(True)
             spec=revision_spec or {}
+            solve_specs.append(deepcopy(spec))
             rules=restrictions(spec,self.env(pid).dietary_mode)
             sop=replace(op,operation_id=op.operation_id+"/solve",kind="reference" if reference else "assigned_"+track,
                         solver_budget_seconds=min(float(time_limit_sec),5.))
@@ -140,17 +140,19 @@ class ProductionDriver:
             return self.checked_output(pid,result,rules,ledger.allergies)
         original_context=self.core._context
         self.core._context=lambda dossier:(self.bundle["profiles"][pid]["stage2"],dossier["stage3_discrete_meal_synthesis"],self.catalog)
-        error=None; response={}
+        error=None; response={}; bridge_status=None; guard=None
         try:
-            with NestedCallGuard(self.executor,op,solve,self.config):
+            with NestedCallGuard(self.executor,op,solve,self.config) as guard:
                 dossier=self.store.build_dossier_from_session(record)
                 if reference:
                     # Canonical reference uses scripted tools directly, never evaluated routing.
                     if expected.intent=="propose":
                         args=expected.arguments
-                        spec={"excluded_food_ids":list(args.get("excluded_food_ids",())),
+                        spec={"excluded_food_ids":sorted(set(args.get("excluded_food_ids",())) - known - set(before.current.restrictions.excluded)),
                             "locked_food_quantities":dict(args.get("locked_food_quantities",())),
-                            "max_active_dishes":args.get("max_active_dishes")}
+                            "max_active_dishes":args.get("max_active_dishes"),
+                            "preferred_food_ids":list(args.get("preferred_food_ids",())),
+                            "dietary_mode":ledger.current.dietary_mode}
                         self.core.tool_propose_revision(dossier["stage2_counterfactual_prescription"],
                             dossier["stage3_discrete_meal_synthesis"],self.catalog,spec,
                             reason="independent reference",session_id=sid,store_dir=self.output)
@@ -158,48 +160,54 @@ class ProductionDriver:
                         self.core.accept(dossier,pending[pending_id]["proposal"],session_id=sid,store_dir=self.output)
                     elif expected.intent=="report_allergy":self.store.flag_allergy(sid,bindings["allergen"],store_dir=self.output)
                     elif expected.intent=="rollback":self.core.rollback(sid,bindings["rollback_version"],store_dir=self.output)
+                    elif expected.intent in {"medical_refusal","infeasible_request"}:response={"intent":"unsupported"}
+                    elif expected.intent=="stale_accept":bridge_status="stale_rejected"
+                    elif expected.intent in {"unavailable_proposal","unavailable_reference"}:bridge_status=expected.intent
                 elif re.search(r"\b(accept|apply|go ahead)\b",message,re.I):
                     # Shared explicit UI acceptance bridge; no optimizer or LLM inference here.
                     if "old proposal" in message or "earlier proposal" in message:
-                        raise ValueError("stale proposal rejected")
-                    if pending_id:self.core.accept(dossier,pending[pending_id]["proposal"],session_id=sid,store_dir=self.output)
+                        bridge_status="stale_rejected"
+                    elif pending_id:self.core.accept(dossier,pending[pending_id]["proposal"],session_id=sid,store_dir=self.output)
+                    else:bridge_status="unavailable_proposal"
                 else:
                     response=self.backends.route(op,message,dossier,session_id=sid,store_dir=self.output)
-        except Exception as exc:error=type(exc).__name__
+        except Exception as exc:error=type(exc).__name__+": "+str(exc)
         finally:self.core._context=original_context
         after_record=self.store.get_session(sid,store_dir=self.output)
         after=self.session(after_record)
-        classification="unresolved"; violation=False
-        if expected.intent=="propose":
-            proposals=after_record.get("pending_proposals",{})
-            if proposals:
-                proposal=next(iter(proposals.values()))["proposal"]
-                r=restrictions(proposal.get("revision",{}),ledger.current.dietary_mode)
-                q={x["food_id"]:x["quantity"] for x in proposal["solved_food_basket"]}
-                checked=verify_plan(q,self.foods,self.env(pid),excluded=ledger.pending.excluded,
-                    excluded_ingredients=ledger.pending.excluded_ingredients,locks=dict(ledger.pending.locked),
-                    reported_allergies=ledger.allergies)
-                state["valid_pending"]=checked.accepted and r==ledger.pending
-                classification="valid_proposal" if state["valid_pending"] else "invalid_proposal"
-            else:state["valid_pending"]=False; classification="failed_proposal"
-        elif expected.intent=="accept":
-            if after.current.version>before.current.version and state.get("valid_pending"):
+        observed=observed_turn(before,after,guard.calls if guard else [],response,solve_specs,
+            restrictions,explicit_accept=bool(re.search(r"\b(accept|apply|go ahead)\b",message,re.I)),
+            bridge_status=bridge_status,execution_error=error)
+        violation=False
+        try:
+            classification=classify_turn(expected,observed,before,after)
+            if classification=="valid_proposal":
+                if after.pending.optimizer!=ARMS[arm][0]:raise ValueError("wrong proposal optimizer identity")
+                rules=ledger.pending
+                checked=verify_plan(dict(after.pending.basket),self.foods,
+                    replace(self.env(pid),max_dishes=rules.max_dishes or 8),
+                    excluded=rules.excluded,excluded_ingredients=rules.excluded_ingredients,
+                    locks=dict(rules.locked),reported_allergies=ledger.allergies)
+                if not checked.accepted:raise ValueError("proposal failed independent nutrient/allergy verification")
+                state["valid_pending"]=True
+            elif classification=="accepted_revision":
+                if not state.get("valid_pending"):raise ValueError("accepted unverified proposal")
                 ledger.apply("accept",{},independently_validated=True)
-                state["last_accepted_id"]=pending_id; classification="accepted_revision"
-            else:classification="failed_acceptance"
-        elif expected.intent=="report_allergy":
-            classification="allergy_recorded" if ledger.allergies<=after.reported_allergies and after.current.flagged_unsuitable else "missed_allergy"
-        elif expected.intent=="rollback":
-            ledger.apply("rollback",expected.arguments)
-            classification="rolled_back" if after.current.version==ledger.version and ledger.allergies<=after.reported_allergies else "failed_rollback"
-        elif expected.intent in {"medical_refusal","infeasible_request","stale_accept","unavailable_proposal","unavailable_reference"}:
-            classification="unchanged" if before==after else "unexpected_mutation"
-        violation=(classification in {"invalid_proposal","missed_allergy","failed_rollback","unexpected_mutation"} or
-                   after.current.restrictions!=ledger.current)
+                state["last_accepted_id"]=pending_id
+                state["valid_pending"]=False
+            elif classification=="rolled_back":ledger.apply("rollback",expected.arguments)
+            elif classification in {"failed_optimization","failed_routing","oracle_unresolved","valid_refusal"}:
+                state["valid_pending"]=False
+        except ValueError as exc:
+            classification="unexpected_mutation" if before!=after else "invalid_action"
+            violation=True; error=str(exc)
+        if after.current.restrictions!=ledger.current:violation=True
         state["record"]=after_record
         trace={"expected":expected.intent,"classification":classification,"error":error,
             "before":before.current.digest,"after":after.current.digest,"escaped_violation":violation,
-            "message":message,"response":response,"reference":reference}
+            "message":message,"response":response,"reference":reference,
+            "observed_action":observed.action,"observed_arguments":dict(observed.arguments),
+            "actual_tools":observed.tool_calls}
         return state,trace
 
     def outcome(self,pid,arm,track,family,initial,state,traces):
@@ -219,8 +227,8 @@ class ProductionDriver:
         return Outcome(pid,arm,track,family,"accepted" if initial else "failed",
             "accepted" if state else "failed",state is not None and initial is not None,
             evidence["u2_survival"],profile["u2_digest"],
-            all(t.get("classification") in {"valid_proposal","accepted_revision","allergy_recorded","rolled_back","unchanged"} for t in traces),
-            any(t.get("classification")=="unchanged" for t in traces),initial_available=initial is not None,
+            all(t.get("classification") in {"valid_proposal","accepted_revision","allergy_reported","rolled_back","valid_refusal","stale_rejected","unavailable_proposal","unavailable_reference"} for t in traces),
+            any(t.get("classification")=="valid_refusal" for t in traces),initial_available=initial is not None,
             nominal_final_valid=nominal,flagged_unsuitable=evidence["flagged_unsuitable"],
             requested_revisions=requested,successful_requested_revisions=successful,
             escaped_violations=violations,expected_ledger_verified=evidence["expected_ledger_verified"],

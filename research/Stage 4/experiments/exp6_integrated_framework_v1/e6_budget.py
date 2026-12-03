@@ -13,6 +13,7 @@ CAPS = {
     "diagnostic": 0,
     "qwen": 8160,
     "tool": 16320,
+    "reference_tool": 2040,
 }
 MILP_KINDS = frozenset({"assigned_controlled", "assigned_autonomous",
                        "initial", "reference", "oracle", "diagnostic"})
@@ -64,7 +65,7 @@ class BudgetLedger:
         turn_count = self.turn_counts.get(tkey, 0) + 1
         if kind in {"assigned_controlled", "assigned_autonomous"} and turn_count > 1:
             raise ValueError("more than one assigned solve per turn")
-        if kind in {"qwen", "tool"} and turn_count > 5:
+        if kind in {"qwen", "tool", "reference_tool"} and turn_count > 5:
             raise ValueError("per-turn model/tool cap")
         dialogue_count = self.dialogue_counts.get(dkey, 0) + int(
             kind in {"assigned_controlled", "assigned_autonomous"})
@@ -75,6 +76,8 @@ class BudgetLedger:
         scenario_max = SCRIPTS[family].count("propose") + SCRIPTS[family].count("infeasible_request")
         if scenario_count > scenario_max:
             raise ValueError("scenario revision cap")
+        if kind in {"tool", "reference_tool"} and self.counts["tool"] + self.counts["reference_tool"] + 1 > CAPS["tool"]:
+            raise ValueError("combined reference/evaluated tool cap")
         if self.counts[kind] + 1 > CAPS[kind]:
             raise ValueError("global kind cap")
         milp_total = sum(self.counts[k] for k in MILP_KINDS) + int(kind in MILP_KINDS)

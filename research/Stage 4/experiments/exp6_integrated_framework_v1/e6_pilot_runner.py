@@ -53,7 +53,8 @@ class PilotRunner:
         except (KeyboardInterrupt,SystemExit):
             raise
         except Exception as error:
-            result,trace=before,{"status":"failed","error_type":type(error).__name__}
+            result,trace=before,{"status":"failed","classification":"verification_failure",
+                                 "escaped_violation":True,"error_type":type(error).__name__}
         self.executor._append({"event":"turn","participant":pid,"arm":arm,"track":track,
             "family":scenario.family,"turn":turn,"trace":trace})
         return result,trace

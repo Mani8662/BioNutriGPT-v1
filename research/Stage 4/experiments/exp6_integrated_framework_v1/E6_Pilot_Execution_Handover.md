@@ -1,3 +1,7 @@
+Latest verification: 48 passed, 5 intentionally skipped; see E6_Final_Targeted_Corrections.md. Earlier counts below describe prior checkpoints.
+
+Current targeted corrections: see E6_Final_Targeted_Corrections.md. GPU smoke is PAUSED by the latest user instruction. Pilot preflight additionally requires matching successful smoke and independent cohort-verification receipts.
+
 # E6 development-pilot execution handover
 
 Status: executable preparation; no participant selected, model loaded, inference, MILP, pilot or evaluation performed in this assignment. Four bounded integration tests remain deliberately skipped; their prior results are retained. Real-adapter pilot behavior is unmeasured.
@@ -60,3 +64,8 @@ Remove-Item Env:E6_SMOKE_CONFIG
 Smoke config needs reviewed source/model hashes and pinned model path only; no real cohort files. Synthetic journal stays in pytest temporary storage. Failure on the first interpretation stops without retries. The maximum remains two model calls, four tool calls and zero solves.
 
 Final preparation verification: 43 lightweight/mocked tests passed, five tests skipped (four previously completed bounded integration cases and the newly prepared GPU smoke). Default preflight was exercised with missing inputs and correctly returned blockers without execution. No actual backend inference/optimization was executed during preparation.
+
+
+New config receipt fields: qwen_smoke_receipt and cohort_verification_receipt, each {path, sha256}. Cohort verification receipt: status=verified, reviewer, cohort_bundle_sha256, source_sha256, historical_exclusions_sha256, e4_reservations_sha256. Smoke receipt must match the complete source inventory printed by current preflight; all model/tokenizer files and indexed weight shards must be fingerprinted. The exact number of U2 draws is 200 per profile.
+
+For a later separately authorized smoke, set E6_SMOKE_RECEIPT to a nonrestricted result JSON path before the prepared command. The test emits failed/passed status and measured telemetry in finally; no failed receipt opens pilot preflight. Do not run it while the latest pause remains in force. Historical E1 used 512 tokens and native tool routing; E6 production interpretation uses 220 tokens and different prompts/interfaces.

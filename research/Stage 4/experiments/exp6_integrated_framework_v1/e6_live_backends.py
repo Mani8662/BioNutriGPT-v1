@@ -64,6 +64,7 @@ class NestedCallGuard:
         self.executor,self.operation,self.solve_revision,self.config=executor,operation,solve_revision,config
         self.original=[]
         self.sequence=0
+        self.calls=[]
 
     def patch(self,obj,name,value):
         self.original.append((obj,name,getattr(obj,name)))
@@ -112,6 +113,8 @@ class NestedCallGuard:
         return self
 
     def call(self,kind,fn,args,kwargs):
+        self.calls.append({"name":fn.__name__,"args":args,"kwargs":kwargs})
+        if kind=="tool" and self.operation.kind=="reference_tool":kind="reference_tool"
         self.sequence+=1
         op=replace(self.operation,operation_id=self.operation.operation_id+"/nested/"+str(self.sequence),
                    kind=kind,solver_budget_seconds=None)
