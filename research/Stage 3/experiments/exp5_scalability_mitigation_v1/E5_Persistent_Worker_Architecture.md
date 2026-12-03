@@ -6,7 +6,7 @@
 ---
 
 ## 1. Empirical Motivation (Baseline Negative Finding Preserved)
-In baseline pilot `pilot_20261203T114029Z` (commit `c9e32716e1a25e1005a6dde658cd4844c176f93d`), the Windows `multiprocessing` (`spawn`) per-solve worker architecture spent **`5.18–6.92 s`** per process launch (`min = 5.180 s`, `p50 = 5.507 s`, `p99 = 6.509 s`, `max = 6.922 s`) importing Python/SciPy/E3 modules before any worker entered `milp`. Under the common **`5.0 s`** request budget, **`60 / 60`** requests failed with `deadline_exceeded`, **`0`** MILP calls were executed, and **`60 / 60`** worker-result observations were censored.
+In baseline pilot `pilot_20261203T114029Z` (commit `c9e32716e1a25e1005a6dde658cd4844c176f93d`), under the Windows `multiprocessing` (`spawn`) per-solve worker architecture, **`60 / 60`** requests failed with `deadline_exceeded`, **`0`** MILP calls were executed, and **`60 / 60`** worker-result observations were censored. The reported `worker_startup_s` values (`min = 5.180 s`, `p50 = 5.507 s`, `p99 = 6.509 s`, `max = 6.922 s`) included parent waiting and worker termination because no `solver_start` signal arrived before the `5.0 s` budget expired (so they are not isolated pure process startup durations). Regardless of the launch/wait breakdown, spawn-per-solve exceeded the `5.0 s` request budget on `100%` of requests.
 
 Those failed pilot artifacts ([Pilot_Reserve_Measurement_Report.json](Pilot_Reserve_Measurement_Report.json), `runs/pilot_20261203T114029Z/`, and `EXP5_LOCAL/pilot_runs/pilot_20261203T114029Z/`) are preserved unmodified.
 

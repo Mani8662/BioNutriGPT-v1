@@ -306,22 +306,48 @@ class PersistentWorker:
         self._process: Any = None
         self._conn: Any = None
         self._ready: bool = False
+        self._permanently_invalidated: bool = False
         self._seq: int = 0
         self.cold_start_history: list[dict[str, Any]] = []
         self.recovery_events: list[dict[str, Any]] = []
 
     @property
+    def permanently_invalidated(self) -> bool:
+        return bool(self._permanently_invalidated)
+
+    @property
+    def unconfirmed_process(self) -> Any:
+        return self._process if (self._permanently_invalidated and self._process is not None) else None
+
+    @property
+    def total_initialization_solver_calls(self) -> int:
+        return sum(int(ev.get("initialization_solver_calls", 0) or 0) for ev in self.cold_start_history)
+
+    @property
+    def uncertain_initialization_attempts(self) -> int:
+        return sum(1 for ev in self.cold_start_history if ev.get("initialization_calls_uncertain"))
+
+    @property
     def is_ready(self) -> bool:
-        return bool(self._ready and self._process is not None and self._process.is_alive() and self._conn is not None)
+        return bool(
+            not self._permanently_invalidated
+            and self._ready
+            and self._process is not None
+            and self._process.is_alive()
+            and self._conn is not None
+        )
 
     def invalidate_and_terminate(self) -> tuple[bool, float]:
-        """Invalidate worker state and confirm OS termination before capacity can be reused."""
+        """Invalidate worker state and confirm OS termination before capacity can be reused.
+
+        Retains the process reference and permanently invalidates this worker manager if
+        process termination cannot be confirmed.
+        """
         self._ready = False
         os_term_s = 0.0
         terminated = True
         proc = self._process
         conn = self._conn
-        self._process = None
         self._conn = None
         if conn is not None:
             try:
@@ -343,13 +369,31 @@ class PersistentWorker:
             except Exception:
                 pass
             terminated = not proc.is_alive()
+        if terminated:
+            self._process = None
+        else:
+            # Retain proc reference and block any replacement worker creation on this manager.
+            self._process = proc
+            self._permanently_invalidated = True
         return terminated, round(os_term_s, 6)
 
-    def start(self, *, reason: str = "initial_launch", timeout_seconds: float | None = None) -> dict[str, Any]:
+    def start(
+        self,
+        *,
+        reason: str = "initial_launch",
+        timeout_seconds: float | None = None,
+        deadline: float | None = None,
+    ) -> dict[str, Any]:
         """Launch a fresh worker generation and block until its readiness handshake completes."""
+        if self._permanently_invalidated:
+            raise RuntimeError("persistent_worker_permanently_invalidated_unconfirmed_termination")
         term_ok, prev_term_s = self.invalidate_and_terminate()
-        if not term_ok:
+        if not term_ok or self._permanently_invalidated:
+            self._permanently_invalidated = True
             raise RuntimeError("termination_unconfirmed_before_worker_launch")
+        if deadline is not None and self._clock() >= deadline:
+            raise RuntimeError("persistent_worker_deadline_before_launch")
+
         self.generation += 1
         gen = self.generation
         ctx = get_context(self._start_method)
@@ -364,12 +408,35 @@ class PersistentWorker:
         child.close()
         t_launched = self._clock()
         process_launch_s = max(0.0, t_launched - t0)
-
-        wait_budget = self._ready_timeout_seconds if timeout_seconds is None else max(0.0, float(timeout_seconds))
         self._process = proc
         self._conn = parent
+
+        # Subtract prior termination and process launch elapsed time from original deadline.
+        if deadline is not None:
+            rem_after_launch = deadline - self._clock()
+            if rem_after_launch <= 0:
+                t_ok, term_s = self.invalidate_and_terminate()
+                rec = {
+                    "worker_generation": gen,
+                    "reason": reason,
+                    "ready": False,
+                    "error": "ready_handshake_deadline_after_launch",
+                    "process_launch_s": round(process_launch_s, 6),
+                    "ready_handshake_s": None,
+                    "cold_start_total_s": None,
+                    "termination_confirmed": t_ok,
+                    "os_termination_overhead_s": round(prev_term_s + term_s, 6),
+                    "initialization_solver_calls": 0,
+                    "initialization_calls_uncertain": True,
+                }
+                self.cold_start_history.append(rec)
+                raise RuntimeError(f"persistent_worker_deadline_before_handshake:gen={gen}")
+            wait_budget = max(0.0, rem_after_launch) if timeout_seconds is None else max(0.0, min(float(timeout_seconds), rem_after_launch))
+        else:
+            wait_budget = self._ready_timeout_seconds if timeout_seconds is None else max(0.0, float(timeout_seconds))
+
         if not parent.poll(wait_budget):
-            _, term_s = self.invalidate_and_terminate()
+            t_ok, term_s = self.invalidate_and_terminate()
             rec = {
                 "worker_generation": gen,
                 "reason": reason,
@@ -378,7 +445,10 @@ class PersistentWorker:
                 "process_launch_s": round(process_launch_s, 6),
                 "ready_handshake_s": None,
                 "cold_start_total_s": None,
+                "termination_confirmed": t_ok,
                 "os_termination_overhead_s": round(prev_term_s + term_s, 6),
+                "initialization_solver_calls": 0,
+                "initialization_calls_uncertain": True,
             }
             self.cold_start_history.append(rec)
             raise RuntimeError(f"persistent_worker_handshake_timeout:gen={gen}")
@@ -386,17 +456,70 @@ class PersistentWorker:
         try:
             kind, payload = parent.recv()
         except EOFError as exc:
-            self.invalidate_and_terminate()
+            t_ok, term_s = self.invalidate_and_terminate()
+            self.cold_start_history.append(
+                {
+                    "worker_generation": gen,
+                    "reason": reason,
+                    "ready": False,
+                    "error": "ready_handshake_eof",
+                    "process_launch_s": round(process_launch_s, 6),
+                    "ready_handshake_s": None,
+                    "cold_start_total_s": None,
+                    "termination_confirmed": t_ok,
+                    "os_termination_overhead_s": round(prev_term_s + term_s, 6),
+                    "initialization_solver_calls": 0,
+                    "initialization_calls_uncertain": True,
+                }
+            )
             raise RuntimeError(f"persistent_worker_handshake_eof:gen={gen}") from exc
 
         t_ready = self._clock()
         ready_handshake_s = max(0.0, t_ready - t_launched)
         cold_total_s = max(0.0, t_ready - t0)
         if kind != "ready" or not isinstance(payload, dict) or payload.get("worker_generation") != gen:
-            self.invalidate_and_terminate()
+            t_ok, term_s = self.invalidate_and_terminate()
             err = payload.get("error") if isinstance(payload, dict) else f"unexpected_handshake:{kind}"
+            self.cold_start_history.append(
+                {
+                    "worker_generation": gen,
+                    "reason": reason,
+                    "ready": False,
+                    "error": str(err),
+                    "process_launch_s": round(process_launch_s, 6),
+                    "ready_handshake_s": None,
+                    "cold_start_total_s": None,
+                    "termination_confirmed": t_ok,
+                    "os_termination_overhead_s": round(prev_term_s + term_s, 6),
+                    "initialization_solver_calls": 0,
+                    "initialization_calls_uncertain": True,
+                }
+            )
             raise RuntimeError(f"persistent_worker_handshake_failed:{err}")
 
+        if deadline is not None and t_ready >= deadline:
+            t_ok, term_s = self.invalidate_and_terminate()
+            init_meta = payload.get("init_meta")
+            init_calls = int(init_meta.get("initialization_solver_calls", 0) or 0) if isinstance(init_meta, dict) else 0
+            rec = {
+                "worker_generation": gen,
+                "reason": reason,
+                "ready": False,
+                "error": "ready_handshake_past_deadline",
+                "process_launch_s": round(process_launch_s, 6),
+                "ready_handshake_s": round(ready_handshake_s, 6),
+                "cold_start_total_s": round(cold_total_s, 6),
+                "termination_confirmed": t_ok,
+                "os_termination_overhead_s": round(prev_term_s + term_s, 6),
+                "initialization_solver_calls": init_calls,
+                "initialization_calls_uncertain": False,
+                "init_meta": init_meta,
+            }
+            self.cold_start_history.append(rec)
+            raise RuntimeError(f"persistent_worker_handshake_past_deadline:gen={gen}")
+
+        init_meta = payload.get("init_meta")
+        init_calls = int(init_meta.get("initialization_solver_calls", 0) or 0) if isinstance(init_meta, dict) else 0
         self._ready = True
         rec = {
             "worker_generation": gen,
@@ -407,7 +530,9 @@ class PersistentWorker:
             "ready_handshake_s": round(ready_handshake_s, 6),
             "cold_start_total_s": round(cold_total_s, 6),
             "prior_termination_overhead_s": prev_term_s,
-            "init_meta": payload.get("init_meta"),
+            "initialization_solver_calls": init_calls,
+            "initialization_calls_uncertain": False,
+            "init_meta": init_meta,
         }
         self.cold_start_history.append(rec)
         if reason != "initial_launch":
@@ -479,6 +604,21 @@ class PersistentWorker:
                 worker_generation=self.generation,
             )
 
+        if self._permanently_invalidated:
+            return WorkerOutcome(
+                "termination_unconfirmed",
+                None,
+                0,
+                max(0.0, self._clock() - start),
+                max(0.0, self._clock() - deadline),
+                error="persistent_worker_permanently_invalidated_unconfirmed_termination",
+                termination_confirmed=False,
+                stage_timings=_censored_timings(launch_s=None, hs_s=None, rec_s=0.0, dispatch_s=None, os_term_s=0.0),
+                request_id=req_id,
+                stage_id=stage_id,
+                worker_generation=self.generation,
+            )
+
         if not self.is_ready:
             if not recover_before_run:
                 return WorkerOutcome(
@@ -494,9 +634,8 @@ class PersistentWorker:
                     stage_id=stage_id,
                     worker_generation=self.generation,
                 )
-            rem_rec = max(0.0, deadline - self._clock())
             try:
-                rec_info = self.start(reason="intra_request_recovery", timeout_seconds=rem_rec)
+                rec_info = self.start(reason="intra_request_recovery", deadline=deadline)
                 recovered = True
                 recovery_launch_s = float(rec_info["process_launch_s"])
                 recovery_handshake_s = float(rec_info["ready_handshake_s"])
@@ -504,8 +643,11 @@ class PersistentWorker:
             except RuntimeError as exc:
                 end = self._clock()
                 term_ok, term_s = self.invalidate_and_terminate()
+                fail_status = "termination_unconfirmed" if (not term_ok or self._permanently_invalidated) else (
+                    "worker_recovery_failed" if end < deadline else "deadline_during_recovery"
+                )
                 return WorkerOutcome(
-                    "worker_recovery_failed" if end < deadline else "deadline_during_recovery",
+                    fail_status,
                     None,
                     0,
                     max(0.0, end - start),

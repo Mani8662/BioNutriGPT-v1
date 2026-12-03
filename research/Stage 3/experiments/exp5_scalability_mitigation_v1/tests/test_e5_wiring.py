@@ -736,3 +736,155 @@ def test_persistent_worker_stale_response_rejection_and_equal_arm_amended_pilot(
     assert set(seen_arms) == {"full_A", "full_C", "reduced_C", "adaptive_C"}
     assert (tmp_path / "Amended_Pilot_Reserve_Measurement_Report.json").exists()
     assert json.loads(orig_report_p.read_text(encoding="utf-8")) == {"sentinel": "preserved"}
+
+
+def test_unconfirmed_termination_blocks_replacement_and_init_reconciliation(monkeypatch, tmp_path):
+    """Verify unconfirmed termination retains process ref, blocks replacement, and reconciles init calls."""
+    from e5_watchdog import PersistentWorker
+
+    class _StubbornAliveProc:
+        pid = 88888
+
+        def is_alive(self):
+            return True
+
+        def terminate(self):
+            pass
+
+        def join(self, timeout=None):
+            pass
+
+        def kill(self):
+            pass
+
+    pw = PersistentWorker()
+    stubborn = _StubbornAliveProc()
+    pw.generation = 1
+    pw._ready = True
+    pw._process = stubborn
+    term_ok, _ = pw.invalidate_and_terminate()
+    assert term_ok is False
+    assert pw.permanently_invalidated is True
+    assert pw.unconfirmed_process is stubborn
+
+    with pytest.raises(RuntimeError, match="permanently_invalidated"):
+        pw.start(reason="blocked_replacement")
+
+    out = pw.run_task(lambda *a, **k: None, (), deadline=1e12, recover_before_run=True)
+    assert out.status == "termination_unconfirmed"
+    assert out.termination_confirmed is False
+
+    # Test recovery deadline subtraction in start(..., deadline=...)
+    import e5_watchdog as ew
+
+    clock_t = {"t": 100.0}
+    poll_timeouts = []
+
+    class _MockPipe:
+        def __init__(self, frames):
+            self._frames = list(frames)
+
+        def poll(self, timeout=0.0):
+            poll_timeouts.append(round(float(timeout), 6))
+            return len(self._frames) > 0
+
+        def recv(self):
+            return self._frames.pop(0)
+
+        def send(self, obj):
+            pass
+
+        def close(self):
+            pass
+
+    class _MockProc:
+        pid = 77777
+
+        def __init__(self, target=None, args=None, daemon=None):
+            self.alive = False
+
+        def start(self):
+            self.alive = True
+            clock_t["t"] += 0.20  # Launch took 0.20s!
+
+        def is_alive(self):
+            return self.alive
+
+        def terminate(self):
+            self.alive = False
+
+        def join(self, timeout=None):
+            self.alive = False
+
+        def kill(self):
+            self.alive = False
+
+    mock_ctx = SimpleNamespace(
+        Pipe=lambda duplex=True: (_MockPipe([]), _MockPipe([])),
+        Process=lambda **kw: _MockProc(**kw),
+    )
+    monkeypatch.setattr(ew, "get_context", lambda method: mock_ctx)
+
+    pw2 = PersistentWorker(clock=lambda: clock_t["t"], ready_timeout_seconds=10.0)
+    # Deadline at 100.50 -> after 0.20s launch, handshake poll must ONLY get 0.30s!
+    with pytest.raises(RuntimeError, match="handshake_timeout"):
+        pw2.start(reason="bounded_recovery", deadline=100.50)
+    assert poll_timeouts == [pytest.approx(0.30, abs=1e-6)]
+    assert pw2.uncertain_initialization_attempts == 1
+
+    # Reconciled initialization MILP accounting & ceiling check in amended pilot
+    class _InitMockWorker(PersistentWorker):
+        def __init__(self):
+            super().__init__()
+            self.generation = 1
+            self._ready = True
+            self.cold_start_history.append(
+                {
+                    "worker_generation": 1,
+                    "reason": "initial_launch",
+                    "process_launch_s": 0.1,
+                    "ready_handshake_s": 0.2,
+                    "cold_start_total_s": 0.3,
+                    "initialization_solver_calls": 1,
+                }
+            )
+
+        def ensure_ready(self, *, reason="recovery", timeout_seconds=None):
+            return None
+
+        @property
+        def is_ready(self):
+            return True
+
+    stage, raw, _ = _fixture_stage_and_foods()
+    pilot_cases = [{"SEQN": 99000 + i, "stage2_input": copy.deepcopy(stage)} for i in range(5)]
+    rec_worker = _InitMockWorker()
+
+    def _ok_with_recovery(*args, **kwargs):
+        return RequestResult(
+            status="accepted",
+            basket={"f0": 1},
+            objective=1.0,
+            solver_calls=1,
+            elapsed_seconds=0.25,
+            pool_sizes_attempted=(6,),
+            rejected_candidates=(),
+            serialization_seconds=0.002,
+            serialized_response="{}",
+            stage_timings={"verification_s": 0.01, "serialization_s": 0.002, "worker_result_overhead_s": 0.01},
+        )
+
+    rep_rec = runner.run_amended_deadline_reserve_pilot(
+        authorized=True,
+        pilot_cases=pilot_cases,
+        catalog_rows=raw,
+        request_executor=_ok_with_recovery,
+        persistent_worker=rec_worker,
+        run_id="amended_init_recon",
+        local_dir=tmp_path / "rec_local",
+        output_dir=tmp_path / "rec_out",
+    )
+    assert rep_rec["participant_solver_calls"] == 60
+    assert rep_rec["initialization_solver_calls"] == 1
+    assert rep_rec["total_computational_milp_calls"] == 61
+    assert rep_rec["workload_reconciliation"]["reconciled"] is True

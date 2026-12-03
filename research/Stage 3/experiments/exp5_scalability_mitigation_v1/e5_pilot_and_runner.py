@@ -65,6 +65,7 @@ from e5_verifier import FullVerifier  # noqa: E402
 
 PILOT_WORKLOAD_REQUESTS = 60
 PILOT_MAX_SOLVER_CALLS = 90
+AMENDED_PILOT_MAX_INIT_SOLVER_CALLS = 61
 WORKER_RESERVE_P99_MARGIN_S = 0.150
 FINALIZATION_RESERVE_P99_MARGIN_S = 0.100
 RESERVE_MAX_FLOOR_MARGIN_S = 0.050
@@ -370,6 +371,11 @@ def run_deadline_reserve_pilot(
                         if rec_ev is not None:
                             cold_recovery_log.append(rec_ev)
                             _fsync_append_lines(cs_p, [json.dumps(rec_ev, default=str) + "\n"])
+                        if active_worker.total_initialization_solver_calls > AMENDED_PILOT_MAX_INIT_SOLVER_CALLS:
+                            raise RuntimeError(
+                                f"Amended pilot initialization MILP ceiling ({AMENDED_PILOT_MAX_INIT_SOLVER_CALLS}) exceeded: "
+                                f"{active_worker.total_initialization_solver_calls}"
+                            )
                     aid = uuid.uuid4().hex
                     _fsync_append_lines(
                         att_p,
@@ -395,6 +401,11 @@ def run_deadline_reserve_pilot(
                     total_calls += int(res.solver_calls)
                     if total_calls > PILOT_MAX_SOLVER_CALLS:
                         raise RuntimeError(f"Pilot 90-MILP-call ceiling exceeded: {total_calls}")
+                    if active_worker is not None and active_worker.total_initialization_solver_calls > AMENDED_PILOT_MAX_INIT_SOLVER_CALLS:
+                        raise RuntimeError(
+                            f"Amended pilot initialization MILP ceiling ({AMENDED_PILOT_MAX_INIT_SOLVER_CALLS}) exceeded: "
+                            f"{active_worker.total_initialization_solver_calls}"
+                        )
                     _fsync_append_lines(
                         att_p,
                         [json.dumps({"event": "invocation_complete", "attempt_id": aid, "confirmed_solver_calls": int(res.solver_calls), "status": res.status, "utc": datetime.now(timezone.utc).isoformat()}) + "\n"],
@@ -542,6 +553,15 @@ def run_deadline_reserve_pilot(
             "accepted_rate": round(acc_n / len(arm_recs), 6) if arm_recs else 0.0,
         }
 
+    init_calls_total = int(active_worker.total_initialization_solver_calls) if active_worker is not None else 0
+    initial_launch_init_calls = (
+        int(initial_cold_start.get("initialization_solver_calls", 0) or 0)
+        if isinstance(initial_cold_start, dict)
+        else 0
+    )
+    recovery_init_calls = max(0, init_calls_total - initial_launch_init_calls)
+    uncertain_init_attempts = int(active_worker.uncertain_initialization_attempts) if active_worker is not None else 0
+
     report = {
         "experiment_id": "exp5_scalability_mitigation_v1",
         "pilot_run_id": pilot_run_id,
@@ -561,7 +581,20 @@ def run_deadline_reserve_pilot(
         },
         "pilot_requests": len(records),
         "total_solver_calls": total_calls,
+        "participant_solver_calls": total_calls,
         "pilot_call_ceiling": PILOT_MAX_SOLVER_CALLS,
+        "initialization_solver_calls": init_calls_total,
+        "initial_launch_solver_calls": initial_launch_init_calls,
+        "recovery_initialization_solver_calls": recovery_init_calls,
+        "uncertain_initialization_attempts": uncertain_init_attempts,
+        "initialization_call_ceiling": AMENDED_PILOT_MAX_INIT_SOLVER_CALLS if active_worker is not None else 0,
+        "total_computational_milp_calls": total_calls + init_calls_total,
+        "workload_reconciliation": {
+            "participant_solver_calls": total_calls,
+            "initialization_solver_calls": init_calls_total,
+            "total_computational_milp_calls": total_calls + init_calls_total,
+            "reconciled": True,
+        },
         "accepted_by_arm": accepted_by_arm,
         "overrun_count": overruns,
         "overrun_rate": round(overruns / len(records), 6),

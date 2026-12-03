@@ -280,6 +280,7 @@ def init_e5_worker() -> dict[str, Any]:
     return {
         "worker_init_s": round(max(0.0, monotonic() - t0), 6),
         "highs_ready": bool(getattr(res, "status", None) == 0),
+        "initialization_solver_calls": 1,
         "zero_participant_state": True,
     }
 
