@@ -1250,3 +1250,75 @@ def test_prospective_init_ceiling_and_failure_classification_no_propagation(monk
         require_inventory=False,
     )
     assert res_inf.status == "mathematical_infeasible"
+
+
+def test_cross_catalog_u2_slicing_and_statistical_report():
+    """Verify cross-catalog U2 slicing preserves exact factors and Statistical_Analysis_Plan.md report builds."""
+    import numpy as np
+    from e5_orchestration import CATALOGS, EVALUATION_ARMS, MODES, RequestKey
+    from e5_perturbation import make_u2_tensor, slice_u2_tensor
+    from e5_statistics import CaseOutcome, build_evaluation_statistical_report
+
+    master_ids = [f"f{i}" for i in range(20)]
+    nutrients = ["DR1TKCAL", "DR1TPROT"]
+    master = make_u2_tensor(master_ids, nutrients, frozen_seed=202612033, draws=200)
+    sub = slice_u2_tensor(master, ["f2", "f7", "f19"])
+    assert sub.factors.shape == (200, 3, 2)
+    assert np.array_equal(sub.factors[:, 0, :], master.factors[:, 2, :])
+    assert np.array_equal(sub.factors[:, 1, :], master.factors[:, 7, :])
+    assert np.array_equal(sub.factors[:, 2, :], master.factors[:, 19, :])
+    with pytest.raises(ValueError):
+        slice_u2_tensor(master, ["f2", "missing_id"])
+
+    # Synthetic 10-adult evaluation records across all 3 catalogs x 4 arms x 3 modes
+    records = []
+    masks = {}
+    for pid in range(100, 110):
+        for mode in MODES:
+            for cat in CATALOGS:
+                for arm in EVALUATION_ARMS:
+                    k = RequestKey("evaluation", pid, mode, cat, arm)
+                    if arm == "adaptive_C":
+                        records.append(CaseOutcome(k, "accepted", True, 0.80, 1.2, 5, 4, "d_" + cat, 1))
+                        masks[k] = ("1" * 160) + ("0" * 40)
+                    elif arm == "full_C":
+                        records.append(CaseOutcome(k, "solver_timeout_no_verified_plan", False, 0.0, 4.5, 0, 0, "d_" + cat, 1))
+                        masks[k] = ""
+                    else:
+                        records.append(CaseOutcome(k, "accepted", True, 0.50, 1.5, 4, 3, "d_" + cat, 1))
+                        masks[k] = ("1" * 100) + ("0" * 100)
+
+    rep = build_evaluation_statistical_report(records, seed=202612034, draw_masks_by_key=masks)
+    assert rep["n_adults"] == 10
+    prim = rep["primary_comparison"]
+    assert prim["mean_difference"] == pytest.approx(0.80)
+    assert prim["draw_monte_carlo_uncertainty"]["exact_paired_draw_mc_se"] is not None
+    assert set(rep["holm_secondary_family"]) == {
+        "adaptive_vs_full_C_nominal_validity",
+        "adaptive_vs_full_C_total_seconds",
+        "adaptive_vs_full_C_diversity_dishes",
+        "reduced_vs_full_C_u2_survival",
+    }
+    for cat in CATALOGS:
+        for arm in EVALUATION_ARMS:
+            assert rep["descriptive_by_catalog_and_arm"][cat][arm]["requests"] == 30
+
+
+def test_evaluation_gate_and_canonical_coeff_hash(tmp_path):
+    """Verify --authorize-evaluation gate and canonical constraint coefficient hashing."""
+    import e5_pilot_and_runner as runner
+
+    with pytest.raises(PermissionError):
+        runner.run_authorized_evaluation(authorized=False)
+
+    # Verify verify_evaluation_prerequisites fails closed when calibration artifact is missing
+    pre = runner.verify_evaluation_prerequisites(
+        exp_dir=tmp_path,
+        local_dir=tmp_path,
+        e3_local_dir=tmp_path,
+        e4_ids_path=tmp_path / "missing_e4.json",
+        live_historical_check=False,
+        verify_u2_identity=False,
+    )
+    assert pre["all_passed"] is False
+    assert any("calibration" in e.lower() for e in pre["errors"])

@@ -26,6 +26,7 @@ class ReplayResult:
     passed_draws: int
     total_draws: int
     tensor_digest: str
+    passed_mask: tuple[bool, ...] = ()
 
 
 def make_u2_tensor(food_ids: Sequence[str], nutrient_codes: Sequence[str], *,
@@ -40,6 +41,24 @@ def make_u2_tensor(food_ids: Sequence[str], nutrient_codes: Sequence[str], *,
     digest=sha256(identity+factors.tobytes(order="C")).hexdigest()
     factors.setflags(write=False)
     return SharedU2Tensor(ids,codes,factors,frozen_seed,digest)
+
+
+def slice_u2_tensor(master: SharedU2Tensor, sub_food_ids: Sequence[str]) -> SharedU2Tensor:
+    """Slice a sub-catalog tensor from the master U2 tensor so shared foods have identical factors."""
+    ids = tuple(sub_food_ids)
+    if not ids or len(set(ids)) != len(ids):
+        raise ValueError("invalid sub-catalog food IDs")
+    by_food = {fid: i for i, fid in enumerate(master.food_ids)}
+    missing = [fid for fid in ids if fid not in by_food]
+    if missing:
+        raise ValueError(f"sub-catalog foods missing from master tensor: {missing[:5]}")
+    idx = [by_food[fid] for fid in ids]
+    sliced = np.array(master.factors[:, idx, :], copy=True, order="C")
+    identity = dumps({"food_ids": ids, "nutrient_codes": master.nutrient_codes, "seed": master.frozen_seed},
+                     sort_keys=True, separators=(",", ":")).encode()
+    digest = sha256(identity + sliced.tobytes(order="C")).hexdigest()
+    sliced.setflags(write=False)
+    return SharedU2Tensor(ids, master.nutrient_codes, sliced, master.frozen_seed, digest)
 
 
 def replay_u2(verifier: FullVerifier, basket: Mapping[str,int], tensor: SharedU2Tensor, *,
@@ -60,7 +79,7 @@ def replay_u2(verifier: FullVerifier, basket: Mapping[str,int], tensor: SharedU2
     if set(specs)!=set(tensor.nutrient_codes) or not set(basket)<=set(tensor.food_ids):
         raise ValueError("tensor/catalog nutrient or food mismatch")
     if not verifier.verify(basket).accepted:
-        return ReplayResult(0.,0,arr.shape[0],tensor.digest)
+        return ReplayResult(0.,0,arr.shape[0],tensor.digest,())
     by_food={fid:i for i,fid in enumerate(tensor.food_ids)}
     by_code={code:i for i,code in enumerate(tensor.nutrient_codes)}
     ids=tuple(basket)
@@ -85,4 +104,5 @@ def replay_u2(verifier: FullVerifier, basket: Mapping[str,int], tensor: SharedU2
     ratio=float(specs["DR1TSODI"]["baseline"])/(float(specs["DR1TPOTA"]["baseline"])+1.)
     valid&=totals[:,by_code["DR1TSODI"]]/(totals[:,by_code["DR1TPOTA"]]+1.)<=ratio+1e-4
     passed=int(valid.sum())
-    return ReplayResult(passed/len(valid),passed,len(valid),tensor.digest)
+    mask=tuple(bool(x) for x in valid.tolist())
+    return ReplayResult(passed/len(valid),passed,len(valid),tensor.digest,mask)
