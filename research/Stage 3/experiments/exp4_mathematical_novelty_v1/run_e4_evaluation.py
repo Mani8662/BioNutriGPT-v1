@@ -112,33 +112,85 @@ def _deserialize_ref_cache(raw: Mapping[str, Any]) -> dict[tuple[int, str], dict
     return out
 
 
-def _clean_load_existing_jsonl(jsonl_path: Path) -> list[dict[str, Any]]:
-    """Load complete records from JSONL, discarding any truncated trailing line after crash."""
+def _clean_load_existing_jsonl(
+    jsonl_path: Path,
+    superseded_path: Path | None = None,
+) -> list[dict[str, Any]]:
+    """Load complete records from JSONL, preserving duplicates/truncated tail in superseded_records_LOCAL.jsonl."""
     if not jsonl_path.exists():
         return []
     raw_lines = jsonl_path.read_text(encoding="utf-8").splitlines()
     clean_rows: dict[tuple[str, int, str], dict[str, Any]] = {}
+    superseded_entries: list[str] = []
+    now_utc = datetime.now(timezone.utc).isoformat()
     had_corrupt_tail = False
     for idx, line in enumerate(raw_lines):
         if not line.strip():
             continue
         try:
             obj = json.loads(line)
-        except json.JSONDecodeError:
+        except json.JSONDecodeError as exc:
             if idx == len(raw_lines) - 1:
                 had_corrupt_tail = True
+                superseded_entries.append(
+                    json.dumps(
+                        {
+                            "superseded_reason": "truncated_trailing_fragment",
+                            "superseded_utc": now_utc,
+                            "error": str(exc),
+                            "raw_fragment": line,
+                        },
+                        default=str,
+                    )
+                    + "\n"
+                )
                 break
             raise
         key = (str(obj["config_id"]), int(obj["SEQN"]), str(obj["dietary_mode"]))
+        if key in clean_rows:
+            superseded_entries.append(
+                json.dumps(
+                    {
+                        "superseded_reason": "duplicate_key_replaced",
+                        "superseded_utc": now_utc,
+                        "record": clean_rows[key],
+                    },
+                    default=str,
+                )
+                + "\n"
+            )
         clean_rows[key] = obj
     ordered = list(clean_rows.values())
+    if superseded_entries and superseded_path is not None:
+        _fsync_append_lines(superseded_path, superseded_entries)
     if had_corrupt_tail or len(ordered) != len([l for l in raw_lines if l.strip()]):
         _atomic_write_text(jsonl_path, "".join(json.dumps(r, default=str) + "\n" for r in ordered))
     return ordered
 
 
+def _count_jsonl_lines(path: Path) -> int:
+    if not path.exists():
+        return 0
+    return sum(1 for line in path.read_text(encoding="utf-8").splitlines() if line.strip())
+
+
+def _sum_attempted_calls(path: Path) -> int:
+    if not path.exists():
+        return 0
+    total = 0
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            total += int(json.loads(line).get("milp_call_count", 0))
+        except json.JSONDecodeError:
+            continue
+    return total
+
+
 def execute_locked_evaluation(
     *,
+    authorized: bool = False,
     run_id: str | None = None,
     resume_run_id: str | None = None,
     allow_reference_reuse: bool = True,
@@ -149,19 +201,25 @@ def execute_locked_evaluation(
     live_historical_check: bool = True,
     expected_calib_count: int = 25,
     expected_eval_count: int = 100,
+    expected_env: Mapping[str, str] | None = None,
     solver_fn: Callable[..., dict[str, Any]] | None = None,
     n_boot: int = e4_statistics.N_BOOT,
     n_perm: int = e4_statistics.N_PERM,
     after_unit_hook: Callable[[int, dict[str, Any]], None] | None = None,
 ) -> dict[str, Any]:
     """Execute or resume locked E4 evaluation inside an immutable timestamped run directory."""
+    if not authorized:
+        raise PermissionError(
+            "Locked evaluation execution requires explicit authorized=True / --authorize-locked-evaluation"
+        )
+
     ed = exp_dir or EXP_DIR
     rr = repo_root or REPO_ROOT
     ld = local_dir or EXP4_LOCAL
     mp = manifest_path or (ed / "Frozen_Artifact_Manifest.json")
     solve = solver_fn or e4_solvers.solve_e4_case
 
-    # Step 1: Strict preflight gate BEFORE touching evaluation cases
+    # Step 1: Strict preflight gate (including frozen software environment) BEFORE touching evaluation cases
     preflight = ver_mod.run_preflight_checks(
         exp_dir=ed,
         repo_root=rr,
@@ -170,6 +228,7 @@ def execute_locked_evaluation(
         live_historical_check=live_historical_check,
         expected_calib_count=expected_calib_count,
         expected_eval_count=expected_eval_count,
+        expected_env=expected_env,
     )
     if not preflight["all_passed"]:
         raise RuntimeError(f"E4 Preflight check failed: {preflight['errors']}")
@@ -196,6 +255,8 @@ def execute_locked_evaluation(
     local_seal = local_run_dir / "RUN_COMPLETED_IMMUTABLE.json"
     repo_seal = repo_run_dir / "RUN_COMPLETED_IMMUTABLE.json"
     jsonl_path = local_run_dir / "evaluation_records_LOCAL.jsonl"
+    superseded_path = local_run_dir / "superseded_records_LOCAL.jsonl"
+    attempted_path = local_run_dir / "attempted_calls_LOCAL.jsonl"
     ckpt_path = local_run_dir / "checkpoint_state_LOCAL.json"
     ref_cache_path = local_run_dir / "ref_cache_5s_LOCAL.json"
     run_manifest_path = local_run_dir / "run_manifest_LOCAL.json"
@@ -203,6 +264,7 @@ def execute_locked_evaluation(
     schedule = build_participant_schedule([int(c["SEQN"]) for c in eval_cases], frozen_specs, seed=E4_SCHEDULE_SEED)
     schedule_sha = hashlib.sha256(json.dumps(schedule, sort_keys=True).encode("utf-8")).hexdigest()
     manifest_sha = _sha256_file(mp)
+    current_env = preflight["environment_audit"]["actual"]
 
     completed_units: set[tuple[int, str]] = set()
     ref_cache_5s: dict[tuple[int, str], dict[str, Any]] = {}
@@ -220,8 +282,12 @@ def execute_locked_evaluation(
             raise ValueError("Cannot change allow_reference_reuse on resume")
         if rm.get("schedule_sha256") != schedule_sha:
             raise ValueError("Execution schedule hash mismatch on resume")
+        saved_env = rm.get("hardware_and_software", {})
+        for ek in ("python", "scipy", "numpy"):
+            if saved_env.get(ek) != current_env.get(ek):
+                raise ValueError(f"Software environment mismatch on resume for {ek}: {current_env.get(ek)} != {saved_env.get(ek)}")
 
-        existing_rows = _clean_load_existing_jsonl(jsonl_path)
+        existing_rows = _clean_load_existing_jsonl(jsonl_path, superseded_path=superseded_path)
         by_unit: dict[tuple[int, str], set[str]] = {}
         for r in existing_rows:
             by_unit.setdefault((int(r["SEQN"]), str(r["config_id"])), set()).add(str(r["dietary_mode"]))
@@ -230,7 +296,21 @@ def execute_locked_evaluation(
         for uk, modes_present in by_unit.items():
             if len(modes_present) == len(MODES) and (not ckpt_units or uk in ckpt_units):
                 completed_units.add(uk)
-        # Filter JSONL cleanly to only fully committed completed_units so partial unit crash never duplicates
+        # Preserve any uncommitted partial-unit records into superseded_records_LOCAL.jsonl before cleaning JSONL
+        uncommitted = [r for r in existing_rows if (int(r["SEQN"]), str(r["config_id"])) not in completed_units]
+        if uncommitted:
+            now_utc = datetime.now(timezone.utc).isoformat()
+            _fsync_append_lines(
+                superseded_path,
+                [
+                    json.dumps(
+                        {"superseded_reason": "interrupted_partial_unit_on_resume", "superseded_utc": now_utc, "record": r},
+                        default=str,
+                    )
+                    + "\n"
+                    for r in uncommitted
+                ],
+            )
         clean_committed = [r for r in existing_rows if (int(r["SEQN"]), str(r["config_id"])) in completed_units]
         _atomic_write_text(jsonl_path, "".join(json.dumps(r, default=str) + "\n" for r in clean_committed))
         prior_elapsed_wall_s = float(ckpt.get("elapsed_wall_seconds", 0.0))
@@ -254,12 +334,15 @@ def execute_locked_evaluation(
                 "manifest_sha256": manifest_sha,
                 "schedule_seed": E4_SCHEDULE_SEED,
                 "schedule_sha256": schedule_sha,
+                "hardware_and_software": current_env,
                 "n_participants": len(eval_cases),
                 "n_configs": len(frozen_specs),
                 "total_units": len(eval_cases) * len(frozen_specs),
             },
         )
         _atomic_write_text(jsonl_path, "")
+        _atomic_write_text(superseded_path, "")
+        _atomic_write_text(attempted_path, "")
         _atomic_write_json(ref_cache_path, {})
         _atomic_write_json(
             ckpt_path,
@@ -268,6 +351,8 @@ def execute_locked_evaluation(
                 "completed_units": [],
                 "completed_count": 0,
                 "total_units": len(eval_cases) * len(frozen_specs),
+                "actual_attempted_milp_calls": 0,
+                "superseded_records_count": 0,
                 "elapsed_wall_seconds": 0.0,
             },
         )
@@ -377,6 +462,27 @@ def execute_locked_evaluation(
                             res["milp_call_count"] = 2 if cid == "arm_g_matched_total_5s_split_1p5_3p5_delta0p20" else 1
                         res["effective_arm_milp_calls"] = int(res["milp_call_count"])
 
+                    # Append immediately to auditable solver-attempt ledger before unit completion
+                    _fsync_append_lines(
+                        attempted_path,
+                        [
+                            json.dumps(
+                                {
+                                    "attempt_utc": datetime.now(timezone.utc).isoformat(),
+                                    "SEQN": seqn,
+                                    "config_id": cid,
+                                    "dietary_mode": mode,
+                                    "slot_idx": slot_idx,
+                                    "milp_call_count": int(res.get("milp_call_count", 1)),
+                                    "reference_reused": bool(res.get("reference_reused", False)),
+                                    "accepted": bool(res.get("accepted", False)),
+                                    "is_resume_session": resume_run_id is not None,
+                                }
+                            )
+                            + "\n"
+                        ],
+                    )
+
                     # Independent zero-solver verification per instance
                     ver = ind.verify_arm_record_independently(
                         res,
@@ -438,6 +544,8 @@ def execute_locked_evaluation(
                 completed_units.add(unit_key)
                 units_executed_now += 1
                 elapsed_total = round(prior_elapsed_wall_s + (time.perf_counter() - t_session0), 3)
+                actual_attempted_calls = _sum_attempted_calls(attempted_path)
+                superseded_cnt = _count_jsonl_lines(superseded_path)
                 _atomic_write_json(
                     ckpt_path,
                     {
@@ -445,6 +553,8 @@ def execute_locked_evaluation(
                         "completed_units": [[int(s), str(c)] for s, c in sorted(completed_units)],
                         "completed_count": len(completed_units),
                         "total_units": total_units,
+                        "actual_attempted_milp_calls": actual_attempted_calls,
+                        "superseded_records_count": superseded_cnt,
                         "elapsed_wall_seconds": elapsed_total,
                     },
                 )
@@ -452,7 +562,7 @@ def execute_locked_evaluation(
                     after_unit_hook(units_executed_now, {"config_id": cid, "slot_idx": slot_idx})
 
         # Step 3: Post-run full independent verification & statistical analysis
-        all_records = _clean_load_existing_jsonl(jsonl_path)
+        all_records = _clean_load_existing_jsonl(jsonl_path, superseded_path=superseded_path)
         ver_report = ver_mod.verify_evaluation_records(
             all_records,
             frozen_specs,
@@ -465,7 +575,14 @@ def execute_locked_evaluation(
         if not ver_report["all_checks_passed"]:
             raise RuntimeError(f"Post-run independent verification failed: {ver_report['structural_errors']}")
 
+    actual_attempted_calls = _sum_attempted_calls(attempted_path)
+    superseded_cnt = _count_jsonl_lines(superseded_path)
+    completed_record_calls = int(ver_report["actual_unique_milp_calls"])
     ver_report["run_id"] = active_run_id
+    ver_report["completed_record_milp_calls"] = completed_record_calls
+    ver_report["actual_attempted_milp_calls"] = actual_attempted_calls
+    ver_report["superseded_records_count"] = superseded_cnt
+
     stats_report = e4_statistics.compute_e4_statistical_report(
         all_records,
         run_id=active_run_id,
@@ -473,15 +590,13 @@ def execute_locked_evaluation(
         n_boot=n_boot,
         n_perm=n_perm,
     )
+    stats_report["completed_record_milp_calls"] = completed_record_calls
+    stats_report["actual_attempted_milp_calls"] = actual_attempted_calls
+    stats_report["superseded_records_count"] = superseded_cnt
     total_wall_s = round(prior_elapsed_wall_s + (time.perf_counter() - t_session0), 2)
     stats_report["measured_wall_seconds"] = total_wall_s
     stats_report["measured_wall_hours"] = round(total_wall_s / 3600.0, 4)
-    stats_report["hardware_and_software"] = {
-        "python": platform.python_version(),
-        "platform": platform.platform(),
-        "scipy": scipy.__version__,
-        "numpy": np.__version__,
-    }
+    stats_report["hardware_and_software"] = current_env
     stats_md = e4_statistics.render_statistics_markdown(stats_report)
 
     # Write nonrestricted aggregate outputs into runs/<run_id>
@@ -500,6 +615,9 @@ def execute_locked_evaluation(
         "allow_reference_reuse": bool(allow_reference_reuse),
         "n_participants": len(eval_cases),
         "n_records": len(all_records),
+        "completed_record_milp_calls": completed_record_calls,
+        "actual_attempted_milp_calls": actual_attempted_calls,
+        "superseded_records_count": superseded_cnt,
         "measured_wall_seconds": total_wall_s,
         "configured_aggregate_solver_allowance_sec": 13500.0 if allow_reference_reuse else 15000.0,
         "output_sha256": {
@@ -516,7 +634,8 @@ def execute_locked_evaluation(
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Experiment 4 Locked Evaluation Runner (N_eval=100)")
-    ap.add_argument("--preflight-only", action="store_true", help="Run SHA-256 + cohort disjointness preflight only and exit")
+    ap.add_argument("--preflight-only", action="store_true", help="Run SHA-256 + cohort disjointness + env preflight only and exit")
+    ap.add_argument("--authorize-locked-evaluation", action="store_true", help="Explicitly authorize locked N_eval=100 MILP execution")
     ap.add_argument("--run-id", type=str, default=None, help="Explicit immutable run ID for a fresh run")
     ap.add_argument("--resume", type=str, default=None, help="Resume an interrupted unfinalized run ID")
     ap.add_argument("--no-reference-reuse", action="store_true", help="Disable symmetric Arm A/G_per5s reuse (3,300 MILP calls, 15,000 s ceiling)")
@@ -529,7 +648,21 @@ def main() -> None:
             raise SystemExit(1)
         return
 
+    if not args.authorize_locked_evaluation:
+        print(
+            json.dumps(
+                {
+                    "error": "Locked evaluation execution requires --authorize-locked-evaluation (or use --preflight-only).",
+                    "evaluation_executed": False,
+                },
+                indent=2,
+            ),
+            file=sys.stderr,
+        )
+        raise SystemExit(2)
+
     seal = execute_locked_evaluation(
+        authorized=True,
         run_id=args.run_id,
         resume_run_id=args.resume,
         allow_reference_reuse=not args.no_reference_reuse,

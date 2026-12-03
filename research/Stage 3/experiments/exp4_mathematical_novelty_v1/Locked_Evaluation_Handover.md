@@ -16,17 +16,17 @@ python "Less Data/research/Stage 3/experiments/exp4_mathematical_novelty_v1/run_
 
 ### B. Primary Locked Evaluation Execution (`3,000` Unique MILP Calls; Approved Symmetric Reuse)
 ```powershell
-python "Less Data/research/Stage 3/experiments/exp4_mathematical_novelty_v1/run_e4_evaluation.py"
+python "Less Data/research/Stage 3/experiments/exp4_mathematical_novelty_v1/run_e4_evaluation.py" --authorize-locked-evaluation
 ```
 
 ### C. Optional Uncached Control Execution (`3,300` Unique MILP Calls)
 ```powershell
-python "Less Data/research/Stage 3/experiments/exp4_mathematical_novelty_v1/run_e4_evaluation.py" --no-reference-reuse
+python "Less Data/research/Stage 3/experiments/exp4_mathematical_novelty_v1/run_e4_evaluation.py" --authorize-locked-evaluation --no-reference-reuse
 ```
 
 ### D. Interruption Recovery (Only for Unfinalized Runs Lacking `RUN_COMPLETED_IMMUTABLE.json`)
 ```powershell
-python "Less Data/research/Stage 3/experiments/exp4_mathematical_novelty_v1/run_e4_evaluation.py" --resume <eval_YYYYMMDDTHHMMSSZ>
+python "Less Data/research/Stage 3/experiments/exp4_mathematical_novelty_v1/run_e4_evaluation.py" --authorize-locked-evaluation --resume <eval_YYYYMMDDTHHMMSSZ>
 ```
 
 ### E. Standalone Zero-Solver Verification & Statistical Analysis
@@ -45,8 +45,10 @@ python "Less Data/research/Stage 3/experiments/exp4_mathematical_novelty_v1/e4_s
 | **Nonrestricted Repo** | `Evaluation_Statistics.json` | `N=100` cluster estimates, primary `C vs E`, `7` Holm secondary tests, exploratory metrics |
 | **Nonrestricted Repo** | `Evaluation_Results.md` | Aggregate Markdown summary tables & interpretive guards (zero `SEQN`s) |
 | **Nonrestricted Repo** | `RUN_COMPLETED_IMMUTABLE.json` | Final completion lock & SHA-256 hashes of all output files (prevents overwrite/re-resume) |
-| **Restricted Local** (`EXP4_LOCAL/evaluation_runs/<run_id>/`, outside Git) | `run_manifest_LOCAL.json` | Locked schedule hash, manifest SHA-256, reuse policy flag |
-| **Restricted Local** | `checkpoint_state_LOCAL.json` | Atomic unit-level progress (`0..900` participant-config units) & elapsed wall time |
+| **Restricted Local** (`EXP4_LOCAL/evaluation_runs/<run_id>/`, outside Git) | `run_manifest_LOCAL.json` | Locked schedule hash, manifest SHA-256, frozen environment, reuse policy flag |
+| **Restricted Local** | `checkpoint_state_LOCAL.json` | Atomic unit-level progress (`0..900`), `actual_attempted_milp_calls`, `superseded_records_count` |
+| **Restricted Local** | `attempted_calls_LOCAL.jsonl` | Append-only ledger of all attempted MILP calls across initial & resumed sessions |
+| **Restricted Local** | `superseded_records_LOCAL.jsonl` | Preserved partial/interrupted/duplicate records and truncated crash fragments |
 | **Restricted Local** | `ref_cache_5s_LOCAL.json` | Fingerprint-bound 5.0 s nominal cache shared cleanly between `{Arm A, Arm G_per5s}` |
 | **Restricted Local** | `evaluation_records_LOCAL.jsonl` | Complete `2,700` failure-inclusive solver & survival records (`~9.5 MB` est.) |
 | **Restricted Local** | `RUN_COMPLETED_IMMUTABLE.json` | Local completion lock & JSONL SHA-256 seal |

@@ -408,6 +408,7 @@ def test_order_preserving_reuse_and_no_reuse_modes(tmp_path):
 
     mock_fn, calls = _make_mock_solver(sb["food_rows"], sb["baskets"])
     seal_reuse = runner.execute_locked_evaluation(
+        authorized=True,
         run_id="eval_test_reuse",
         allow_reference_reuse=True,
         exp_dir=sb["exp_dir"],
@@ -431,6 +432,7 @@ def test_order_preserving_reuse_and_no_reuse_modes(tmp_path):
 
     # Same run without reference reuse -> 66 unique MILP calls, 0 reuse events
     seal_noreuse = runner.execute_locked_evaluation(
+        authorized=True,
         run_id="eval_test_noreuse",
         allow_reference_reuse=False,
         exp_dir=sb["exp_dir"],
@@ -449,26 +451,42 @@ def test_order_preserving_reuse_and_no_reuse_modes(tmp_path):
     assert ver_no["reference_reuse_events"] == 0
     assert ver_no["actual_unique_milp_calls"] == 66
 
-    # Verify corrupting cached input_fingerprint inside ref_cache raises ValueError
+    # Verify strengthened verifier catches fingerprint, schedule, reference content, radii, L1, and Arm G delta tampering
     jsonl_p = sb["local_dir"] / "evaluation_runs" / "eval_test_reuse" / "evaluation_records_LOCAL.jsonl"
-    tampered_recs = [json.loads(l) for l in jsonl_p.read_text(encoding="utf-8").splitlines() if l.strip()]
-    for r in tampered_recs:
-        if r.get("reference_reused"):
-            r["input_fingerprint"] = "0" * 64
-            break
+    orig_recs = [json.loads(l) for l in jsonl_p.read_text(encoding="utf-8").splitlines() if l.strip()]
     with np.load(sb["local_dir"] / "eval_perturbations_LOCAL.npz", allow_pickle=False) as npz:
         case_map = {int(c["SEQN"]): c for c in json.loads((sb["local_dir"] / "eval_cases_LOCAL.json").read_text(encoding="utf-8"))}
-        bad_ver = ver_mod.verify_evaluation_records(
-            tampered_recs,
-            frozen_specs,
-            sb["food_rows"],
-            [str(r["food_id"]) for r in sb["food_rows"]],
-            npz,
-            case_map,
-            allow_reference_reuse=True,
-        )
-        assert not bad_ver["all_checks_passed"]
-        assert any("Fingerprint mismatch" in e for e in bad_ver["structural_errors"])
+        fids = [str(r["food_id"]) for r in sb["food_rows"]]
+
+        # (a) Fingerprint mismatch
+        t1 = copy.deepcopy(orig_recs)
+        next(r for r in t1 if r.get("reference_reused"))["input_fingerprint"] = "0" * 64
+        b1 = ver_mod.verify_evaluation_records(t1, frozen_specs, sb["food_rows"], fids, npz, case_map, allow_reference_reuse=True)
+        assert not b1["all_checks_passed"] and any("Fingerprint mismatch" in e for e in b1["structural_errors"])
+
+        # (b) Deterministic schedule tampering
+        t2 = copy.deepcopy(orig_recs)
+        t2[0]["execution_slot_idx"] = (int(t2[0]["execution_slot_idx"]) + 1) % 9
+        b2 = ver_mod.verify_evaluation_records(t2, frozen_specs, sb["food_rows"], fids, npz, case_map, allow_reference_reuse=True)
+        assert not b2["all_checks_passed"] and any("Deterministic schedule mismatch" in e for e in b2["structural_errors"])
+
+        # (c) Shared reference content tampering
+        t3 = copy.deepcopy(orig_recs)
+        rg_reused = next(r for r in t3 if r["config_id"] == "arm_g_per_solve_5s_delta0p20")
+        rg_reused["reference_record"]["nominal_objective_a"] = -999.0
+        b3 = ver_mod.verify_evaluation_records(t3, frozen_specs, sb["food_rows"], fids, npz, case_map, allow_reference_reuse=True)
+        assert not b3["all_checks_passed"] and any("Shared nominal reference content mismatch" in e for e in b3["structural_errors"])
+
+        # (d) U2 radius & Arm G delta tampering
+        t4 = copy.deepcopy(orig_recs)
+        rc = next(r for r in t4 if r["config_id"] == "arm_c_margin_aware_robust_frozen")
+        rc["rho_min_u2"] = float(rc["rho_min_u2"]) + 0.01
+        rg_m = next(r for r in t4 if r["config_id"] == "arm_g_matched_total_5s_split_1p5_3p5_delta0p20")
+        rg_m["quality_delta"] = 0.99
+        b4 = ver_mod.verify_evaluation_records(t4, frozen_specs, sb["food_rows"], fids, npz, case_map, allow_reference_reuse=True)
+        assert not b4["all_checks_passed"]
+        assert not b4["by_config"]["arm_c_margin_aware_robust_frozen"]["all_passed"]
+        assert not b4["by_config"]["arm_g_matched_total_5s_split_1p5_3p5_delta0p20"]["all_passed"]
 
 
 def test_checkpoint_crash_recovery_and_immutable_lock(tmp_path):
@@ -484,6 +502,7 @@ def test_checkpoint_crash_recovery_and_immutable_lock(tmp_path):
 
     with pytest.raises(SimulatedCrash):
         runner.execute_locked_evaluation(
+            authorized=True,
             run_id="eval_crash_test",
             exp_dir=sb["exp_dir"],
             repo_root=REPO_ROOT,
@@ -496,12 +515,20 @@ def test_checkpoint_crash_recovery_and_immutable_lock(tmp_path):
             after_unit_hook=crash_after_seven,
         )
 
-    # Simulate partial corrupted trailing JSON fragment written to JSONL during crash
-    jsonl_p = sb["local_dir"] / "evaluation_runs" / "eval_crash_test" / "evaluation_records_LOCAL.jsonl"
-    jsonl_p.write_text(jsonl_p.read_text(encoding="utf-8") + '{"truncated": true', encoding="utf-8")
+    # Simulate partial uncommitted record + truncated trailing JSON fragment written during crash
+    run_local = sb["local_dir"] / "evaluation_runs" / "eval_crash_test"
+    jsonl_p = run_local / "evaluation_records_LOCAL.jsonl"
+    partial_rec = json.loads(jsonl_p.read_text(encoding="utf-8").splitlines()[0])
+    partial_rec["config_id"] = "arm_h_multitier_without_bottleneck"
+    partial_rec["SEQN"] = 99999  # uncommitted partial unit key
+    jsonl_p.write_text(
+        jsonl_p.read_text(encoding="utf-8") + json.dumps(partial_rec) + "\n" + '{"truncated": true',
+        encoding="utf-8",
+    )
 
-    # Resume -> finishes exact remaining 11 units cleanly with 0 duplicates
+    # Resume -> finishes exact remaining 11 units cleanly, preserves superseded records & attempted call ledger
     seal = runner.execute_locked_evaluation(
+        authorized=True,
         resume_run_id="eval_crash_test",
         exp_dir=sb["exp_dir"],
         repo_root=REPO_ROOT,
@@ -516,10 +543,16 @@ def test_checkpoint_crash_recovery_and_immutable_lock(tmp_path):
     )
     assert seal["immutable"] is True
     assert seal["n_records"] == 54
+    assert seal["superseded_records_count"] == 2
+    assert seal["completed_record_milp_calls"] == seal["actual_attempted_milp_calls"]
+    sup_lines = [json.loads(l) for l in (run_local / "superseded_records_LOCAL.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    reasons = {x["superseded_reason"] for x in sup_lines}
+    assert reasons == {"truncated_trailing_fragment", "interrupted_partial_unit_on_resume"}
 
     # Attempting to overwrite or resume a finalized immutable directory must fail!
     with pytest.raises(RuntimeError, match="immutable"):
         runner.execute_locked_evaluation(
+            authorized=True,
             resume_run_id="eval_crash_test",
             exp_dir=sb["exp_dir"],
             repo_root=REPO_ROOT,
@@ -532,6 +565,7 @@ def test_checkpoint_crash_recovery_and_immutable_lock(tmp_path):
         )
     with pytest.raises(FileExistsError):
         runner.execute_locked_evaluation(
+            authorized=True,
             run_id="eval_crash_test",
             exp_dir=sb["exp_dir"],
             repo_root=REPO_ROOT,
@@ -544,6 +578,53 @@ def test_checkpoint_crash_recovery_and_immutable_lock(tmp_path):
         )
 
 
+def test_authorization_and_frozen_environment_guards(tmp_path):
+    import subprocess
+
+    sb = _build_synthetic_sandbox(tmp_path, n_eval=2)
+    mock_fn, _ = _make_mock_solver(sb["food_rows"], sb["baskets"])
+
+    # Direct API call without authorized=True must fail with PermissionError
+    with pytest.raises(PermissionError, match="authorize"):
+        runner.execute_locked_evaluation(
+            authorized=False,
+            run_id="eval_unauth",
+            exp_dir=sb["exp_dir"],
+            repo_root=REPO_ROOT,
+            local_dir=sb["local_dir"],
+            manifest_path=sb["manifest_path"],
+            live_historical_check=False,
+            expected_calib_count=1,
+            expected_eval_count=2,
+            solver_fn=mock_fn,
+        )
+    assert not (sb["local_dir"] / "evaluation_runs" / "eval_unauth").exists()
+
+    # CLI without --authorize-locked-evaluation and without --preflight-only must exit non-zero cleanly
+    proc = subprocess.run(
+        [sys.executable, str(EXP_DIR / "run_e4_evaluation.py")],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 2
+    assert "authorize-locked-evaluation" in proc.stderr
+
+    # Environment mismatch fails preflight cleanly
+    bad_env_rep = ver_mod.run_preflight_checks(
+        exp_dir=sb["exp_dir"],
+        repo_root=REPO_ROOT,
+        local_dir=sb["local_dir"],
+        manifest_path=sb["manifest_path"],
+        live_historical_check=False,
+        expected_calib_count=1,
+        expected_eval_count=2,
+        expected_env={"python": "3.11.0", "scipy": "1.18.1", "numpy": "2.5.2"},
+    )
+    assert not bad_env_rep["all_passed"]
+    assert not bad_env_rep["environment_audit"]["passed"]
+
+
 def test_failure_accounting_and_statistics_holm_calibration(tmp_path):
     # Test end-to-end failure=0.0 rule & Holm adjustment on N=4 synthetic participants
     sb = _build_synthetic_sandbox(tmp_path, n_eval=2)
@@ -553,6 +634,7 @@ def test_failure_accounting_and_statistics_holm_calibration(tmp_path):
         fail_arm_mode={("arm_f_hard_u2", "veg_nonveg_combo")},
     )
     runner.execute_locked_evaluation(
+        authorized=True,
         run_id="eval_fail_check",
         exp_dir=sb["exp_dir"],
         repo_root=REPO_ROOT,

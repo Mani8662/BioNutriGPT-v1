@@ -19,11 +19,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import platform
+import random
 import sys
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 import numpy as np
+import scipy
 
 EXP_DIR = Path(__file__).resolve().parent
 REPO_ROOT = EXP_DIR.parents[3]
@@ -47,6 +50,28 @@ SUITE_KEYS = (
     "U3_atwater_coherent_mc__10pct",
 )
 E4_SCHEDULE_SEED = 202612021
+FROZEN_ENV = {
+    "python": "3.14.7",
+    "scipy": "1.18.1",
+    "numpy": "2.5.2",
+}
+
+
+def verify_frozen_environment(expected_env: Mapping[str, str] | None = None) -> dict[str, Any]:
+    """Verify current Python, SciPy, and NumPy match the frozen E4 environment."""
+    exp = dict(expected_env or FROZEN_ENV)
+    actual = {
+        "python": platform.python_version(),
+        "scipy": scipy.__version__,
+        "numpy": np.__version__,
+        "platform": platform.platform(),
+    }
+    mismatches = [
+        f"{k}: actual={actual[k]!r} != frozen={v!r}"
+        for k, v in exp.items()
+        if actual.get(k) != str(v)
+    ]
+    return {"passed": len(mismatches) == 0, "expected": exp, "actual": actual, "mismatches": mismatches}
 
 CONFIG_TO_SHORT_ARM = {
     "arm_a_nominal_current": "A",
@@ -210,8 +235,9 @@ def run_preflight_checks(
     live_historical_check: bool = True,
     expected_calib_count: int = 25,
     expected_eval_count: int = 100,
+    expected_env: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Verify manifest SHA-256s, cohort disjointness, perturbations, and frozen params.
+    """Verify manifest SHA-256s, frozen environment, cohort disjointness, perturbations, and frozen params.
 
     Never returns participant SEQNs, clinical inputs, baskets, or evaluation outcomes.
     """
@@ -221,6 +247,10 @@ def run_preflight_checks(
     mp = manifest_path or (ed / "Frozen_Artifact_Manifest.json")
 
     errors: list[str] = []
+    env_audit = verify_frozen_environment(expected_env)
+    if not env_audit["passed"]:
+        errors.append(f"Frozen software environment mismatch: {env_audit['mismatches']}")
+
     manifest = json.loads(mp.read_text(encoding="utf-8"))
     if manifest.get("missing_expected_files"):
         errors.append(f"Manifest lists missing_expected_files: {manifest['missing_expected_files']}")
@@ -370,6 +400,7 @@ def run_preflight_checks(
         "experiment_id": "exp4_mathematical_novelty_v1",
         "all_passed": len(errors) == 0,
         "manifest_path": str(mp),
+        "environment_audit": env_audit,
         "e4_artifacts_verified": f"{e4_verified}/{len(e4_map)}",
         "external_bindings_verified": f"{ext_verified}/{len(ext_map)}",
         "restricted_artifacts_verified": f"{res_verified}/{len(res_map)}",
@@ -419,12 +450,22 @@ def verify_evaluation_records(
     a_before_g = 0
     g_before_a = 0
     reuse_events = 0
+    cfg_ids_base = [str(s["config_id"]) for s in frozen_specs]
     for seqn, p_rows in by_part.items():
+        expected_order = list(cfg_ids_base)
+        random.Random(f"{E4_SCHEDULE_SEED}:{seqn}").shuffle(expected_order)
+        expected_slot_map = {cid: idx for idx, cid in enumerate(expected_order)}
+
         slots_by_cfg: dict[str, set[int]] = {}
         by_mode_cfg: dict[tuple[str, str], Mapping[str, Any]] = {}
         for r in p_rows:
             cid = str(r["config_id"])
-            slots_by_cfg.setdefault(cid, set()).add(int(r["execution_slot_idx"]))
+            slot = int(r["execution_slot_idx"])
+            slots_by_cfg.setdefault(cid, set()).add(slot)
+            if slot != expected_slot_map.get(cid):
+                structural_errors.append(
+                    f"Deterministic schedule mismatch on {cid}: got slot {slot} != expected {expected_slot_map.get(cid)}"
+                )
             by_mode_cfg[(str(r["dietary_mode"]), cid)] = r
         distinct_slots = {next(iter(v)) for v in slots_by_cfg.values() if len(v) == 1}
         if len(slots_by_cfg) == len(frozen_specs) and len(distinct_slots) != len(frozen_specs):
@@ -441,6 +482,13 @@ def verify_evaluation_records(
             rg = by_mode_cfg.get((mode, "arm_g_per_solve_5s_delta0p20"))
             if ra is None or rg is None:
                 continue
+            if ra.get("reference_reused") or rg.get("reference_reused"):
+                g_ref = rg.get("reference_record") or {}
+                for fld in ("accepted", "basket", "nominal_objective_a", "solver_objective", "solver_status_code", "selected_origin"):
+                    if ra.get(fld) != g_ref.get(fld):
+                        structural_errors.append(
+                            f"Shared nominal reference content mismatch on field {fld!r} between Arm A and Arm G_per5s"
+                        )
             if ra.get("reference_reused"):
                 reuse_events += 1
                 if not allow_reference_reuse:
@@ -487,6 +535,7 @@ def verify_evaluation_records(
 
     by_cfg_report: dict[str, Any] = {}
     total_valid = 0
+    expected_keys = {(int(s), mname) for s in case_map for mname in MODES}
     for spec in frozen_specs:
         cid = str(spec["config_id"])
         short_arm = str(spec["short_arm"])
@@ -494,8 +543,10 @@ def verify_evaluation_records(
         ver_failures: list[str] = []
 
         seen_keys = {(int(r["SEQN"]), str(r["dietary_mode"])) for r in rows}
-        if len(rows) != expected_per_config or len(seen_keys) != expected_per_config:
-            ver_failures.append(f"Incomplete or duplicate keys: count={len(rows)} unique={len(seen_keys)} expected={expected_per_config}")
+        if len(rows) != expected_per_config or seen_keys != expected_keys:
+            ver_failures.append(
+                f"Incomplete, duplicate, or mismatched participant-mode keys: count={len(rows)} unique={len(seen_keys)} expected={expected_per_config}"
+            )
 
         q_mat = np.zeros((len(rows), m), dtype=np.int64)
         nom_valid = np.zeros(len(rows), dtype=bool)
@@ -521,11 +572,18 @@ def verify_evaluation_records(
                 ver = {"nominal_valid": False}
 
             ok = bool(ver.get("nominal_valid"))
-            if bool(rec.get("accepted")) != ok:
-                ver_failures.append(f"record_idx={idx}: accepted={rec.get('accepted')} != ind_valid={ok}")
+            if bool(rec.get("accepted")) != ok or bool(rec.get("independent_nominal_valid")) != ok:
+                ver_failures.append(
+                    f"record_idx={idx}: accepted={rec.get('accepted')} ind_valid_stored={rec.get('independent_nominal_valid')} != ind_valid={ok}"
+                )
+            if short_arm == "G":
+                if rec.get("quality_delta") is None or abs(float(rec["quality_delta"]) - float(spec["delta"])) > 1e-9:
+                    ver_failures.append(
+                        f"record_idx={idx}: Arm G quality_delta={rec.get('quality_delta')} != frozen {spec['delta']}"
+                    )
             if not ok:
-                if rec.get("rho_min_u2") is not None:
-                    ver_failures.append(f"record_idx={idx}: failed plan must have rho_min_u2=None")
+                if rec.get("rho_min_u1") is not None or rec.get("rho_min_u2") is not None or rec.get("l1_target_error") is not None:
+                    ver_failures.append(f"record_idx={idx}: failed plan must have rho_min_u1/u2 and l1_target_error = None")
                 for sk in SUITE_KEYS:
                     if float(rec.get("survival_rates", {}).get(sk, -1.0)) != 0.0:
                         ver_failures.append(f"record_idx={idx}: failed plan must score 0.0 on {sk}")
@@ -535,6 +593,22 @@ def verify_evaluation_records(
                     q_mat[idx, fid_to_col[str(item["food_id"])]] = int(item["quantity"])
                 if abs(float(ver["objective_a"]) - float(rec["independent_objective_a"])) > 1e-4:
                     ver_failures.append(f"record_idx={idx}: objective_a parity drift")
+                if abs(float(ver["independent_objective"]) - float(rec["independent_objective"])) > 1e-4:
+                    ver_failures.append(f"record_idx={idx}: complete independent_objective parity drift")
+                for rkey in ("rho_min_u1", "rho_min_u2"):
+                    if rec.get(rkey) is None or abs(float(ver[rkey]) - float(rec[rkey])) > 1e-6:
+                        ver_failures.append(f"record_idx={idx}: {rkey} mismatch stored={rec.get(rkey)} vs indep={ver.get(rkey)}")
+                if ver.get("l1_target_error") is None and rec.get("l1_target_error") is not None:
+                    ver_failures.append(f"record_idx={idx}: l1_target_error expected None")
+                elif ver.get("l1_target_error") is not None:
+                    if rec.get("l1_target_error") is None or abs(float(ver["l1_target_error"]) - float(rec["l1_target_error"])) > 1e-6:
+                        ver_failures.append(f"record_idx={idx}: l1_target_error mismatch stored={rec.get('l1_target_error')} vs indep={ver.get('l1_target_error')}")
+                if short_arm == "G":
+                    ref_rec = rec.get("reference_record") or {}
+                    ref_vb = ind.verify_basket(ref_rec["basket"], food_rows, st, str(rec["dietary_mode"]))
+                    exp_qlim = float(ref_vb["objective_a"]) + float(spec["delta"]) * max(abs(float(ref_vb["objective_a"])), 1.0)
+                    if rec.get("quality_bound_limit") is None or abs(float(rec["quality_bound_limit"]) - exp_qlim) > 1e-4:
+                        ver_failures.append(f"record_idx={idx}: Arm G quality_bound_limit mismatch stored={rec.get('quality_bound_limit')} vs {exp_qlim}")
 
         for sk in SUITE_KEYS:
             _, recomputed = ind.evaluate_baskets_vectorized(q_mat, s2_list, nom_valid, npz[sk])

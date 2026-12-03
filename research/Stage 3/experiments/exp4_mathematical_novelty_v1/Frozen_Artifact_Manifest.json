@@ -1,6 +1,6 @@
 {
   "experiment_id": "exp4_mathematical_novelty_v1",
-  "frozen_utc": "2026-12-03T01:47:58.378943+00:00",
+  "frozen_utc": "2026-12-03T02:04:18.094282+00:00",
   "status": "LOCKED_EVALUATION_INFRASTRUCTURE_READY_AWAITING_AUTHORIZATION",
   "e4_artifacts_sha256": {
     "Calibration_Results.json": {
@@ -64,8 +64,8 @@
       "sha256": "b6b053e2e4df7db9c3efdf66c198af3e7502f66dc21b382e9dab9e0df2bcd5c6"
     },
     "Locked_Evaluation_Handover.md": {
-      "bytes": 6968,
-      "sha256": "bb6505e7dffd7e534ecb216060f0c9e61e414486a393adb9f47f765a05076bae"
+      "bytes": 7372,
+      "sha256": "358e8997289b0cae9b3d70cbdf37f65673ef755f423f3327fdee22fa9d0f63d9"
     },
     "Mathematical_Specification.md": {
       "bytes": 2186,
@@ -148,20 +148,20 @@
       "sha256": "e3cda41d1295c060e79466681bf3ccfd010ee5143310dad0c764563ee7c3bc2b"
     },
     "run_e4_evaluation.py": {
-      "bytes": 26007,
-      "sha256": "15e96222b6e6e2cc263c5a9de2c96cd594acbb0b94a233de557be290ceab7b13"
+      "bytes": 32049,
+      "sha256": "87966f61f5f3812675f8313eb66ce14ad136c105794c2003ac9375beae549bdd"
     },
     "tests/test_e4_evaluation.py": {
-      "bytes": 27309,
-      "sha256": "d7f13b2aaeaaf2e2a2bbef20309cc8cf63ab2115c84922c44035a737609a0ad8"
+      "bytes": 31615,
+      "sha256": "e817bd686da56012b93bbb3261c4e0d84b86a9dc77bbce3d59af2cbe842d534a"
     },
     "tests/test_e4_math.py": {
       "bytes": 13179,
       "sha256": "e8f29f90db7daa9aca7f4baf55d7eba2c19ffcffde4ea9e25694cc097ca68d72"
     },
     "verify_e4_evaluation.py": {
-      "bytes": 28134,
-      "sha256": "8219bb6e2207b752997607fa7bfdd37d0a1c12994ffdad914de44fb1f941c638"
+      "bytes": 32611,
+      "sha256": "a67a3404ea62d268acce3619cd1d783be11cae899c1409dfcf0ca16d12cceded"
     }
   },
   "external_source_and_catalog_bindings_sha256": {
