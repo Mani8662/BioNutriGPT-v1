@@ -17,6 +17,7 @@ class SolverResult:
     message: str = ""
     solver_calls: int = 1
     deadline_overrun_seconds: float = 0.0
+    stage_timings: Mapping[str, float] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -34,6 +35,7 @@ class RequestResult:
     deadline_overrun_seconds: float = 0.0
     serialization_seconds: float = 0.0
     serialized_response: str | None = None
+    stage_timings: Mapping[str, float] = field(default_factory=dict)
 
 
 def allocation_weights(pool_count: int) -> tuple[float,...]:
@@ -111,6 +113,7 @@ def run_request(*, build_pools: Callable[[], Sequence[Sequence[str]]],
                 fractions: Sequence[float] | None = None,
                 require_full_terminal: bool = False,
                 request_start_time: float | None = None,
+                initial_stage_timings: Mapping[str, float] | None = None,
                 clock: Callable[[],float] = monotonic) -> RequestResult:
     """Clock begins before selection. No result completed after deadline is accepted.
 
@@ -126,12 +129,24 @@ def run_request(*, build_pools: Callable[[], Sequence[Sequence[str]]],
     effective_full_ids=set(full_foods)-{fid for fid,q in (locked_quantities or {}).items() if q==0}
     calls=0; attempted=[]; last_status=None; full_solver_invoked=False
     worker_events=[];worker_overruns=[]
+    timings: dict[str, float] = {k: float(v) for k, v in (initial_stage_timings or {}).items()}
+    timings.setdefault("worker_startup_s", 0.0)
+    timings.setdefault("matrix_build_s", 0.0)
+    timings.setdefault("milp_s", 0.0)
+    timings.setdefault("extraction_s", 0.0)
+    timings.setdefault("ipc_and_teardown_s", 0.0)
+    timings.setdefault("os_termination_overhead_s", 0.0)
+    timings.setdefault("worker_result_overhead_s", 0.0)
+    timings.setdefault("verification_s", 0.0)
+    timings.setdefault("serialization_s", 0.0)
+    timings.setdefault("parent_finalization_overhead_s", 0.0)
     def result(status:str) -> RequestResult:
         now=clock()
         return RequestResult(status,bank.best_basket if status=="accepted" else None,
             bank.best_objective if status=="accepted" else None,calls,now-start,
             tuple(attempted),tuple(bank.rejections),tuple(bank.warnings),
-            tuple(worker_events),tuple(worker_overruns),max(0.,now-deadline))
+            tuple(worker_events),tuple(worker_overruns),max(0.,now-deadline),
+            stage_timings=dict(timings))
     def finish(status:str) -> RequestResult:
         """Serialize successes and failures within the charged request clock."""
         serialize_start=clock()
@@ -139,8 +154,11 @@ def run_request(*, build_pools: Callable[[], Sequence[Sequence[str]]],
         if clock()>=deadline and status!="deadline_exceeded":
             status="deadline_exceeded"
             payload=finalize_response(result(status)) if finalize_response is not None else None
-        return replace(result(status),serialization_seconds=clock()-serialize_start,
-                       serialized_response=payload)
+        ser_s=clock()-serialize_start
+        timings["serialization_s"]=round(timings.get("serialization_s",0.0)+ser_s,6)
+        timings["parent_finalization_overhead_s"]=round(timings["verification_s"]+timings["serialization_s"],6)
+        return replace(result(status),serialization_seconds=ser_s,
+                       serialized_response=payload,stage_timings=dict(timings))
     if arm_id not in {"full_A","full_C","reduced_C","adaptive_C"}:
         raise ValueError("unknown comparator arm")
     if require_inventory:
@@ -190,6 +208,9 @@ def run_request(*, build_pools: Callable[[], Sequence[Sequence[str]]],
         calls+=candidate.solver_calls
         worker_events.append(candidate.message)
         worker_overruns.append(candidate.deadline_overrun_seconds)
+        for tk in ("worker_startup_s","matrix_build_s","milp_s","extraction_s","ipc_and_teardown_s","os_termination_overhead_s"):
+            timings[tk]=round(timings[tk]+float(candidate.stage_timings.get(tk,0.0)),6)
+        timings["worker_result_overhead_s"]=round(max(timings["worker_result_overhead_s"],float(candidate.stage_timings.get("worker_result_overhead_s",0.0))),6)
         full_solver_invoked = full_solver_invoked or (candidate.solver_calls==1 and
             set(pool) in (effective_full_ids,set(full_foods)))
         # A candidate arriving after the worker cutoff is late for this solve.
@@ -203,7 +224,9 @@ def run_request(*, build_pools: Callable[[], Sequence[Sequence[str]]],
         if candidate.message.startswith("termination_unconfirmed"):
             bank.rejections.append("termination_unconfirmed")
             break
+        t_ver0=clock()
         bank.consider(candidate,pool)
+        timings["verification_s"]=round(timings["verification_s"]+(clock()-t_ver0),6)
         if clock()>=deadline:
             return finish("deadline_exceeded")
         if bank.best_basket is not None and index==len(pools)-1:
@@ -212,7 +235,10 @@ def run_request(*, build_pools: Callable[[], Sequence[Sequence[str]]],
         return finish("deadline_exceeded")
     if bank.best_basket is not None:
         # Final independent check is charged to the same clock.
-        if not independent_verify(bank.best_basket) or clock()>=deadline:
+        t_fver0=clock()
+        final_ok=independent_verify(bank.best_basket)
+        timings["verification_s"]=round(timings["verification_s"]+(clock()-t_fver0),6)
+        if not final_ok or clock()>=deadline:
             return finish("deadline_exceeded" if clock()>=deadline else "final_verification_failed")
         return finish("accepted")
     return finish(classify_failure(solver_status=last_status,full_catalog_attempted=full_solver_invoked))

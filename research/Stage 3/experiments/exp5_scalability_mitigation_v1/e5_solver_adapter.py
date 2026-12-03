@@ -226,37 +226,73 @@ def solve_worker(context: FullContext, pool_ids: tuple[str,...], arm_id: str,
     """Leave measured time for extraction and IPC before worker cutoff."""
     if worker_result_reserve_seconds<=0:
         raise ValueError("positive measured worker result reserve required")
+    t_mat0=monotonic()
     bundle=build_e3_matrix(context,pool_ids,arm_id)
+    matrix_build_s=max(0.0,monotonic()-t_mat0)
     remaining=deadline-monotonic()-worker_result_reserve_seconds
-    if remaining<=0:return SolverResult(1,None,message="deadline_before_milp",solver_calls=0)
+    if remaining<=0:
+        return SolverResult(1,None,message="deadline_before_milp",solver_calls=0,
+                            stage_timings={"matrix_build_s":round(matrix_build_s,6)})
     signal_solver_start()
     remaining=deadline-monotonic()-worker_result_reserve_seconds
-    if remaining<=0:return SolverResult(1,None,message="deadline_before_milp",solver_calls=0)
+    if remaining<=0:
+        return SolverResult(1,None,message="deadline_before_milp",solver_calls=0,
+                            stage_timings={"matrix_build_s":round(matrix_build_s,6)})
+    t_milp0=monotonic()
     res=milp(c=bundle.c,integrality=bundle.integrality,bounds=bundle.bounds,
              constraints=bundle.constraints,options={"time_limit":remaining,
                 "mip_rel_gap":e3.MIP_REL_GAP,"presolve":True,"disp":False})
+    t_milp1=monotonic()
+    milp_s=max(0.0,t_milp1-t_milp0)
     basket=None;m=len(pool_ids)
     if res.x is not None and len(res.x)>=m and np.isfinite(res.x[:m]).all():
         raw=res.x[:m]
         if np.all(np.abs(raw-np.rint(raw))<=1e-5):
             basket={fid:int(round(float(q))) for fid,q in zip(pool_ids,raw) if q>=.5}
     objective=float(res.fun) if getattr(res,"fun",None) is not None and isfinite(float(res.fun)) else None
+    t_ext1=monotonic()
+    extraction_s=max(0.0,t_ext1-t_milp1)
     return SolverResult(int(res.status) if res.status is not None else None,basket,objective,
-                        str(getattr(res,"message","")),1)
+                        str(getattr(res,"message","")),1,
+                        stage_timings={
+                            "matrix_build_s":round(matrix_build_s,6),
+                            "milp_s":round(milp_s,6),
+                            "extraction_s":round(extraction_s,6),
+                            "worker_sent_monotonic":t_ext1,
+                        })
 
 
 def watchdog_solve(context: FullContext, pool: tuple[str,...], arm_id: str,
                    allowance: float, worker_result_reserve_seconds: float) -> SolverResult:
     outcome=run_with_watchdog(solve_worker,(context,pool,arm_id,worker_result_reserve_seconds),
                               deadline=monotonic()+allowance)
+    w_timings=dict(outcome.stage_timings or {})
     if outcome.status=="completed" and isinstance(outcome.value,SolverResult):
         value=outcome.value
+        v_timings=dict(value.stage_timings or {})
+        ext_s=float(v_timings.get("extraction_s",0.0))
+        ipc_teardown_s=float(w_timings.get("ipc_and_teardown_s",0.0))
+        merged={
+            "worker_startup_s":float(w_timings.get("worker_startup_s",0.0)),
+            "matrix_build_s":float(v_timings.get("matrix_build_s",0.0)),
+            "milp_s":float(v_timings.get("milp_s",0.0)),
+            "extraction_s":ext_s,
+            "ipc_and_teardown_s":ipc_teardown_s,
+            "os_termination_overhead_s":float(w_timings.get("os_termination_overhead_s",0.0)),
+            "worker_result_overhead_s":round(ext_s+ipc_teardown_s,6),
+        }
         return SolverResult(value.status_code,value.basket,value.claimed_objective,
                             "completed:"+value.message,value.solver_calls,
-                            outcome.deadline_overrun_seconds)
+                            outcome.deadline_overrun_seconds,merged)
     return SolverResult(1,None,message=outcome.status+":"+str(outcome.error or ""),
                         solver_calls=outcome.solver_calls,
-                        deadline_overrun_seconds=outcome.deadline_overrun_seconds)
+                        deadline_overrun_seconds=outcome.deadline_overrun_seconds,
+                        stage_timings={
+                            "worker_startup_s":float(w_timings.get("worker_startup_s",0.0)),
+                            "ipc_and_teardown_s":float(w_timings.get("ipc_and_teardown_s",0.0)),
+                            "os_termination_overhead_s":float(w_timings.get("os_termination_overhead_s",0.0)),
+                            "worker_result_overhead_s":float(w_timings.get("ipc_and_teardown_s",0.0)),
+                        })
 
 
 def pools_for_arm(full_ids: Sequence[str], arm_id: str,
@@ -309,12 +345,17 @@ def execute_e5_request(stage2_input: Mapping[str,Any], food_rows: Sequence[Mappi
             or not 0 < finalization_reserve_seconds < budget_seconds):
         raise RuntimeError("measured worker and finalization reserves must be explicitly supplied before execution")
     start=monotonic()
+    preprocessing_s=0.0
+    ranking_s=0.0
     try:
+        t_prep0=monotonic()
         context=prepare_full_context(stage2_input,food_rows,dietary_mode,policy=policy,
             allow_zero_dairy=allow_zero_dairy,excluded_ids=excluded_ids,
             locked_quantities=locked_quantities,preferred_ids=preferred_ids)
         verifier=FullVerifier(context.foods,stage2_input,dietary_mode,context.excluded_ids,
                               context.locked_quantities,allow_zero_dairy)
+        preprocessing_s=max(0.0,monotonic()-t_prep0)
+        t_rank0=monotonic()
         if arm_id in {"full_A","full_C"}:
             pools=pools_for_arm(tuple(context.foods),arm_id)
         else:
@@ -326,11 +367,14 @@ def execute_e5_request(stage2_input: Mapping[str,Any], food_rows: Sequence[Mappi
                 core_ids=core_ids,category_minimum={c:int(lo) for c,(lo,_) in cats.items() if lo>0})
             rank=rank_candidates(tuple(context.foods.values()),context.rows,req)
             pools=pools_for_arm(tuple(context.foods),arm_id,rank,pool_sizes)
+        ranking_s=max(0.0,monotonic()-t_rank0)
     except (StructuralFailure,ValueError,KeyError,TypeError) as exc:
         elapsed=monotonic()-start
         status="deadline_exceeded" if elapsed>=budget_seconds else "structural:preflight_failure"
         return _serialize_preflight_failure(
-            RequestResult(status,None,None,0,elapsed,(),(str(exc),)),start,budget_seconds)
+            RequestResult(status,None,None,0,elapsed,(),(str(exc),),
+                          stage_timings={"preprocessing_s":round(preprocessing_s,6),"ranking_s":round(ranking_s,6)}),
+            start,budget_seconds)
     return run_request(build_pools=lambda:pools,
         solve=lambda pool,allow:watchdog_solve(context,pool,arm_id,allow,
                                               worker_result_reserve_seconds),
@@ -342,4 +386,5 @@ def execute_e5_request(stage2_input: Mapping[str,Any], food_rows: Sequence[Mappi
         finalize_response=lambda result:json.dumps(asdict(result),sort_keys=True),
         fractions=allocation_weights(len(pools)),require_full_terminal=arm_id=="adaptive_C",
         request_start_time=start,budget_seconds=budget_seconds,
-        reserve_seconds=finalization_reserve_seconds)
+        reserve_seconds=finalization_reserve_seconds,
+        initial_stage_timings={"preprocessing_s":round(preprocessing_s,6),"ranking_s":round(ranking_s,6)})

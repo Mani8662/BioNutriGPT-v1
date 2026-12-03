@@ -5,10 +5,10 @@ best-effort OS process control, not a hard real-time guarantee.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from multiprocessing import get_context
 from time import monotonic
-from typing import Any, Callable
+from typing import Any, Callable, Mapping
 
 
 @dataclass(frozen=True)
@@ -20,6 +20,7 @@ class WorkerOutcome:
     deadline_overrun_seconds: float
     error: str | None = None
     termination_confirmed: bool = True
+    stage_timings: Mapping[str, float] = field(default_factory=dict)
 
 
 def _entry(conn: Any, task: Callable[...,Any], args: tuple[Any,...], deadline: float) -> None:
@@ -48,6 +49,7 @@ def run_with_watchdog(task: Callable[...,Any], args: tuple[Any,...], *,
     parent,child=ctx.Pipe(duplex=False)
     process=ctx.Process(target=_entry,args=(child,task,args,deadline),daemon=True)
     calls=0;value=None;status="worker_deadline";error=None;terminated=True
+    first_msg_t=None;ipc_recv_t=None;os_term_s=0.0
     try:
         process.start()
         child.close()
@@ -63,15 +65,19 @@ def run_with_watchdog(task: Callable[...,Any], args: tuple[Any,...], *,
                 status="worker_exited_without_result"
                 break
             if kind=="solver_start":
+                if first_msg_t is None:
+                    first_msg_t=clock()
                 calls+=1
                 if calls>1:
                     status="multiple_solver_calls_in_worker"
                     break
                 continue
             if kind=="result":
-                value=payload;status="completed" if clock()<deadline else "late_result"
+                ipc_recv_t=clock()
+                value=payload;status="completed" if ipc_recv_t<deadline else "late_result"
                 break
             if kind=="error":
+                ipc_recv_t=clock()
                 status="worker_error";error=payload
                 break
     except (OSError,ValueError) as exc:
@@ -81,11 +87,13 @@ def run_with_watchdog(task: Callable[...,Any], args: tuple[Any,...], *,
             join_budget=min(0.5,max(0.05,deadline-clock()))
             process.join(timeout=join_budget)
         if process.pid is not None and process.is_alive():
+            t_term0=clock()
             process.terminate()
             process.join(timeout=0.25)
             if process.is_alive():
                 process.kill()
                 process.join(timeout=0.25)
+            os_term_s=max(0.0,clock()-t_term0)
             terminated=not process.is_alive()
         parent.close()
         child.close()
@@ -96,4 +104,12 @@ def run_with_watchdog(task: Callable[...,Any], args: tuple[Any,...], *,
         value=None
     if not terminated:
         status="termination_unconfirmed";value=None
-    return WorkerOutcome(status,value,calls,end-start,max(0.,end-deadline),error,terminated)
+    startup_s=max(0.0,(first_msg_t-start) if first_msg_t is not None else (end-start))
+    ipc_teardown_s=max(0.0,(end-ipc_recv_t) if ipc_recv_t is not None else 0.0)
+    timings={
+        "worker_startup_s": round(startup_s,6),
+        "ipc_and_teardown_s": round(ipc_teardown_s,6),
+        "os_termination_overhead_s": round(os_term_s,6),
+        "ipc_recv_monotonic": ipc_recv_t if ipc_recv_t is not None else end,
+    }
+    return WorkerOutcome(status,value,calls,end-start,max(0.,end-deadline),error,terminated,timings)

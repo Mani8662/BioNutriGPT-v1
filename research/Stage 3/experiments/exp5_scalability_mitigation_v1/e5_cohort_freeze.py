@@ -193,6 +193,41 @@ def deterministic_hash_order(seqns: set[int], seed: int = E5_COHORT_SEED) -> lis
     )
 
 
+def align_features_and_flags(
+    elig_df: pd.DataFrame,
+    flags: pd.DataFrame,
+    target_ids: list[int],
+    pp_state: Any,
+    pp: Any,
+    feature_cols: list[str],
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Align features and missingness flags strictly by exact SEQN order."""
+    ordered_ids = [int(s) for s in target_ids]
+    elig_by_seqn = elig_df.copy()
+    elig_by_seqn["SEQN"] = elig_by_seqn["SEQN"].astype(int)
+    elig_by_seqn = elig_by_seqn.set_index("SEQN", drop=False)
+
+    flags_by_seqn = flags.loc[elig_df.index].copy()
+    flags_by_seqn.index = elig_df["SEQN"].astype(int).values
+
+    sub_df = elig_by_seqn.loc[ordered_ids].reset_index(drop=True)
+    flags_aligned = flags_by_seqn.loc[ordered_ids].reset_index(drop=True)
+    assert list(sub_df["SEQN"].astype(int)) == ordered_ids
+    assert list(flags_by_seqn.loc[ordered_ids].index.astype(int)) == ordered_ids
+
+    cont = sub_df[pp_state.base_continuous_cols].astype(float)
+    mat = pd.concat(
+        [
+            cont,
+            pp.add_clinical_features(cont),
+            pp.encode_binary_and_nominal(sub_df, pp_state.binary_modes, pp_state.nominal_modes),
+            flags_aligned,
+        ],
+        axis=1,
+    )[feature_cols]
+    return sub_df, mat
+
+
 def freeze_e5_cohorts(
     *,
     authorized: bool = False,
@@ -200,16 +235,28 @@ def freeze_e5_cohorts(
     root: Path = WORKTREE_ROOT,
     e4_ids_path: Path | None = None,
     local_dir: Path | None = None,
+    manifest_dir: Path | None = None,
 ) -> dict[str, Any]:
-    """Gated deterministic freeze of 5 pilot + 20 development + 100 evaluation adults into EXP5_LOCAL."""
+    """Immutable, fingerprint-bound freeze of 5 pilot + 20 dev + 100 eval adults into EXP5_LOCAL."""
     if not authorized:
         raise PermissionError("E5 cohort freezing requires explicit authorized=True")
+
+    ld = local_dir or EXP5_LOCAL
+    md = manifest_dir or EXP_DIR
+    p_ids_file = ld / "e5_frozen_cohort_ids_LOCAL.json"
+    p_pilot = ld / "e5_pilot_cases_LOCAL.json"
+    p_calib = ld / "e5_calib_cases_LOCAL.json"
+    p_eval = ld / "e5_eval_cases_LOCAL.json"
+    p_manifest = md / "E5_Cohort_Freeze_Manifest.json"
+
+    for existing in (p_ids_file, p_pilot, p_calib, p_eval, p_manifest):
+        if existing.exists():
+            raise FileExistsError(f"Immutable E5 cohort artifact already exists: {existing}")
 
     pre = verify_e4_reservations_and_pool(root=root, e4_ids_path=e4_ids_path)
     if not pre["gate_ready"]:
         raise RuntimeError(f"E5 cohort gate closed: {pre['reason']}")
 
-    ld = local_dir or EXP5_LOCAL
     ld.mkdir(parents=True, exist_ok=True)
     ids_p = e4_ids_path or (EXP4_LOCAL / "frozen_cohort_ids_LOCAL.json")
     e4_obj = json.loads(ids_p.read_text(encoding="utf-8"))
@@ -233,17 +280,7 @@ def freeze_e5_cohorts(
     pp_state = pp.PreprocessorState(**{f.name: artifacts[f.name] for f in fields(pp.PreprocessorState)})
 
     def _build_cases(target_ids: list[int]) -> list[dict[str, Any]]:
-        sub_df = elig_df[elig_df["SEQN"].isin(target_ids)].set_index("SEQN").loc[target_ids].reset_index()
-        cont = sub_df[pp_state.base_continuous_cols].astype(float)
-        mat = pd.concat(
-            [
-                cont,
-                pp.add_clinical_features(cont),
-                pp.encode_binary_and_nominal(sub_df, pp_state.binary_modes, pp_state.nominal_modes),
-                flags.loc[elig_df[elig_df["SEQN"].isin(target_ids)].index].reset_index(drop=True),
-            ],
-            axis=1,
-        )[list(s2.FEATURE_COLS)]
+        sub_df, mat = align_features_and_flags(elig_df, flags, target_ids, pp_state, pp, list(s2.FEATURE_COLS))
         tmp_out = ld / "_tmp_stage2_dossier.json"
         os.environ["BIONUTRIGPT_STAGE2_JSON"] = str(tmp_out)
         cases = []
@@ -271,11 +308,6 @@ def freeze_e5_cohorts(
     calib_cases = _build_cases(calib_ids)
     eval_cases = _build_cases(eval_ids)
 
-    p_ids_file = ld / "e5_frozen_cohort_ids_LOCAL.json"
-    p_pilot = ld / "e5_pilot_cases_LOCAL.json"
-    p_calib = ld / "e5_calib_cases_LOCAL.json"
-    p_eval = ld / "e5_eval_cases_LOCAL.json"
-
     p_ids_file.write_text(
         json.dumps(
             {
@@ -293,14 +325,17 @@ def freeze_e5_cohorts(
     p_calib.write_text(json.dumps(calib_cases, indent=2), encoding="utf-8")
     p_eval.write_text(json.dumps(eval_cases, indent=2), encoding="utf-8")
 
-    return {
+    manifest = {
         "experiment_id": "exp5_scalability_mitigation_v1",
+        "immutable": True,
         "seed": seed,
         "pilot_adults": len(pilot_cases),
         "calib_adults": len(calib_cases),
         "eval_adults": len(eval_cases),
         "overlap_pilot_calib_eval_vs_hist_e4": 0,
         "e4_outcomes_accessed": False,
+        "temporal_clean_sha256": _sha256_file(root / "Stage 1/Data/stage1_repaired_v2/temporal_clean.csv"),
+        "e4_ids_sha256": _sha256_file(ids_p),
         "restricted_local_sha256": {
             "e5_frozen_cohort_ids_LOCAL.json": _sha256_file(p_ids_file),
             "e5_pilot_cases_LOCAL.json": _sha256_file(p_pilot),
@@ -308,6 +343,8 @@ def freeze_e5_cohorts(
             "e5_eval_cases_LOCAL.json": _sha256_file(p_eval),
         },
     }
+    p_manifest.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    return manifest
 
 
 if __name__ == "__main__":
