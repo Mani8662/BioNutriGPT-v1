@@ -888,3 +888,213 @@ def test_unconfirmed_termination_blocks_replacement_and_init_reconciliation(monk
     assert rep_rec["initialization_solver_calls"] == 1
     assert rep_rec["total_computational_milp_calls"] == 61
     assert rep_rec["workload_reconciliation"]["reconciled"] is True
+
+
+def test_rank_candidates_exact_equivalence_against_reference():
+    """Verify optimized rank_candidates() matches reference O(N^3) bit-for-bit across seeds, ties, locks, and sizes."""
+    from math import isfinite
+    from random import Random
+    from e5_core import CanonicalRow, SelectionRequest, eligible_foods, nested_pools, rank_candidates
+
+    def _reference_rank_candidates(foods, rows, request, top_k=2):
+        elig = eligible_foods(foods, request)
+        ids = {f.food_id for f in elig}
+        targets = {fid: set() for fid in ids}
+        nutrition_score = {fid: 0.0 for fid in ids}
+        row_top_ids = {}
+        for row in rows:
+            rho = 0.045 if row.is_energy else 0.05
+            ordered = sorted(ids, key=lambda fid: ((row.a[fid] + rho * row.d2[fid]) / row.scale, fid))
+            denom = max(len(ordered) - 1, 1)
+            for pos, fid in enumerate(ordered):
+                nutrition_score[fid] += (len(ordered) - 1 - pos) / denom
+            row_top_ids[row.name] = frozenset(ordered[:top_k])
+            for fid in ordered[:top_k]:
+                targets[fid].add(row.name)
+        by_id = {f.food_id: f for f in elig}
+        mandatory = (
+            request.core_ids | request.locked_ids | {fid for fid, q in (request.locked_quantities or {}).items() if q > 0}
+        ) & ids
+        selected = list(sorted(mandatory))
+        for category, minimum in sorted((request.category_minimum or {}).items()):
+            while sum(by_id[fid].category == category for fid in selected) < minimum:
+                options = [f for f in elig if f.category == category and f.food_id not in selected]
+                selected.append(
+                    min(options, key=lambda f: (-len(targets[f.food_id]), -nutrition_score[f.food_id], f.food_id)).food_id
+                )
+        mandatory_prefix_len = len(selected)
+        covered = set().union(*(targets[fid] for fid in selected)) if selected else set()
+        sources = {by_id[fid].source for fid in selected}
+        while len(selected) < len(elig):
+            remaining = [f for f in elig if f.food_id not in selected]
+            nxt = min(
+                remaining,
+                key=lambda f: (
+                    -len(targets[f.food_id] - covered),
+                    -(f.source not in sources),
+                    -nutrition_score[f.food_id],
+                    -(f.food_id in request.preferred_ids),
+                    f.food_id,
+                ),
+            )
+            selected.append(nxt.food_id)
+            covered.update(targets[nxt.food_id])
+            sources.add(nxt.source)
+        return tuple(selected), mandatory_prefix_len, row_top_ids
+
+    cats = ["cereal_grain", "dal_pulse", "vegetable_sabzi", "dairy", "non_veg_protein"]
+    srcs = ["src_a", "src_b", "src_c", "src_d"]
+    for seed, n_foods, n_rows, size_sets in [
+        (11, 18, 8, ((3,), (5, 10))),
+        (22, 95, 25, ((80,), (40, 80))),
+        (33, 420, 36, ((80,), (160,), (80, 160), (160, 320))),
+    ]:
+        rng = Random(seed)
+        foods = []
+        for i in range(n_foods):
+            fid = f"food_{i:04d}"
+            # Include deliberate exact ties on nutrients
+            val = float((i % 7) * 10.0) if i % 3 == 0 else round(rng.uniform(1.0, 100.0), 2)
+            foods.append(
+                Food(
+                    food_id=fid,
+                    category=cats[i % len(cats)],
+                    dietary_type="non_vegetarian" if i % 9 == 0 else "vegetarian",
+                    source=srcs[i % len(srcs)],
+                    nutrients={"n0": val, "n1": round(rng.uniform(0.0, 50.0), 2)},
+                )
+            )
+        rows = []
+        for r_idx in range(n_rows):
+            a_map = {f.food_id: round(float(f.nutrients["n0"]) + (r_idx % 3), 3) for f in foods}
+            d2_map = {f.food_id: round(0.1 * a_map[f.food_id], 3) for f in foods}
+            rows.append(CanonicalRow(f"row_{r_idx}", a_map, d2_map, 100.0, 10.0 + r_idx, is_energy=(r_idx == 0)))
+        req = SelectionRequest(
+            dietary_mode="pure_vegetarian",
+            active_nutrients=frozenset({"n0", "n1"}),
+            excluded_ids=frozenset({"food_0001"}),
+            locked_ids=frozenset({"food_0002"}),
+            locked_quantities={"food_0002": 2, "food_0003": 0, "food_0004": 1},
+            preferred_ids=frozenset({"food_0005", "food_0007", "food_0012"}),
+            core_ids=frozenset({"food_0006"}),
+            category_minimum={"cereal_grain": 1, "dal_pulse": 1, "vegetable_sabzi": 2, "dairy": 1},
+        )
+        got = rank_candidates(foods, rows, req, top_k=2)
+        ref_ids, ref_mp, ref_top = _reference_rank_candidates(foods, rows, req, top_k=2)
+        assert got.ordered_ids == ref_ids
+        assert got.mandatory_prefix_len == ref_mp
+        assert dict(got.row_top_ids) == ref_top
+        for sz in size_sets:
+            if sz[0] >= got.mandatory_prefix_len:
+                assert nested_pools(got, sz) == nested_pools(
+                    type(got)(ref_ids, ref_mp, ref_top),
+                    sz,
+                )
+
+
+def test_insufficient_recovery_time_prevents_doomed_respawn(monkeypatch):
+    """Verify worker recovery is skipped cleanly (no doomed spawn/uncertain init) when remaining < min cold start."""
+    from e5_watchdog import PersistentWorker
+
+    pw = PersistentWorker()
+    pw.generation = 1
+    pw._ready = False
+    pw.cold_start_history.append(
+        {"worker_generation": 1, "reason": "initial_launch", "ready": True, "cold_start_total_s": 14.0, "initialization_solver_calls": 1}
+    )
+    monkeypatch.setattr(pw, "start", lambda *a, **k: pytest.fail("doomed respawn must not be attempted"))
+    out = pw.run_task(lambda *a, **k: None, (), deadline=1e99 if False else ( __import__("time").monotonic() + 3.0), recover_before_run=True)
+    assert out.status == "worker_unavailable_insufficient_recovery_time"
+    assert out.termination_confirmed is True
+    assert pw.uncertain_initialization_attempts == 0
+
+
+def test_calibration_prerequisites_provenance_ceilings_and_resume_verification(tmp_path):
+    """Verify calibration gate, amended-pilot provenance binding, call ceilings, and resume fingerprint checks."""
+    import hashlib
+
+    root = tmp_path / "repo"
+    exp_dir = root / "research" / "Stage 3" / "experiments" / "exp5_scalability_mitigation_v1"
+    e3_exp_dir = root / "research" / "Stage 3" / "experiments" / "exp3_catalog_scalability_v1"
+    local_dir = tmp_path / "exp5_local"
+    e3_local_dir = tmp_path / "exp3_local"
+    for d in (exp_dir / "runs" / "amended_ok", e3_exp_dir, local_dir, e3_local_dir / "catalogs"):
+        d.mkdir(parents=True, exist_ok=True)
+
+    def _w(path: Path, obj) -> str:
+        raw_b = json.dumps(obj, indent=2).encode("utf-8")
+        path.write_bytes(raw_b)
+        return hashlib.sha256(raw_b).hexdigest()
+
+    pilot_ids = [95001 + i for i in range(5)]
+    cal_ids = [96001 + i for i in range(20)]
+    ev_ids = [97001 + i for i in range(100)]
+    e4_ids_p = tmp_path / "e4_ids.json"
+    _w(e4_ids_p, {"historical_excluded_seqns_sorted": [60001], "calib_seqns_sorted": [70001], "eval_seqns_sorted": [71001]})
+    h_ids = _w(local_dir / "e5_frozen_cohort_ids_LOCAL.json", {"pilot_seqns_sorted": pilot_ids, "calib_seqns_sorted": cal_ids, "eval_seqns_sorted": ev_ids})
+    h_p = _w(local_dir / "e5_pilot_cases_LOCAL.json", [{"SEQN": i} for i in pilot_ids])
+    h_c = _w(local_dir / "e5_calib_cases_LOCAL.json", [{"SEQN": i} for i in cal_ids])
+    h_e = _w(local_dir / "e5_eval_cases_LOCAL.json", [{"SEQN": i} for i in ev_ids])
+    h_cm = _w(
+        exp_dir / "E5_Cohort_Freeze_Manifest.json",
+        {"restricted_local_sha256": {"e5_frozen_cohort_ids_LOCAL.json": h_ids, "e5_pilot_cases_LOCAL.json": h_p, "e5_calib_cases_LOCAL.json": h_c, "e5_eval_cases_LOCAL.json": h_e}},
+    )
+    h_cmax = _w(e3_local_dir / "catalogs" / "C_max.json", [{"food_id": f"f{i}"} for i in range(670)])
+    _w(e3_exp_dir / "pre_exec_freeze_manifest.json", {"catalog_sha256": {"C_max": h_cmax}})
+
+    ap_sha = _w(
+        exp_dir / "Amended_Pilot_Reserve_Measurement_Report.json",
+        {
+            "pilot_run_id": "amended_ok",
+            "amended_protocol": True,
+            "execution_architecture": "persistent_worker",
+            "overrun_count": 0,
+            "cohort_manifest_digest": h_cm,
+            "catalog_digest": h_cmax,
+            "recommended_worker_result_reserve_seconds": 0.153,
+            "recommended_finalization_reserve_seconds": 0.546,
+        },
+    )
+    _w(exp_dir / "runs" / "amended_ok" / "RUN_COMPLETED_IMMUTABLE.json", {"immutable": True, "report_sha256": ap_sha})
+
+    pre = runner.verify_calibration_prerequisites(
+        root=root, exp_dir=exp_dir, local_dir=local_dir, e3_local_dir=e3_local_dir, e4_ids_path=e4_ids_p, live_historical_check=False
+    )
+    assert pre["all_passed"] is True
+    assert pre["worker_result_reserve_seconds"] == pytest.approx(0.153)
+    assert pre["finalization_reserve_seconds"] == pytest.approx(0.546)
+
+    with pytest.raises(PermissionError, match="authorize-calibration"):
+        runner.run_authorized_calibration(authorized=False)
+
+    # Per-request call ceiling and resume verification on run_gated_phase
+    stage, raw, _ = _fixture_stage_and_foods()
+    mat = make_request_matrix(cal_ids, ev_ids, e4_reserved_ids={70001}, historical_excluded_ids={60001}, reservations_verified=True)
+    # Prospective order differs across participants/modes cleanly
+    first_block = [k.configuration for k in mat.calibration[:6]]
+    assert set(first_block) == {"full_A", "full_C", "fixed_80", "fixed_160", "adaptive_80_160_full", "adaptive_160_320_full"}
+    ncodes = sorted({str(x["nutrient"]) for x in stage["nutrient_constraint_envelope"]})
+    u2_200 = make_u2_tensor([str(r["food_id"]) for r in raw], ncodes, frozen_seed=202612032, draws=200)
+    gate_cal = ExecutionGate(True, True, True, True, True, phase_authorized="calibration")
+
+    def _too_many_calls(*args, **kwargs):
+        return RequestResult("accepted", {"f0": 1}, 1.0, 2, 0.2, (6,), (), serialization_seconds=0.001, serialized_response="{}")
+
+    with pytest.raises(RuntimeError, match="Per-request solver call ceiling"):
+        runner.run_gated_phase(
+            "calibration",
+            gate=gate_cal,
+            matrix=mat,
+            cases_by_id={i: {"stage2_input": stage} for i in cal_ids},
+            catalogs_by_name={"Cmax_670": raw},
+            u2_tensors_by_catalog={"Cmax_670": u2_200},
+            worker_result_reserve_seconds=0.153,
+            finalization_reserve_seconds=0.546,
+            run_id="cal_ceil_test",
+            amended_pilot_provenance=pre["amended_pilot_provenance"],
+            cohort_manifest_digest=pre["cohort_manifest_digest"],
+            require_amended_pilot_provenance=True,
+            local_dir=tmp_path / "cal_local",
+            repo_runs_dir=tmp_path / "cal_runs",
+            request_executor=_too_many_calls,
+        )

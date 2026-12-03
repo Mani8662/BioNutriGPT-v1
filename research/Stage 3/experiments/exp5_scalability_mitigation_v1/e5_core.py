@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from heapq import heapify, heappop
 from math import isfinite
 from typing import Mapping, Sequence
 
@@ -106,7 +107,7 @@ def rank_candidates(foods: Sequence[Food], rows: Sequence[CanonicalRow],
     ids = {f.food_id for f in elig}
     full_ids = {f.food_id for f in foods}
     for row in rows:
-        if set(row.a) != full_ids or set(row.d2) != full_ids:
+        if row.a.keys() != full_ids or row.d2.keys() != full_ids:
             raise StructuralFailure("row_catalog_mismatch", row.name)
     targets: dict[str, set[str]] = {fid: set() for fid in ids}
     nutrition_score: dict[str, float] = {fid: 0.0 for fid in ids}
@@ -124,29 +125,99 @@ def rank_candidates(foods: Sequence[Food], rows: Sequence[CanonicalRow],
         row_top_ids[row.name] = frozenset(ordered[:top_k])
         for fid in ordered[:top_k]:
             targets[fid].add(row.name)
-    by_id = {f.food_id:f for f in elig}
+    by_id = {f.food_id: f for f in elig}
     mandatory = (request.core_ids | request.locked_ids |
-                 {fid for fid,q in (request.locked_quantities or {}).items() if q > 0}) & ids
+                 {fid for fid, q in (request.locked_quantities or {}).items() if q > 0}) & ids
     selected = list(sorted(mandatory))
+    selected_set = set(selected)
+
     # Fill required category slots before global row-coverage greediness.
-    for category, minimum in sorted((request.category_minimum or {}).items()):
-        while sum(by_id[fid].category == category for fid in selected) < minimum:
-            options = [f for f in elig if f.category == category and f.food_id not in selected]
-            if not options:
+    cat_reqs = sorted((request.category_minimum or {}).items())
+    if cat_reqs:
+        cat_counts: dict[str, int] = {}
+        for fid in selected:
+            c = by_id[fid].category
+            cat_counts[c] = cat_counts.get(c, 0) + 1
+        cat_buckets: dict[str, list[str]] = {c: [] for c, _ in cat_reqs}
+        for f in elig:
+            if f.food_id not in selected_set and f.category in cat_buckets:
+                cat_buckets[f.category].append(f.food_id)
+        for category, minimum in cat_reqs:
+            need = minimum - cat_counts.get(category, 0)
+            if need <= 0:
+                continue
+            opts = sorted(
+                cat_buckets[category],
+                key=lambda fid: (-len(targets[fid]), -nutrition_score[fid], fid),
+            )
+            if len(opts) < need:
                 raise StructuralFailure("required_category_absent", category)
-            selected.append(min(options, key=lambda f: (-len(targets[f.food_id]),
-                -nutrition_score[f.food_id], f.food_id)).food_id)
+            chosen_cat = opts[:need]
+            selected.extend(chosen_cat)
+            selected_set.update(chosen_cat)
+
     mandatory_prefix_len = len(selected)
     covered = set().union(*(targets[fid] for fid in selected)) if selected else set()
     sources = {by_id[fid].source for fid in selected}
-    while len(selected) < len(elig):
-        remaining = [f for f in elig if f.food_id not in selected]
-        nxt = min(remaining, key=lambda f: (-len(targets[f.food_id]-covered),
-                   -(f.source not in sources), -nutrition_score[f.food_id],
-                   -(f.food_id in request.preferred_ids), f.food_id))
-        selected.append(nxt.food_id)
-        covered.update(targets[nxt.food_id]);sources.add(nxt.source)
-    return CandidateRanking(tuple(selected),mandatory_prefix_len,row_top_ids)
+
+    # Greedy coverage loop: O(N log N + R * N) exact equivalence, even when S == N distinct sources.
+    remaining_set = ids - selected_set
+    preferred = request.preferred_ids
+    static_order = sorted(
+        remaining_set,
+        key=lambda fid: (-nutrition_score[fid], -(fid in preferred), fid),
+    )
+    food_uncovered: dict[str, set[str]] = {}
+    for fid in remaining_set:
+        unc = targets[fid] - covered
+        if unc:
+            food_uncovered[fid] = set(unc)
+
+    # First item per unseen source in static_order wins all (gain=0, source not in sources) ties for that source.
+    seen_init_sources = set(sources)
+    unseen_heap: list[tuple[float, int, str, str]] = []
+    for fid in static_order:
+        src = by_id[fid].source
+        if src not in seen_init_sources:
+            seen_init_sources.add(src)
+            unseen_heap.append((-nutrition_score[fid], -(fid in preferred), fid, src))
+    heapify(unseen_heap)
+
+    while remaining_set:
+        if food_uncovered:
+            nxt = min(
+                food_uncovered,
+                key=lambda fid: (
+                    -len(food_uncovered[fid]),
+                    -(by_id[fid].source not in sources),
+                    -nutrition_score[fid],
+                    -(fid in preferred),
+                    fid,
+                ),
+            )
+        else:
+            while unseen_heap and (unseen_heap[0][2] not in remaining_set or unseen_heap[0][3] in sources):
+                heappop(unseen_heap)
+            if not unseen_heap:
+                selected.extend(fid for fid in static_order if fid in remaining_set)
+                break
+            _, _, nxt, _ = heappop(unseen_heap)
+
+        selected.append(nxt)
+        remaining_set.remove(nxt)
+        unc_nxt = food_uncovered.pop(nxt, None)
+        if unc_nxt:
+            covered.update(unc_nxt)
+            for row_name in unc_nxt:
+                for other_fid in row_top_ids[row_name]:
+                    u = food_uncovered.get(other_fid)
+                    if u is not None:
+                        u.discard(row_name)
+                        if not u:
+                            del food_uncovered[other_fid]
+        sources.add(by_id[nxt].source)
+
+    return CandidateRanking(tuple(selected), mandatory_prefix_len, row_top_ids)
 
 
 def nested_pools(ranking: CandidateRanking, sizes: Sequence[int]) -> tuple[tuple[str, ...], ...]:

@@ -275,6 +275,9 @@ def run_request(*, build_pools: Callable[[], Sequence[Sequence[str]]],
         if candidate.message.startswith("termination_unconfirmed"):
             bank.rejections.append("termination_unconfirmed")
             break
+        if candidate.message.startswith("worker_unavailable"):
+            bank.rejections.append(candidate.message.split(":", 1)[0])
+            break
         t_ver0=clock()
         bank.consider(candidate,pool)
         timings["verification_s"]=round(timings["verification_s"]+(clock()-t_ver0),6)

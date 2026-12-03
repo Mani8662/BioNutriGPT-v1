@@ -634,6 +634,26 @@ class PersistentWorker:
                     stage_id=stage_id,
                     worker_generation=self.generation,
                 )
+            rem_now = deadline - self._clock()
+            ready_cold_starts = [
+                float(ev["cold_start_total_s"])
+                for ev in self.cold_start_history
+                if ev.get("ready") and ev.get("cold_start_total_s") is not None
+            ]
+            if ready_cold_starts and rem_now <= min(ready_cold_starts):
+                return WorkerOutcome(
+                    "worker_unavailable_insufficient_recovery_time",
+                    None,
+                    0,
+                    max(0.0, self._clock() - start),
+                    max(0.0, self._clock() - deadline),
+                    error=f"remaining_budget_below_min_cold_start:{rem_now:.3f}<={min(ready_cold_starts):.3f}",
+                    termination_confirmed=True,
+                    stage_timings=_censored_timings(launch_s=None, hs_s=None, rec_s=0.0, dispatch_s=None, os_term_s=0.0),
+                    request_id=req_id,
+                    stage_id=stage_id,
+                    worker_generation=self.generation,
+                )
             try:
                 rec_info = self.start(reason="intra_request_recovery", deadline=deadline)
                 recovered = True
