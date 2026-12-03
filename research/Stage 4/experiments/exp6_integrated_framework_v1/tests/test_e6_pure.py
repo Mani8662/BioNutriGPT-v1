@@ -223,7 +223,8 @@ def test_failure_inclusive_factorial_statistics():
         for arm in ARMS:
             records.append(Outcome(pid, arm, "autonomous", None, "accepted",
                                    "accepted", arm != "C", 0. if arm == "C" else .5,
-                                   "draw", True, False))
+                                   "draw", True, False, expected_ledger_verified=True,
+                                   allergy_ledger_complete=True))
     scores = adult_scores(records, "autonomous", expected_adults=2)
     effects = paired_effects(scores)
     assert list(effects["D_minus_C_primary_optimizer_guarded"]) == [.5, .5]

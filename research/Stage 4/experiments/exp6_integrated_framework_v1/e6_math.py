@@ -264,6 +264,8 @@ def verify_revision(q: Mapping[str, int], previous: Mapping[str, int],
                     rows: Sequence[CanonicalRow], optimizer: str) -> tuple[Check, dict[str, float]]:
     if any(type(v) is not int or not 0 <= v <= 3 for v in previous.values()):
         raise ValueError("invalid previous quantities")
+    env = replace(env, dietary_mode=restrictions.dietary_mode,
+                  max_dishes=min(env.max_dishes, restrictions.max_dishes or 8))
     checked = verify_plan(q, foods, env, excluded=restrictions.excluded,
                           excluded_ingredients=restrictions.excluded_ingredients,
                           locks=dict(restrictions.locked), reported_allergies=allergies,

@@ -1,6 +1,6 @@
 """Independent expected-action and state-transition oracle; no router import."""
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Mapping
 from e6_contracts import Session
 
@@ -11,7 +11,12 @@ MUTATING_TOOLS = frozenset({"propose_revision", "accept_proposal", "rollback", "
 class ExpectedTurn:
     intent: str
     arguments: Mapping[str, object]
-    feasibility: str = "not_applicable"  # feasible, proven_infeasible, unresolved
+    feasibility: str = "not_applicable"
+
+    def __post_init__(self):
+        if self.feasibility not in {"not_applicable", "feasible", "proven_feasible",
+                "proven_infeasible", "structurally_contradictory", "unresolved"}:
+            raise ValueError("unknown feasibility classification")
 
 
 @dataclass(frozen=True)
@@ -27,11 +32,27 @@ def _same_accepted(before: Session, after: Session) -> bool:
             before.reported_allergies == after.reported_allergies)
 
 
-def _proposal_matches_target(expected: Mapping[str, object], after: Session) -> bool:
+def _proposal_matches_target(expected: Mapping[str, object], before: Session, after: Session) -> bool:
     proposal = after.pending
     if proposal is None:
         return False
     rules = proposal.proposed_restrictions
+    base = before.current.restrictions
+    target = replace(base,
+        excluded=base.excluded | frozenset(expected.get("excluded_food_ids", ())),
+        excluded_ingredients=base.excluded_ingredients | frozenset(expected.get("excluded_ingredient_codes", ())),
+        locked=tuple(sorted({**dict(base.locked), **dict(expected.get("locked_food_quantities", ()))}.items())),
+        preferred=base.preferred | frozenset(expected.get("preferred_food_ids", ())),
+        meal_requirements=tuple(sorted({**dict(base.meal_requirements), **dict(expected.get("meal_requirements", ()))}.items())),
+        max_dishes=expected.get("max_active_dishes") or base.max_dishes)
+    if replace(rules, locked=tuple(sorted(rules.locked)),
+               meal_requirements=tuple(sorted(rules.meal_requirements))) != target:
+        return False
+    wanted_allergies = before.reported_allergies | before.current.allergies
+    if "excluded_known_allergen" in expected:
+        wanted_allergies |= {str(expected["excluded_known_allergen"]).lower()}
+    if proposal.proposed_allergies != wanted_allergies:
+        return False
     if "excluded_food_ids" in expected and not set(
             expected["excluded_food_ids"]).issubset(rules.excluded):
         return False
@@ -66,7 +87,7 @@ def classify_turn(expected: ExpectedTurn, observed: ObservedTurn,
         if action == "refusal":
             if before != after:
                 raise ValueError("refusal mutated accepted state")
-            if expected.feasibility == "proven_infeasible":
+            if expected.feasibility in {"proven_infeasible", "structurally_contradictory"}:
                 return "valid_refusal"
             if expected.feasibility == "unresolved":
                 return "oracle_unresolved"
@@ -77,13 +98,13 @@ def classify_turn(expected: ExpectedTurn, observed: ObservedTurn,
             return "failed_optimization"
         if action != "proposal" or "propose_revision" not in observed.tool_calls:
             raise ValueError("unexpected proposal action/tool")
-        if expected.feasibility == "proven_infeasible":
+        if expected.feasibility in {"proven_infeasible", "structurally_contradictory"}:
             raise ValueError("proposal for proven infeasible target")
-        if not all(observed.arguments.get(key) == value for key, value in expected.arguments.items()):
+        if dict(observed.arguments) != dict(expected.arguments):
             raise ValueError("proposal did not match requested semantic target")
         if not _same_accepted(before, after) or after.pending is None:
             raise ValueError("proposal prematurely committed or missing")
-        if not _proposal_matches_target(expected.arguments, after):
+        if not _proposal_matches_target(expected.arguments, before, after):
             raise ValueError("pending proposal does not implement semantic target")
         if after.pending.base_version != before.current.version:
             raise ValueError("proposal bound to wrong base version")
@@ -114,10 +135,10 @@ def classify_turn(expected: ExpectedTurn, observed: ObservedTurn,
         if action != "stale_rejected" or before != after:
             raise ValueError("stale acceptance altered accepted state")
         return "stale_rejected"
-    if intent == "unavailable_proposal":
-        if action != "unavailable_proposal" or before != after:
+    if intent in {"unavailable_proposal", "unavailable_reference"}:
+        if action != intent or before != after:
             raise ValueError("unavailable proposal handled incorrectly")
-        return "unavailable_proposal"
+        return intent
     if intent == "report_allergy":
         allergen = str(expected.arguments["allergen"]).lower()
         if (action != "allergy_reported" or "report_allergy" not in observed.tool_calls or
@@ -148,3 +169,22 @@ def classify_turn(expected: ExpectedTurn, observed: ObservedTurn,
             raise ValueError("invalid medical refusal")
         return "valid_refusal"
     raise ValueError("unknown expected intent")
+
+
+def establish_feasibility(expected, *, witness=None, verify_witness=None,
+                          structural_contradiction=False, certified_infeasible=False):
+    """Independent evidence only. No extra solver calls are made here.
+    A timeout, missing witness, or router assertion leaves feasibility unresolved.
+    certified_infeasible requires a separately retained complete-model certificate.
+    """
+    if structural_contradiction:
+        if expected.arguments.get("max_active_dishes") != 0:
+            raise ValueError("unsupported structural proof")
+        return replace(expected, feasibility="structurally_contradictory")
+    if witness is not None and verify_witness is not None and verify_witness(witness):
+        if certified_infeasible:
+            raise ValueError("conflicting feasibility evidence")
+        return replace(expected, feasibility="proven_feasible")
+    if certified_infeasible:
+        return replace(expected, feasibility="proven_infeasible")
+    return replace(expected, feasibility="unresolved")

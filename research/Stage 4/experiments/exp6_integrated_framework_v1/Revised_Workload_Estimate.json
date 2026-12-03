@@ -60,6 +60,23 @@
     "No extra scenario-discovery diagnostic probes are authorized; adding them requires an amended estimate before execution.",
     "The 120 independent-oracle MILP calls are a reserved upper bound. The current zero-dish contradiction is structurally decidable, so actual oracle MILP calls may be zero.",
     "Five-second per-call optimization cap does not include Qwen inference, routing, independent verification, IPC or total turn latency.",
-    "Actual hardware runtime and storage were not measured."
-  ]
+    "Actual hardware runtime and storage were not measured.",
+    "Ordinary revision feasibility remains unresolved unless a retained independently verified witness or complete-model infeasibility certificate exists. No additional oracle solves are introduced. Development pilot has its own journal and quotas; combined pilot plus evaluation ceiling is 1725 MILP calls, 8625 nominal solver seconds."
+  ],
+  "development_pilot": {
+    "status": "prepared_not_authorized",
+    "participants": 1,
+    "controlled_replays": 24,
+    "autonomous_dialogues": 4,
+    "turns": 136,
+    "assigned_calls_max": 56,
+    "initial_calls_max": 2,
+    "reference_calls_max": 6,
+    "oracle_calls_reserved_max": 5,
+    "milp_calls_max": 69,
+    "aggregate_solver_seconds_max": 345,
+    "qwen_calls_max": 340,
+    "tool_calls_max": 680,
+    "separate_from_evaluation": true
+  }
 }

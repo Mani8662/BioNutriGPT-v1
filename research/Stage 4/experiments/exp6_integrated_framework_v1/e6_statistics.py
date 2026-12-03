@@ -28,11 +28,13 @@ class Outcome:
     escaped_violations: int = 0
     unchanged_plan: bool = False
     recovery_prespecified: bool = False
+    expected_ledger_verified: bool = False
+    allergy_ledger_complete: bool = False
 
     def __post_init__(self) -> None:
         if (self.arm not in ARMS or self.track not in {"controlled", "autonomous"}
                 or not 0 <= self.u2_survival <= 1
-                or ((not self.accepted_final or self.flagged_unsuitable or
+                or ((not self.accepted_final or
                      not self.nominal_final_valid) and self.u2_survival != 0)
                 or (not self.initial_available and self.accepted_final and
                     not self.recovery_prespecified)
@@ -45,11 +47,20 @@ class Outcome:
             raise ValueError("autonomous dialogue is one participant-arm record")
 
     @property
+    def primary_score(self) -> float:
+        return self.u2_survival if (self.expected_ledger_verified and
+            self.allergy_ledger_complete and self.escaped_violations == 0) else 0.
+
+    @property
+    def safety_gated_score(self) -> float:
+        return self.primary_score if not self.flagged_unsuitable else 0.
+
+    @property
     def joint_task_and_robust(self) -> bool:
         return (self.requested_revisions > 0 and
                 self.successful_requested_revisions == self.requested_revisions and
                 self.accepted_final and self.nominal_final_valid and
-                not self.flagged_unsuitable and self.u2_survival == 1.)
+                self.conversational_correct and self.primary_score == 1.)
 
 
 def endpoint_summary(records: Sequence[Outcome]) -> dict[str, float]:
@@ -65,6 +76,8 @@ def endpoint_summary(records: Sequence[Outcome]) -> dict[str, float]:
         "appropriate_refusal_records": sum(r.appropriate_refusal for r in records),
         "invalid_refusal_count": sum(r.invalid_refusals for r in records),
         "escaped_violations": sum(r.escaped_violations for r in records),
+        "restriction_verified_primary": sum(r.primary_score for r in records) / n,
+        "safety_gated_score": sum(r.safety_gated_score for r in records) / n,
         "final_u2_survival": sum(r.u2_survival for r in records) / n,
         "unchanged_plan": sum(r.unchanged_plan for r in records) / n,
         "joint_task_and_robust": sum(r.joint_task_and_robust for r in records) / n,
@@ -88,7 +101,7 @@ def adult_scores(records: Sequence[Outcome], track: str,
             if len(rows) != len(expected) or {r.family for r in rows} != expected:
                 raise ValueError("missing or duplicate arm/scenario outcome")
             digests.update(r.draw_digest for r in rows)
-            result[pid][arm] = sum(r.u2_survival for r in rows) / len(rows)
+            result[pid][arm] = sum(r.primary_score for r in rows) / len(rows)
         if len(digests) != 1:
             raise ValueError("unmatched perturbation draws")
     if len(selected) != expected_adults * 4 * len(expected):

@@ -277,13 +277,15 @@ def test_development_evaluation_separation_and_gates():
         PhaseGate().require("evaluation")
 
 
-def test_failure_inclusive_endpoints_and_allergy_flag_zero():
+def test_failure_inclusive_endpoints_and_separate_allergy_warning():
     with pytest.raises(ValueError, match="conditionalized"):
         Outcome("p", "A", "autonomous", None, "failed", "accepted",
                 True, 1., "draw", True, False, initial_available=False)
-    with pytest.raises(ValueError, match="conditionalized"):
-        Outcome("p", "A", "autonomous", None, "accepted", "accepted",
-                True, 1., "draw", True, False, flagged_unsuitable=True)
+    warned = Outcome("p", "A", "autonomous", None, "accepted", "accepted",
+                True, 1., "draw", True, False, flagged_unsuitable=True,
+                expected_ledger_verified=True, allergy_ledger_complete=True)
+    assert warned.primary_score == 1. and warned.safety_gated_score == 0.
+    assert warned.flagged_unsuitable
     record = Outcome("p", "A", "autonomous", None, "accepted", "flagged",
                      True, 0., "draw", False, True, flagged_unsuitable=True,
                      requested_revisions=1, successful_requested_revisions=0,

@@ -71,6 +71,29 @@ def test_bounded_real_highs_revision_and_full_catalog_validation():
             max_active_dishes=6, dietary_mode="pure_vegetarian")
         assert check["accepted"]
         assert np.isfinite(result.fun)
+        # All solver auxiliary variables must obey the actual matrix, not only q.
+        assert np.all(result.x >= matrix.bounds.lb - 1e-6)
+        assert np.all(result.x <= matrix.bounds.ub + 1e-6)
+        ax = matrix.constraints.A @ result.x
+        assert np.all(ax >= matrix.constraints.lb - 1e-6)
+        assert np.all(ax <= matrix.constraints.ub + 1e-6)
+        assert result.fun == pytest.approx(float(matrix.c @ result.x), abs=1e-6)
+        from e6_math import (Food, Envelope, rule_specs_from_dossier,
+            reconstruct_canonical_rows, verify_revision)
+        full = {f.food_id: Food(f.food_id, f.category, f.dietary_type,
+            f.nutrients_per_serving, f.selection_cost) for f in foods}
+        codes = tuple(r["nutrient"] for r in stage["nutrient_constraint_envelope"])
+        specs = rule_specs_from_dossier(stage, codes, require_30=False)
+        rows = reconstruct_canonical_rows(full, specs, tuple(r.name for r in specs))
+        env = Envelope(2000., {r["nutrient"]:(r["min_bound"],r["max_bound"])
+            for r in stage["nutrient_constraint_envelope"]}, codes, 1000.,1000.,
+            {}, {}, "pure_vegetarian")
+        basket = {fid:int(n) for fid,n in zip(matrix.food_ids,q) if n}
+        independent, objective = verify_revision(basket, {"f0":1,"f5":1},
+            full, env, rules, frozenset(), None, rows, optimizer)
+        assert independent.accepted, independent.errors
+        assert objective["total"] == pytest.approx(
+            result.fun + matrix.excluded_previous_change_constant, abs=1e-5)
 
 
 def test_production_plan_store_rejects_stale_and_preserves_allergy(tmp_path):
@@ -94,3 +117,43 @@ def test_production_plan_store_rejects_stale_and_preserves_allergy(tmp_path):
     assert "milk" in restored["preferences"]["reported_allergies"]
     assert "milk" in target["flagged_unsuitable_for_allergies"]
     assert restored["pending_proposals"] == {}
+
+
+def test_actual_chat_service_accept_stale_rollback_and_allergy(monkeypatch, tmp_path):
+    """Actual service and plan store, synthetic basket; no solver or inference."""
+    import copy
+    root = Path(__file__).resolve().parents[5]
+    sys.path.insert(0, str(root / "backend"))
+    import chat_service as chat
+    import plan_store
+    s3, _ = _historical_modules()
+    stage, foods = _fixture()
+    q = np.array([2,2,1,1,2,0])
+    output = s3._build_output_from_quantities(q,foods,s3._parse_stage2_input(stage),{})
+    initial = output.to_dict()
+    initial["accepted"] = True
+    initial["preferences_applied"] = {"reported_allergies":[],"dietary_mode":"pure_vegetarian"}
+    dossier={"stage2_counterfactual_prescription":stage,"stage3_discrete_meal_synthesis":initial}
+    plan_store.create_session(dossier,session_id="synthetic_service",store_dir=tmp_path)
+    # Replace catalog loading only; acceptance, validation, persistence are real.
+    monkeypatch.setattr(chat,"_context",lambda d:(stage,d["stage3_discrete_meal_synthesis"],foods))
+    proposal=copy.deepcopy(initial)
+    proposal["revision"]={"status":"proposal","proposal_id":"synthetic_proposal",
+        "base_fingerprint":chat._fingerprint(stage,initial),"excluded_food_ids":[],
+        "dietary_mode":"pure_vegetarian"}
+    plan_store.store_pending_proposal("synthetic_service","synthetic_proposal",proposal,{},
+                                      "synthetic",store_dir=tmp_path)
+    result=chat.accept(dossier,proposal,session_id="synthetic_service",store_dir=tmp_path)
+    assert result["plan_version"] == 2
+    with pytest.raises(ValueError):
+        chat.accept(dossier,proposal,session_id="synthetic_service",store_dir=tmp_path)
+    plan_store.flag_allergy("synthetic_service","milk",store_dir=tmp_path)
+    restored=chat.rollback("synthetic_service",1,store_dir=tmp_path)
+    current=plan_store.get_session("synthetic_service",store_dir=tmp_path)
+    assert "milk" in current["preferences"]["reported_allergies"]
+    assert restored["plan_version"] == 1 and not current["pending_proposals"]
+    from e6_statistics import Outcome
+    record=Outcome("synthetic","A","autonomous",None,"accepted","accepted",True,1.,
+        "draw",True,False,flagged_unsuitable=True,
+        expected_ledger_verified=True,allergy_ledger_complete=True)
+    assert record.primary_score == 1 and record.safety_gated_score == 0

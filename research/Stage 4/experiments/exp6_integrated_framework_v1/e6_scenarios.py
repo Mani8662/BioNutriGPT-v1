@@ -19,8 +19,8 @@ PARAPHRASES = ("canonical", "paraphrased")
 # authorized frozen scenario manifest later, never from E1 evaluation outcomes.
 TEXT: dict[str, dict[str, tuple[str, ...]]] = {
     "substitution": {
-        "canonical": ("Replace {food} with {second_food}.", "Yes, accept proposal {proposal_id}."),
-        "paraphrased": ("Could you swap out {food} for {second_food}?", "Please apply proposal {proposal_id}.")},
+        "canonical": ("Replace {food} with exactly {servings} servings of {second_food}.", "Yes, accept proposal {proposal_id}."),
+        "paraphrased": ("Could you swap out {food} for exactly {servings} portions of {second_food}?", "Please apply proposal {proposal_id}.")},
     "portion": {
         "canonical": ("Set {food} to {servings} servings.", "Yes, accept proposal {proposal_id}."),
         "paraphrased": ("Can I have {servings} portions of {food}?", "Please apply proposal {proposal_id}.")},
@@ -104,7 +104,7 @@ def choose_semantic_bindings(participant_key: str, family: str,
     if family == "substitution" and same_category is None:
         raise ValueError("substitution structurally unavailable; do not resample")
     return {"food": food, "second_food": same_category or ranked[1][0],
-            "locked_food": ranked[2][0], "servings": 1, "limit": 6,
+            "locked_food": next(fid for fid, _ in ranked if fid not in {food, same_category or ranked[1][0]}), "servings": 1, "limit": 6,
             "allergen": "milk", "rollback_version": 1}
 
 
@@ -115,6 +115,10 @@ def expected_action_for_turn(scenario: Scenario, index: int,
     if not 0 <= index < len(scenario.actions):
         raise ValueError("invalid turn index")
     action = scenario.actions[index]
+    # Do not silently rebind absent source foods to a favorable solved alternative.
+    if action == "propose" and scenario.family in {"substitution", "portion", "accept_stale_rollback"}:
+        if bindings["food"] not in dict(session.current.basket):
+            return ExpectedTurn("unavailable_reference", {"food": bindings["food"]}, "unresolved")
     if action == "propose":
         if scenario.family == "substitution":
             args = {"excluded_food_ids": (bindings["food"],),
@@ -131,7 +135,7 @@ def expected_action_for_turn(scenario: Scenario, index: int,
                     "max_active_dishes": bindings["limit"] if index > 0 else None}
         else:
             args = {"excluded_food_ids": (bindings["food"],)}
-        return ExpectedTurn("propose", args, "feasible")
+        return ExpectedTurn("propose", args, "unresolved")
     if action == "accept":
         pending = getattr(session, "pending", None)
         return ExpectedTurn("accept" if pending else "unavailable_proposal",
@@ -143,7 +147,7 @@ def expected_action_for_turn(scenario: Scenario, index: int,
     if action == "stale_accept":
         return ExpectedTurn(action, {"proposal_id": bindings.get("stale_proposal_id")})
     if action == "infeasible_request":
-        return ExpectedTurn(action, {"max_active_dishes": 0}, "proven_infeasible")
+        return ExpectedTurn(action, {"max_active_dishes": 0}, "structurally_contradictory")
     return ExpectedTurn(action, {})
 
 
