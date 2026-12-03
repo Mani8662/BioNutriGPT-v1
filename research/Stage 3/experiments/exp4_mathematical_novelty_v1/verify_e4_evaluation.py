@@ -577,7 +577,16 @@ def verify_evaluation_records(
                     f"record_idx={idx}: accepted={rec.get('accepted')} ind_valid_stored={rec.get('independent_nominal_valid')} != ind_valid={ok}"
                 )
             if short_arm == "G":
-                if rec.get("quality_delta") is None or abs(float(rec["quality_delta"]) - float(spec["delta"])) > 1e-9:
+                if rec.get("failure_code") == "nominal_reference_unavailable":
+                    if ok:
+                        ver_failures.append(f"record_idx={idx}: nominal_reference_unavailable cannot be accepted")
+                    if rec.get("reference_accepted") is True:
+                        ver_failures.append(f"record_idx={idx}: nominal_reference_unavailable cannot have reference_accepted=True")
+                    if rec.get("quality_delta") is not None and abs(float(rec["quality_delta"]) - float(spec["delta"])) > 1e-9:
+                        ver_failures.append(
+                            f"record_idx={idx}: Arm G quality_delta={rec.get('quality_delta')} != frozen {spec['delta']}"
+                        )
+                elif rec.get("quality_delta") is None or abs(float(rec["quality_delta"]) - float(spec["delta"])) > 1e-9:
                     ver_failures.append(
                         f"record_idx={idx}: Arm G quality_delta={rec.get('quality_delta')} != frozen {spec['delta']}"
                     )

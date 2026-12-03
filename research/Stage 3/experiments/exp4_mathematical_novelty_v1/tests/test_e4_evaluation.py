@@ -544,7 +544,8 @@ def test_checkpoint_crash_recovery_and_immutable_lock(tmp_path):
     assert seal["immutable"] is True
     assert seal["n_records"] == 54
     assert seal["superseded_records_count"] == 2
-    assert seal["completed_record_milp_calls"] == seal["actual_attempted_milp_calls"]
+    assert seal["completed_record_milp_calls"] == seal["confirmed_attempted_milp_calls"]
+    assert seal["interrupted_or_uncertain_invocations"] == 0
     sup_lines = [json.loads(l) for l in (run_local / "superseded_records_LOCAL.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
     reasons = {x["superseded_reason"] for x in sup_lines}
     assert reasons == {"truncated_trailing_fragment", "interrupted_partial_unit_on_resume"}
@@ -707,3 +708,194 @@ def test_failure_accounting_and_statistics_holm_calibration(tmp_path):
         e4_statistics.holm_adjust(raw_p)
     )
     assert out["summaries_by_config"]["arm_f_hard_u2"]["nominal_valid_count"] == 21
+
+
+def test_actual_solver_interface_signature_binding():
+    """Verify exact runner kwargs bind cleanly to e4_solvers.solve_e4_case for all 9 frozen configs."""
+    import inspect
+
+    sig_case = inspect.signature(e4_solvers.solve_e4_case)
+    sig_arm = inspect.signature(e4_solvers.solve_e4_arm)
+    assert float(sig_arm.parameters["target_weight"].default) == 1.0
+
+    frozen_specs = ver_mod.load_frozen_eval_specs()
+    assert len(frozen_specs) == 9
+    for spec in frozen_specs:
+        kw = runner.build_solver_kwargs(spec)
+        assert "target_weight" not in kw
+        bound = sig_case.bind({}, [], "pure_vegetarian", spec["arm_id"], **kw)
+        assert bound.arguments["arm_id"] == spec["arm_id"]
+        if spec["short_arm"] == "G":
+            kw_reused = {**kw, "reference_bundle": {"accepted": False}}
+            sig_case.bind({}, [], "pure_vegetarian", spec["arm_id"], **kw_reused)
+
+
+def test_arm_g_failure_paths_and_in_solve_crash_journal(tmp_path):
+    """Test crash inside solve(), Arm G nominal_reference_unavailable, timeouts, and reuse failures."""
+    sb = _build_synthetic_sandbox(tmp_path, n_eval=2)
+    base_mock, _ = _make_mock_solver(sb["food_rows"], sb["baskets"])
+
+    # 1. Crash INSIDE solve() on the 3rd invocation -> invocation_start has no invocation_complete
+    call_counter = {"n": 0}
+
+    def crash_inside_solve(*args, **kwargs):
+        call_counter["n"] += 1
+        if call_counter["n"] == 3:
+            raise RuntimeError("crash inside MILP solve")
+        return base_mock(*args, **kwargs)
+
+    with pytest.raises(RuntimeError, match="crash inside MILP solve"):
+        runner.execute_locked_evaluation(
+            authorized=True,
+            run_id="eval_insolve_crash",
+            exp_dir=sb["exp_dir"],
+            repo_root=REPO_ROOT,
+            local_dir=sb["local_dir"],
+            manifest_path=sb["manifest_path"],
+            live_historical_check=False,
+            expected_calib_count=1,
+            expected_eval_count=2,
+            solver_fn=crash_inside_solve,
+        )
+
+    # Resume with working solver -> interrupted_or_uncertain_invocations == 1, completed cleanly
+    seal = runner.execute_locked_evaluation(
+        authorized=True,
+        resume_run_id="eval_insolve_crash",
+        exp_dir=sb["exp_dir"],
+        repo_root=REPO_ROOT,
+        local_dir=sb["local_dir"],
+        manifest_path=sb["manifest_path"],
+        live_historical_check=False,
+        expected_calib_count=1,
+        expected_eval_count=2,
+        solver_fn=base_mock,
+        n_boot=200,
+        n_perm=200,
+    )
+    assert seal["n_records"] == 54
+    assert seal["interrupted_or_uncertain_invocations"] == 1
+    # Modes 1 & 2 of the interrupted unit completed before mode 3 crashed, then re-ran on resume
+    assert seal["confirmed_attempted_milp_calls"] > seal["completed_record_milp_calls"]
+
+    # 2. Failure paths: Arm A fails -> Arm G_per5s reuses failed ref (nominal_reference_unavailable, quality_delta=None),
+    #    Arm G_matched5s timeouts on 1 mode (quality_delta=0.20, accepted=False)
+    def failure_path_solver(stage2_input, food_db, dietary_mode, arm_id, **kw):
+        if arm_id == "arm_a_nominal_current" and dietary_mode == "pure_vegetarian":
+            return {
+                "accepted": False,
+                "basket": [],
+                "solver_status_code": 1,
+                "status_message": "timeout",
+                "mip_gap": None,
+                "mip_dual_bound": None,
+                "optimality_status": "time_limit_nonoptimal_incumbent",
+                "incumbent_available": False,
+                "selected_origin": None,
+                "failure_code": "time_limit_or_no_valid_incumbent",
+                "solver_outcome_label": "timeout_unresolved_no_plan",
+                "solve_wall_ms": 5000.0,
+                "solve_cpu_ms": 4900.0,
+                "robust_solve_wall_ms": 5000.0,
+                "robust_solve_cpu_ms": 4900.0,
+                "total_solver_wall_ms_including_ref": 5000.0,
+                "variable_count": 166,
+                "constraint_count": 136,
+                "solver_objective": None,
+                "nominal_objective_a": None,
+                "nominal_reference": None,
+                "quality_delta": None,
+                "quality_bound_limit": None,
+                "milp_call_count": 1,
+                "reference_reused": False,
+                "budget_mode": str(kw.get("budget_mode", "per_solve_equal")),
+            }
+        if arm_id == "arm_g_light_robust_adapted" and kw.get("reference_bundle") is not None and not kw["reference_bundle"].get("accepted"):
+            ref_rec = kw["reference_bundle"]
+            return {
+                "accepted": False,
+                "basket": [],
+                "solver_status_code": ref_rec.get("solver_status_code"),
+                "status_message": "nominal_reference_unavailable",
+                "mip_gap": None,
+                "mip_dual_bound": None,
+                "optimality_status": ref_rec.get("optimality_status"),
+                "incumbent_available": False,
+                "selected_origin": None,
+                "failure_code": "nominal_reference_unavailable",
+                "solver_outcome_label": "nominal_reference_unavailable",
+                "solve_wall_ms": 0.0,
+                "solve_cpu_ms": 0.0,
+                "robust_solve_wall_ms": 0.0,
+                "robust_solve_cpu_ms": 0.0,
+                "total_solver_wall_ms_including_ref": float(ref_rec.get("solve_wall_ms", 0.0)),
+                "variable_count": 0,
+                "constraint_count": 0,
+                "solver_objective": None,
+                "nominal_objective_a": None,
+                "nominal_reference": None,
+                "quality_delta": None,
+                "quality_bound_limit": None,
+                "milp_call_count": 0,
+                "reference_reused": True,
+                "reference_accepted": False,
+                "reference_record": ref_rec,
+                "budget_mode": str(kw.get("budget_mode", "per_solve_equal")),
+            }
+        if arm_id == "arm_g_light_robust_adapted" and dietary_mode == "veg_nonveg_combo" and str(kw.get("budget_mode", "")).startswith("matched_total"):
+            out = base_mock(stage2_input, food_db, dietary_mode, arm_id, **kw)
+            out.update(
+                {
+                    "accepted": False,
+                    "basket": [],
+                    "solver_status_code": 1,
+                    "optimality_status": "time_limit_nonoptimal_incumbent",
+                    "selected_origin": None,
+                    "failure_code": "time_limit_or_no_valid_incumbent",
+                    "solver_outcome_label": "timeout_unresolved_no_plan",
+                    "solver_objective": None,
+                    "nominal_objective_a": None,
+                    "quality_delta": float(kw["delta"]),
+                }
+            )
+            return out
+        return base_mock(stage2_input, food_db, dietary_mode, arm_id, **kw)
+
+    seal_f = runner.execute_locked_evaluation(
+        authorized=True,
+        run_id="eval_g_fail_paths",
+        exp_dir=sb["exp_dir"],
+        repo_root=REPO_ROOT,
+        local_dir=sb["local_dir"],
+        manifest_path=sb["manifest_path"],
+        live_historical_check=False,
+        expected_calib_count=1,
+        expected_eval_count=2,
+        solver_fn=failure_path_solver,
+        n_boot=200,
+        n_perm=200,
+    )
+    ver_f = json.loads((sb["exp_dir"] / "runs" / "eval_g_fail_paths" / "Evaluation_Independent_Verification_Report.json").read_text())
+    assert ver_f["all_checks_passed"]
+    assert seal_f["n_records"] == 54
+
+    # Verify missing quality_delta on non-nominal_reference_unavailable timeout is STILL rejected!
+    jsonl_f = sb["local_dir"] / "evaluation_runs" / "eval_g_fail_paths" / "evaluation_records_LOCAL.jsonl"
+    recs_f = [json.loads(l) for l in jsonl_f.read_text(encoding="utf-8").splitlines() if l.strip()]
+    for r in recs_f:
+        if r["config_id"] == "arm_g_matched_total_5s_split_1p5_3p5_delta0p20" and r["failure_code"] == "time_limit_or_no_valid_incumbent":
+            r["quality_delta"] = None
+            break
+    with np.load(sb["local_dir"] / "eval_perturbations_LOCAL.npz", allow_pickle=False) as npz:
+        case_map = {int(c["SEQN"]): c for c in json.loads((sb["local_dir"] / "eval_cases_LOCAL.json").read_text(encoding="utf-8"))}
+        bad_g = ver_mod.verify_evaluation_records(
+            recs_f,
+            ver_mod.load_frozen_eval_specs(),
+            sb["food_rows"],
+            [str(r["food_id"]) for r in sb["food_rows"]],
+            npz,
+            case_map,
+            allow_reference_reuse=True,
+        )
+        assert not bad_g["all_checks_passed"]
+        assert not bad_g["by_config"]["arm_g_matched_total_5s_split_1p5_3p5_delta0p20"]["all_passed"]

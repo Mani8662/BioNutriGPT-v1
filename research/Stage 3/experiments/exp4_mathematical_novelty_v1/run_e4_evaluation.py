@@ -21,6 +21,7 @@ import platform
 import random
 import sys
 import time
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
@@ -174,18 +175,54 @@ def _count_jsonl_lines(path: Path) -> int:
     return sum(1 for line in path.read_text(encoding="utf-8").splitlines() if line.strip())
 
 
-def _sum_attempted_calls(path: Path) -> int:
+def build_solver_kwargs(spec: Mapping[str, Any]) -> dict[str, Any]:
+    """Build exact keyword arguments accepted by e4_solvers.solve_e4_case (preserves Arm B default target_weight=1.0)."""
+    return {
+        "time_limit_sec": float(spec.get("time_limit_sec", 5.0)),
+        "lambda_base": float(spec.get("lambda_base", 100.0)),
+        "eta": float(spec.get("eta", 0.25)),
+        "arm_e_energy_rho": float(spec.get("arm_e_energy_rho", 0.045)),
+        "arm_e_other_rho": float(spec.get("arm_e_other_rho", 0.050)),
+        "delta": float(spec.get("delta", 0.05)),
+        "reference_time_limit_sec": spec.get("reference_time_limit_sec"),
+        "budget_mode": str(spec.get("budget_mode", "per_solve_equal")),
+    }
+
+
+def _summarize_attempt_journal(path: Path) -> dict[str, int]:
+    """Summarize confirmed completed calls separately from interrupted/uncertain invocations."""
     if not path.exists():
-        return 0
-    total = 0
+        return {
+            "confirmed_attempted_milp_calls": 0,
+            "interrupted_or_uncertain_invocations": 0,
+            "invocation_start_count": 0,
+            "invocation_complete_count": 0,
+        }
+    started: set[str] = set()
+    completed: set[str] = set()
+    confirmed_calls = 0
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         try:
-            total += int(json.loads(line).get("milp_call_count", 0))
+            ev = json.loads(line)
         except json.JSONDecodeError:
             continue
-    return total
+        etype = ev.get("event")
+        aid = str(ev.get("attempt_id", ""))
+        if etype == "invocation_start" and aid:
+            started.add(aid)
+        elif etype == "invocation_complete" and aid:
+            completed.add(aid)
+            confirmed_calls += int(ev.get("confirmed_milp_call_count", 0))
+        elif etype == "cache_reuse_hit":
+            confirmed_calls += 0
+    return {
+        "confirmed_attempted_milp_calls": confirmed_calls,
+        "interrupted_or_uncertain_invocations": len(started - completed),
+        "invocation_start_count": len(started),
+        "invocation_complete_count": len(completed),
+    }
 
 
 def execute_locked_evaluation(
@@ -351,7 +388,8 @@ def execute_locked_evaluation(
                 "completed_units": [],
                 "completed_count": 0,
                 "total_units": len(eval_cases) * len(frozen_specs),
-                "actual_attempted_milp_calls": 0,
+                "confirmed_attempted_milp_calls": 0,
+                "interrupted_or_uncertain_invocations": 0,
                 "superseded_records_count": 0,
                 "elapsed_wall_seconds": 0.0,
             },
@@ -377,20 +415,62 @@ def execute_locked_evaluation(
 
                 for mode_idx, mode in enumerate(MODES):
                     binding = e4_solvers.catalog_and_case_fingerprint(st, foods, mode)
-                    kw: dict[str, Any] = {
-                        "time_limit_sec": float(spec.get("time_limit_sec", 5.0)),
-                        "target_weight": float(spec.get("target_weight", 1.0)),
-                        "lambda_base": float(spec.get("lambda_base", 100.0)),
-                        "eta": float(spec.get("eta", 0.25)),
-                        "arm_e_energy_rho": float(spec.get("arm_e_energy_rho", 0.045)),
-                        "arm_e_other_rho": float(spec.get("arm_e_other_rho", 0.050)),
-                        "delta": float(spec.get("delta", 0.05)),
-                        "reference_time_limit_sec": spec.get("reference_time_limit_sec"),
-                        "budget_mode": str(spec.get("budget_mode", "per_solve_equal")),
-                    }
+                    kw = build_solver_kwargs(spec)
 
                     reference_produced_by: str | None = None
                     reference_produced_slot: int | None = None
+
+                    def _invoke_with_journal(call_kw: dict[str, Any], *, ref_reused_flag: bool) -> dict[str, Any]:
+                        attempt_id = uuid.uuid4().hex
+                        _fsync_append_lines(
+                            attempted_path,
+                            [
+                                json.dumps(
+                                    {
+                                        "event": "invocation_start",
+                                        "attempt_id": attempt_id,
+                                        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+                                        "SEQN": seqn,
+                                        "config_id": cid,
+                                        "dietary_mode": mode,
+                                        "slot_idx": slot_idx,
+                                        "reference_reused": ref_reused_flag,
+                                        "is_resume_session": resume_run_id is not None,
+                                    }
+                                )
+                                + "\n"
+                            ],
+                        )
+                        out = solve(st, foods, mode, spec["arm_id"], **call_kw)
+                        confirmed_cnt = int(
+                            out.get(
+                                "milp_call_count",
+                                2 if cid == "arm_g_matched_total_5s_split_1p5_3p5_delta0p20" else 1,
+                            )
+                        )
+                        _fsync_append_lines(
+                            attempted_path,
+                            [
+                                json.dumps(
+                                    {
+                                        "event": "invocation_complete",
+                                        "attempt_id": attempt_id,
+                                        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+                                        "SEQN": seqn,
+                                        "config_id": cid,
+                                        "dietary_mode": mode,
+                                        "slot_idx": slot_idx,
+                                        "confirmed_milp_call_count": confirmed_cnt,
+                                        "reference_reused": bool(out.get("reference_reused", ref_reused_flag)),
+                                        "accepted": bool(out.get("accepted", False)),
+                                        "failure_code": out.get("failure_code"),
+                                        "is_resume_session": resume_run_id is not None,
+                                    }
+                                )
+                                + "\n"
+                            ],
+                        )
+                        return out
 
                     if cid == "arm_a_nominal_current":
                         raw_cached = ref_cache_5s.get((seqn, mode)) if allow_reference_reuse else None
@@ -410,8 +490,26 @@ def execute_locked_evaluation(
                             res["reference_reused"] = True
                             reference_produced_by = str(cached["produced_by_config"])
                             reference_produced_slot = int(cached["slot_idx"])
+                            _fsync_append_lines(
+                                attempted_path,
+                                [
+                                    json.dumps(
+                                        {
+                                            "event": "cache_reuse_hit",
+                                            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+                                            "SEQN": seqn,
+                                            "config_id": cid,
+                                            "dietary_mode": mode,
+                                            "slot_idx": slot_idx,
+                                            "confirmed_milp_call_count": 0,
+                                            "is_resume_session": resume_run_id is not None,
+                                        }
+                                    )
+                                    + "\n"
+                                ],
+                            )
                         else:
-                            res = solve(st, foods, mode, spec["arm_id"], **kw)
+                            res = _invoke_with_journal(kw, ref_reused_flag=False)
                             res["input_fingerprint"] = binding
                             res["milp_call_count"] = 1
                             res["effective_arm_milp_calls"] = 1
@@ -441,7 +539,7 @@ def execute_locked_evaluation(
                             kw["reference_bundle"] = copy.deepcopy(cached["nominal_record"])
                             reference_produced_by = str(cached["produced_by_config"])
                             reference_produced_slot = int(cached["slot_idx"])
-                        res = solve(st, foods, mode, spec["arm_id"], **kw)
+                        res = _invoke_with_journal(kw, ref_reused_flag=(cached is not None))
                         res["input_fingerprint"] = binding
                         res["effective_arm_milp_calls"] = 2
                         if cached is None and allow_reference_reuse and res.get("reference_record") is not None:
@@ -456,32 +554,11 @@ def execute_locked_evaluation(
                             }
                             ref_cache_updated = True
                     else:
-                        res = solve(st, foods, mode, spec["arm_id"], **kw)
+                        res = _invoke_with_journal(kw, ref_reused_flag=False)
                         res["input_fingerprint"] = binding
                         if "milp_call_count" not in res:
                             res["milp_call_count"] = 2 if cid == "arm_g_matched_total_5s_split_1p5_3p5_delta0p20" else 1
                         res["effective_arm_milp_calls"] = int(res["milp_call_count"])
-
-                    # Append immediately to auditable solver-attempt ledger before unit completion
-                    _fsync_append_lines(
-                        attempted_path,
-                        [
-                            json.dumps(
-                                {
-                                    "attempt_utc": datetime.now(timezone.utc).isoformat(),
-                                    "SEQN": seqn,
-                                    "config_id": cid,
-                                    "dietary_mode": mode,
-                                    "slot_idx": slot_idx,
-                                    "milp_call_count": int(res.get("milp_call_count", 1)),
-                                    "reference_reused": bool(res.get("reference_reused", False)),
-                                    "accepted": bool(res.get("accepted", False)),
-                                    "is_resume_session": resume_run_id is not None,
-                                }
-                            )
-                            + "\n"
-                        ],
-                    )
 
                     # Independent zero-solver verification per instance
                     ver = ind.verify_arm_record_independently(
@@ -544,7 +621,7 @@ def execute_locked_evaluation(
                 completed_units.add(unit_key)
                 units_executed_now += 1
                 elapsed_total = round(prior_elapsed_wall_s + (time.perf_counter() - t_session0), 3)
-                actual_attempted_calls = _sum_attempted_calls(attempted_path)
+                attempt_summary = _summarize_attempt_journal(attempted_path)
                 superseded_cnt = _count_jsonl_lines(superseded_path)
                 _atomic_write_json(
                     ckpt_path,
@@ -553,7 +630,8 @@ def execute_locked_evaluation(
                         "completed_units": [[int(s), str(c)] for s, c in sorted(completed_units)],
                         "completed_count": len(completed_units),
                         "total_units": total_units,
-                        "actual_attempted_milp_calls": actual_attempted_calls,
+                        "confirmed_attempted_milp_calls": attempt_summary["confirmed_attempted_milp_calls"],
+                        "interrupted_or_uncertain_invocations": attempt_summary["interrupted_or_uncertain_invocations"],
                         "superseded_records_count": superseded_cnt,
                         "elapsed_wall_seconds": elapsed_total,
                     },
@@ -575,12 +653,13 @@ def execute_locked_evaluation(
         if not ver_report["all_checks_passed"]:
             raise RuntimeError(f"Post-run independent verification failed: {ver_report['structural_errors']}")
 
-    actual_attempted_calls = _sum_attempted_calls(attempted_path)
+    attempt_summary = _summarize_attempt_journal(attempted_path)
     superseded_cnt = _count_jsonl_lines(superseded_path)
     completed_record_calls = int(ver_report["actual_unique_milp_calls"])
     ver_report["run_id"] = active_run_id
     ver_report["completed_record_milp_calls"] = completed_record_calls
-    ver_report["actual_attempted_milp_calls"] = actual_attempted_calls
+    ver_report["confirmed_attempted_milp_calls"] = attempt_summary["confirmed_attempted_milp_calls"]
+    ver_report["interrupted_or_uncertain_invocations"] = attempt_summary["interrupted_or_uncertain_invocations"]
     ver_report["superseded_records_count"] = superseded_cnt
 
     stats_report = e4_statistics.compute_e4_statistical_report(
@@ -591,7 +670,8 @@ def execute_locked_evaluation(
         n_perm=n_perm,
     )
     stats_report["completed_record_milp_calls"] = completed_record_calls
-    stats_report["actual_attempted_milp_calls"] = actual_attempted_calls
+    stats_report["confirmed_attempted_milp_calls"] = attempt_summary["confirmed_attempted_milp_calls"]
+    stats_report["interrupted_or_uncertain_invocations"] = attempt_summary["interrupted_or_uncertain_invocations"]
     stats_report["superseded_records_count"] = superseded_cnt
     total_wall_s = round(prior_elapsed_wall_s + (time.perf_counter() - t_session0), 2)
     stats_report["measured_wall_seconds"] = total_wall_s
@@ -616,7 +696,8 @@ def execute_locked_evaluation(
         "n_participants": len(eval_cases),
         "n_records": len(all_records),
         "completed_record_milp_calls": completed_record_calls,
-        "actual_attempted_milp_calls": actual_attempted_calls,
+        "confirmed_attempted_milp_calls": attempt_summary["confirmed_attempted_milp_calls"],
+        "interrupted_or_uncertain_invocations": attempt_summary["interrupted_or_uncertain_invocations"],
         "superseded_records_count": superseded_cnt,
         "measured_wall_seconds": total_wall_s,
         "configured_aggregate_solver_allowance_sec": 13500.0 if allow_reference_reuse else 15000.0,
