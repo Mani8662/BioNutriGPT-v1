@@ -131,7 +131,20 @@ def run_request(*, build_pools: Callable[[], Sequence[Sequence[str]]],
     calls=0; attempted=[]; last_status=None; full_solver_invoked=False
     worker_events=[];worker_overruns=[]; worker_observations: list[dict[str, float | int | str | None]] = []
     timings: dict[str, float | None] = {k: (None if v is None else float(v)) for k, v in (initial_stage_timings or {}).items()}
-    for k in ("worker_startup_s","matrix_build_s","milp_s","extraction_s","ipc_transfer_s","ipc_and_teardown_s","os_termination_overhead_s","worker_result_overhead_s"):
+    for k in (
+        "process_launch_s",
+        "ready_handshake_s",
+        "worker_recovery_s",
+        "request_dispatch_s",
+        "worker_startup_s",
+        "matrix_build_s",
+        "milp_s",
+        "extraction_s",
+        "ipc_transfer_s",
+        "ipc_and_teardown_s",
+        "os_termination_overhead_s",
+        "worker_result_overhead_s",
+    ):
         timings.setdefault(k, None)
     timings.setdefault("verification_s", 0.0)
     timings.setdefault("serialization_s", 0.0)
@@ -212,10 +225,35 @@ def run_request(*, build_pools: Callable[[], Sequence[Sequence[str]]],
             "deadline_overrun_seconds": float(candidate.deadline_overrun_seconds),
             **{
                 tk: candidate.stage_timings.get(tk)
-                for tk in ("worker_startup_s","matrix_build_s","milp_s","extraction_s","ipc_transfer_s","ipc_and_teardown_s","os_termination_overhead_s","worker_result_overhead_s")
+                for tk in (
+                    "process_launch_s",
+                    "ready_handshake_s",
+                    "worker_recovery_s",
+                    "request_dispatch_s",
+                    "worker_startup_s",
+                    "matrix_build_s",
+                    "milp_s",
+                    "extraction_s",
+                    "ipc_transfer_s",
+                    "ipc_and_teardown_s",
+                    "os_termination_overhead_s",
+                    "worker_result_overhead_s",
+                )
             },
         })
-        for tk in ("worker_startup_s","matrix_build_s","milp_s","extraction_s","ipc_transfer_s","ipc_and_teardown_s","os_termination_overhead_s"):
+        for tk in (
+            "process_launch_s",
+            "ready_handshake_s",
+            "worker_recovery_s",
+            "request_dispatch_s",
+            "worker_startup_s",
+            "matrix_build_s",
+            "milp_s",
+            "extraction_s",
+            "ipc_transfer_s",
+            "ipc_and_teardown_s",
+            "os_termination_overhead_s",
+        ):
             val=candidate.stage_timings.get(tk)
             if val is not None:
                 prev=timings.get(tk)

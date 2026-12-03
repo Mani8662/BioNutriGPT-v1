@@ -51,7 +51,8 @@ from e5_orchestration import (  # noqa: E402
     run_evaluation,
 )
 from e5_perturbation import SharedU2Tensor, make_u2_tensor, replay_u2  # noqa: E402
-from e5_solver_adapter import execute_e5_request, prepare_full_context  # noqa: E402
+from e5_solver_adapter import execute_e5_request, init_e5_worker, prepare_full_context  # noqa: E402
+from e5_watchdog import PersistentWorker  # noqa: E402
 from e5_statistics import (  # noqa: E402
     CaseOutcome,
     holm_adjust,
@@ -186,6 +187,7 @@ def run_dry_run_manifest_audit(*, root: Path = WORKTREE_ROOT) -> dict[str, Any]:
         "e4_reservation_check": res_check,
         "cohort_manifest_exists": (EXP_DIR / "E5_Cohort_Freeze_Manifest.json").exists(),
         "pilot_report_exists": (EXP_DIR / "Pilot_Reserve_Measurement_Report.json").exists(),
+        "amended_pilot_report_exists": (EXP_DIR / "Amended_Pilot_Reserve_Measurement_Report.json").exists(),
         "calibration_selection_exists": (EXP_DIR / "E5_Calibration_Selection_Artifact.json").exists(),
         "pilot_prespecified_requests": PILOT_WORKLOAD_REQUESTS,
         "pilot_max_solver_calls": PILOT_MAX_SOLVER_CALLS,
@@ -281,18 +283,25 @@ def run_deadline_reserve_pilot(
     run_id: str | None = None,
     local_dir: Path = EXP5_LOCAL,
     output_dir: Path | None = None,
+    amended: bool = False,
+    use_persistent_worker: bool = False,
+    persistent_worker: PersistentWorker | None = None,
 ) -> dict[str, Any]:
     """Execute prespecified 60-request pilot measuring actual worker-result & finalization overheads."""
     if not authorized:
-        raise PermissionError("E5 deadline-reserve pilot requires explicit authorized=True / --authorize-pilot")
+        flag = "--authorize-amended-pilot" if amended else "--authorize-pilot"
+        raise PermissionError(f"E5 deadline-reserve pilot requires explicit authorized=True / {flag}")
     if len(pilot_cases) != 5:
         raise ValueError(f"Prespecified pilot requires exactly 5 pilot adults, got {len(pilot_cases)}")
 
-    pilot_run_id = run_id or ("pilot_" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
-    local_run = local_dir / "pilot_runs" / pilot_run_id
+    prefix = "amended_pilot_" if amended else "pilot_"
+    sub_dir = "amended_pilot_runs" if amended else "pilot_runs"
+    report_name = "Amended_Pilot_Reserve_Measurement_Report.json" if amended else "Pilot_Reserve_Measurement_Report.json"
+    pilot_run_id = run_id or (prefix + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
+    local_run = local_dir / sub_dir / pilot_run_id
     out_root = output_dir or EXP_DIR
     repo_run = out_root / "runs" / pilot_run_id
-    top_report_p = out_root / "Pilot_Reserve_Measurement_Report.json"
+    top_report_p = out_root / report_name
     if top_report_p.exists():
         raise FileExistsError(f"Immutable pilot report already exists: {top_report_p}")
     local_run.mkdir(parents=True, exist_ok=False)
@@ -301,9 +310,11 @@ def run_deadline_reserve_pilot(
     rec_p = local_run / "pilot_records_LOCAL.jsonl"
     wt_p = local_run / "pilot_worker_timings_LOCAL.jsonl"
     att_p = local_run / "pilot_attempted_requests_LOCAL.jsonl"
+    cs_p = local_run / "pilot_cold_start_and_recovery_LOCAL.jsonl"
     _atomic_write_text(rec_p, "")
     _atomic_write_text(wt_p, "")
     _atomic_write_text(att_p, "")
+    _atomic_write_text(cs_p, "")
 
     records: list[dict[str, Any]] = []
     overruns = 0
@@ -315,132 +326,180 @@ def run_deadline_reserve_pilot(
     stage_samples: dict[str, list[float | None]] = {
         "preprocessing_s": [],
         "ranking_s": [],
+        "process_launch_s": [],
+        "ready_handshake_s": [],
+        "worker_recovery_s": [],
+        "request_dispatch_s": [],
         "worker_startup_s": [],
         "matrix_build_s": [],
         "milp_s": [],
         "extraction_s": [],
         "ipc_transfer_s": [],
         "ipc_and_teardown_s": [],
+        "os_termination_overhead_s": [],
         "verification_s": [],
         "serialization_s": [],
     }
+    owned_worker = use_persistent_worker and persistent_worker is None
+    active_worker = (
+        PersistentWorker(initializer=init_e5_worker)
+        if owned_worker
+        else persistent_worker
+    )
+    initial_cold_start: dict[str, Any] | None = None
+    cold_recovery_log: list[dict[str, Any]] = []
 
-    for case in pilot_cases:
-        seqn = int(case["SEQN"])
-        st = case["stage2_input"]
-        for mode in MODES:
-            ctx = MatchedContext(seqn, mode, catalog_digest or "pilot", "pilot", "pilot", "pilot", "pilot", "pilot")
-            for arm in arm_order(ctx, 202612031):
-                if len(records) >= PILOT_WORKLOAD_REQUESTS:
-                    raise RuntimeError("Pilot 60-request ceiling exceeded")
-                aid = uuid.uuid4().hex
-                _fsync_append_lines(
-                    att_p,
-                    [json.dumps({"event": "invocation_start", "attempt_id": aid, "SEQN": seqn, "mode": mode, "arm": arm, "utc": datetime.now(timezone.utc).isoformat()}) + "\n"],
-                )
-                res = request_executor(
-                    st,
-                    catalog_rows,
-                    mode,
-                    arm,
-                    budget_seconds=budget_seconds,
-                    worker_result_reserve_seconds=initial_worker_reserve_s,
-                    finalization_reserve_seconds=initial_finalization_reserve_s,
-                )
-                if res.status == "accepted" and res.elapsed_seconds > budget_seconds:
-                    raise RuntimeError(f"Accepted pilot response exceeded {budget_seconds}s deadline: {res.elapsed_seconds}")
-                total_calls += int(res.solver_calls)
-                if total_calls > PILOT_MAX_SOLVER_CALLS:
-                    raise RuntimeError(f"Pilot 90-MILP-call ceiling exceeded: {total_calls}")
-                _fsync_append_lines(
-                    att_p,
-                    [json.dumps({"event": "invocation_complete", "attempt_id": aid, "confirmed_solver_calls": int(res.solver_calls), "status": res.status, "utc": datetime.now(timezone.utc).isoformat()}) + "\n"],
-                )
-                if res.status == "deadline_exceeded" or res.deadline_overrun_seconds > 0.0:
-                    overruns += 1
-                st_map = dict(getattr(res, "stage_timings", {}) or {})
-                for k in ("preprocessing_s", "ranking_s", "verification_s", "serialization_s"):
-                    v = st_map.get(k)
-                    stage_samples[k].append(None if v is None else float(v))
-                obs_list = list(getattr(res, "worker_stage_observations", ()) or ())
-                if obs_list:
-                    wt_rows = []
-                    for w_idx, obs in enumerate(obs_list):
-                        obs_map = dict(obs)
-                        for k in ("worker_startup_s", "matrix_build_s", "milp_s", "extraction_s", "ipc_transfer_s", "ipc_and_teardown_s"):
-                            v = obs_map.get(k)
+    try:
+        if active_worker is not None:
+            cs_ev = active_worker.ensure_ready(reason="initial_launch")
+            if cs_ev is not None:
+                initial_cold_start = cs_ev
+                cold_recovery_log.append(cs_ev)
+                _fsync_append_lines(cs_p, [json.dumps(cs_ev, default=str) + "\n"])
+
+        for case in pilot_cases:
+            seqn = int(case["SEQN"])
+            st = case["stage2_input"]
+            for mode in MODES:
+                ctx = MatchedContext(seqn, mode, catalog_digest or "pilot", "pilot", "pilot", "pilot", "pilot", "pilot")
+                for arm in arm_order(ctx, 202612031):
+                    if len(records) >= PILOT_WORKLOAD_REQUESTS:
+                        raise RuntimeError("Pilot 60-request ceiling exceeded")
+                    if active_worker is not None:
+                        rec_ev = active_worker.ensure_ready(reason=f"inter_request_recovery_before_{arm}")
+                        if rec_ev is not None:
+                            cold_recovery_log.append(rec_ev)
+                            _fsync_append_lines(cs_p, [json.dumps(rec_ev, default=str) + "\n"])
+                    aid = uuid.uuid4().hex
+                    _fsync_append_lines(
+                        att_p,
+                        [json.dumps({"event": "invocation_start", "attempt_id": aid, "SEQN": seqn, "mode": mode, "arm": arm, "utc": datetime.now(timezone.utc).isoformat()}) + "\n"],
+                    )
+                    exec_kwargs: dict[str, Any] = {
+                        "budget_seconds": budget_seconds,
+                        "worker_result_reserve_seconds": initial_worker_reserve_s,
+                        "finalization_reserve_seconds": initial_finalization_reserve_s,
+                    }
+                    if active_worker is not None:
+                        exec_kwargs["persistent_worker"] = active_worker
+                        exec_kwargs["request_id"] = aid
+                    res = request_executor(
+                        st,
+                        catalog_rows,
+                        mode,
+                        arm,
+                        **exec_kwargs,
+                    )
+                    if res.status == "accepted" and res.elapsed_seconds > budget_seconds:
+                        raise RuntimeError(f"Accepted pilot response exceeded {budget_seconds}s deadline: {res.elapsed_seconds}")
+                    total_calls += int(res.solver_calls)
+                    if total_calls > PILOT_MAX_SOLVER_CALLS:
+                        raise RuntimeError(f"Pilot 90-MILP-call ceiling exceeded: {total_calls}")
+                    _fsync_append_lines(
+                        att_p,
+                        [json.dumps({"event": "invocation_complete", "attempt_id": aid, "confirmed_solver_calls": int(res.solver_calls), "status": res.status, "utc": datetime.now(timezone.utc).isoformat()}) + "\n"],
+                    )
+                    if res.status == "deadline_exceeded" or res.deadline_overrun_seconds > 0.0:
+                        overruns += 1
+                    st_map = dict(getattr(res, "stage_timings", {}) or {})
+                    for k in ("preprocessing_s", "ranking_s", "verification_s", "serialization_s"):
+                        v = st_map.get(k)
+                        stage_samples[k].append(None if v is None else float(v))
+                    worker_stage_keys = (
+                        "process_launch_s",
+                        "ready_handshake_s",
+                        "worker_recovery_s",
+                        "request_dispatch_s",
+                        "worker_startup_s",
+                        "matrix_build_s",
+                        "milp_s",
+                        "extraction_s",
+                        "ipc_transfer_s",
+                        "ipc_and_teardown_s",
+                        "os_termination_overhead_s",
+                    )
+                    obs_list = list(getattr(res, "worker_stage_observations", ()) or ())
+                    if obs_list:
+                        wt_rows = []
+                        for w_idx, obs in enumerate(obs_list):
+                            obs_map = dict(obs)
+                            for k in worker_stage_keys:
+                                v = obs_map.get(k)
+                                stage_samples[k].append(None if v is None else float(v))
+                            w_oh_raw = obs_map.get("worker_result_overhead_s")
+                            if w_oh_raw is None:
+                                censored_worker_count += 1
+                            else:
+                                worker_overheads.append(float(w_oh_raw))
+                            os_t = obs_map.get("os_termination_overhead_s")
+                            if os_t is not None:
+                                os_terms.append(float(os_t))
+                            wt_rows.append(
+                                json.dumps(
+                                    {
+                                        "SEQN": seqn,
+                                        "dietary_mode": mode,
+                                        "arm_id": arm,
+                                        "status": res.status,
+                                        "worker_call_index": w_idx,
+                                        "worker_result_overhead_s": None if w_oh_raw is None else float(w_oh_raw),
+                                        "worker_observation": obs_map,
+                                    },
+                                    default=str,
+                                )
+                                + "\n"
+                            )
+                    else:
+                        for k in worker_stage_keys:
+                            v = st_map.get(k)
                             stage_samples[k].append(None if v is None else float(v))
-                        w_oh_raw = obs_map.get("worker_result_overhead_s")
+                        w_oh_raw = st_map.get("worker_result_overhead_s")
                         if w_oh_raw is None:
                             censored_worker_count += 1
                         else:
                             worker_overheads.append(float(w_oh_raw))
-                        os_t = obs_map.get("os_termination_overhead_s")
+                        os_t = st_map.get("os_termination_overhead_s")
                         if os_t is not None:
                             os_terms.append(float(os_t))
-                        wt_rows.append(
+                        wt_rows = [
                             json.dumps(
                                 {
                                     "SEQN": seqn,
                                     "dietary_mode": mode,
                                     "arm_id": arm,
                                     "status": res.status,
-                                    "worker_call_index": w_idx,
+                                    "worker_call_index": 0,
                                     "worker_result_overhead_s": None if w_oh_raw is None else float(w_oh_raw),
-                                    "worker_observation": obs_map,
+                                    "stage_timings": st_map,
                                 },
                                 default=str,
                             )
                             + "\n"
-                        )
-                else:
-                    for k in ("worker_startup_s", "matrix_build_s", "milp_s", "extraction_s", "ipc_transfer_s", "ipc_and_teardown_s"):
-                        v = st_map.get(k)
-                        stage_samples[k].append(None if v is None else float(v))
-                    w_oh_raw = st_map.get("worker_result_overhead_s")
-                    if w_oh_raw is None:
-                        censored_worker_count += 1
-                    else:
-                        worker_overheads.append(float(w_oh_raw))
-                    os_t = st_map.get("os_termination_overhead_s")
-                    if os_t is not None:
-                        os_terms.append(float(os_t))
-                    wt_rows = [
-                        json.dumps(
-                            {
-                                "SEQN": seqn,
-                                "dietary_mode": mode,
-                                "arm_id": arm,
-                                "status": res.status,
-                                "worker_call_index": 0,
-                                "worker_result_overhead_s": None if w_oh_raw is None else float(w_oh_raw),
-                                "stage_timings": st_map,
-                            },
-                            default=str,
-                        )
-                        + "\n"
-                    ]
-                f_oh = float(
-                    st_map.get("parent_finalization_overhead_s")
-                    if st_map.get("parent_finalization_overhead_s") is not None
-                    else float(st_map.get("verification_s") or 0.0) + float(res.serialization_seconds)
-                )
-                final_overheads.append(f_oh)
+                        ]
+                    f_oh = float(
+                        st_map.get("parent_finalization_overhead_s")
+                        if st_map.get("parent_finalization_overhead_s") is not None
+                        else float(st_map.get("verification_s") or 0.0) + float(res.serialization_seconds)
+                    )
+                    final_overheads.append(f_oh)
 
-                rec_row = {
-                    "SEQN": seqn,
-                    "dietary_mode": mode,
-                    "arm_id": arm,
-                    "status": res.status,
-                    "solver_calls": int(res.solver_calls),
-                    "elapsed_seconds": float(res.elapsed_seconds),
-                    "deadline_overrun_seconds": float(res.deadline_overrun_seconds),
-                    "serialization_seconds": float(res.serialization_seconds),
-                    "worker_events": list(res.worker_events),
-                }
-                _fsync_append_lines(rec_p, [json.dumps(rec_row, default=str) + "\n"])
-                _fsync_append_lines(wt_p, wt_rows)
-                records.append(rec_row)
+                    rec_row = {
+                        "SEQN": seqn,
+                        "dietary_mode": mode,
+                        "arm_id": arm,
+                        "status": res.status,
+                        "solver_calls": int(res.solver_calls),
+                        "elapsed_seconds": float(res.elapsed_seconds),
+                        "deadline_overrun_seconds": float(res.deadline_overrun_seconds),
+                        "serialization_seconds": float(res.serialization_seconds),
+                        "worker_events": list(res.worker_events),
+                    }
+                    _fsync_append_lines(rec_p, [json.dumps(rec_row, default=str) + "\n"])
+                    _fsync_append_lines(wt_p, wt_rows)
+                    records.append(rec_row)
+    finally:
+        if owned_worker and active_worker is not None:
+            active_worker.shutdown()
 
     assert len(records) == PILOT_WORKLOAD_REQUESTS
     if not worker_overheads:
@@ -486,7 +545,20 @@ def run_deadline_reserve_pilot(
     report = {
         "experiment_id": "exp5_scalability_mitigation_v1",
         "pilot_run_id": pilot_run_id,
+        "execution_architecture": "persistent_worker" if active_worker is not None else "spawn_per_solve",
+        "amended_protocol": amended,
+        "original_failed_pilot_preserved": amended,
         "pilot_scope_note": "Prespecified practical stress test on C_max; NOT a mathematically guaranteed runtime upper bound.",
+        "cold_start_claim_boundary": (
+            "Warm-service 5.0s request latencies are measured on a pre-initialized persistent worker and do NOT claim to measure cold-start latency; cold-start launch and readiness handshake are measured and reported separately."
+            if active_worker is not None
+            else "Spawn-per-solve architecture includes process spawn inside each request clock."
+        ),
+        "cold_start_measurement": initial_cold_start,
+        "worker_recovery_events": {
+            "count": max(0, len(cold_recovery_log) - (1 if initial_cold_start is not None else 0)),
+            "events": [e for e in cold_recovery_log if e.get("reason") != "initial_launch"],
+        },
         "pilot_requests": len(records),
         "total_solver_calls": total_calls,
         "pilot_call_ceiling": PILOT_MAX_SOLVER_CALLS,
@@ -527,7 +599,7 @@ def run_deadline_reserve_pilot(
         "recommended_finalization_reserve_seconds": rec_final_res,
         "remaining_effective_solver_time_seconds": round(float(budget_seconds) - rec_worker_res - rec_final_res, 6),
     }
-    _atomic_write_json(repo_run / "Pilot_Reserve_Measurement_Report.json", report)
+    _atomic_write_json(repo_run / report_name, report)
     _atomic_write_json(top_report_p, report)
     seal = {
         "pilot_run_id": pilot_run_id,
@@ -535,11 +607,19 @@ def run_deadline_reserve_pilot(
         "pilot_records_sha256": _sha256_file(rec_p),
         "pilot_worker_timings_sha256": _sha256_file(wt_p),
         "pilot_attempted_requests_sha256": _sha256_file(att_p),
+        "pilot_cold_start_and_recovery_sha256": _sha256_file(cs_p),
         "report_sha256": _sha256_file(top_report_p),
     }
     _atomic_write_json(local_run / "RUN_COMPLETED_IMMUTABLE.json", seal)
     _atomic_write_json(repo_run / "RUN_COMPLETED_IMMUTABLE.json", seal)
     return report
+
+
+def run_amended_deadline_reserve_pilot(**kwargs: Any) -> dict[str, Any]:
+    """Execute the prospectively amended 60-request persistent-worker pilot without altering failed baseline artifacts."""
+    kwargs.setdefault("amended", True)
+    kwargs.setdefault("use_persistent_worker", True)
+    return run_deadline_reserve_pilot(**kwargs)
 
 
 def _pool_sizes_from_calibration_artifact(artifact: Mapping[str, Any]) -> tuple[tuple[int, ...], tuple[int, ...]]:
@@ -653,9 +733,15 @@ def run_gated_phase(
         _atomic_write_json(ckpt_p, {"run_id": run_id, "phase": phase, "completed_keys": [], "completed_count": 0})
 
     executed_now = 0
+    use_pw = request_executor is execute_e5_request
+    gated_worker = PersistentWorker(initializer=init_e5_worker) if use_pw else None
+    if gated_worker is not None:
+        gated_worker.ensure_ready(reason=f"{phase}_initial_launch")
 
     def _exec(key: RequestKey) -> dict[str, Any]:
         nonlocal executed_now
+        if gated_worker is not None:
+            gated_worker.ensure_ready(reason=f"{phase}_inter_request_recovery")
         st = cases_by_id[key.participant_id]["stage2_input"]
         cat_rows = catalogs_by_name[key.catalog]
         tensor = u2_tensors_by_catalog[key.catalog]
@@ -673,15 +759,21 @@ def run_gated_phase(
             attempt_p,
             [json.dumps({"event": "invocation_start", "attempt_id": aid, "key": asdict(key), "utc": datetime.now(timezone.utc).isoformat()}) + "\n"],
         )
+        exec_kw: dict[str, Any] = {
+            "pool_sizes": p_sizes,
+            "budget_seconds": 5.0,
+            "worker_result_reserve_seconds": worker_result_reserve_seconds,
+            "finalization_reserve_seconds": finalization_reserve_seconds,
+        }
+        if gated_worker is not None:
+            exec_kw["persistent_worker"] = gated_worker
+            exec_kw["request_id"] = aid
         res = request_executor(
             st,
             cat_rows,
             key.dietary_mode,
             arm_id,
-            pool_sizes=p_sizes,
-            budget_seconds=5.0,
-            worker_result_reserve_seconds=worker_result_reserve_seconds,
-            finalization_reserve_seconds=finalization_reserve_seconds,
+            **exec_kw,
         )
         if res.status == "accepted" and res.elapsed_seconds > 5.0:
             raise RuntimeError(f"Accepted response violated 5.0s deadline: {res.elapsed_seconds}")
@@ -746,7 +838,11 @@ def run_gated_phase(
         )
 
     runner_fn = run_calibration if phase == "calibration" else run_evaluation
-    runner_fn(matrix, gate, _exec, _ckpt, completed=frozenset(completed_keys))
+    try:
+        runner_fn(matrix, gate, _exec, _ckpt, completed=frozenset(completed_keys))
+    finally:
+        if gated_worker is not None:
+            gated_worker.shutdown()
 
     all_rows = _clean_load_jsonl(jsonl_p, sup_p)
     outcomes = [
@@ -823,6 +919,7 @@ def main() -> None:
     ap.add_argument("--freeze-cohorts", action="store_true", help="Run immutable E5 cohort freeze (requires --authorize-cohort-freeze)")
     ap.add_argument("--authorize-cohort-freeze", action="store_true", help="Explicitly authorize freezing 5+20+100 E5 cohorts")
     ap.add_argument("--authorize-pilot", action="store_true", help="Explicitly authorize 60-request deadline-reserve pilot")
+    ap.add_argument("--authorize-amended-pilot", action="store_true", help="Explicitly authorize amended 60-request persistent-worker pilot")
     args = ap.parse_args()
 
     if args.dry_run_manifest:
@@ -846,6 +943,25 @@ def main() -> None:
         pilot_cases = json.loads((EXP5_LOCAL / "e5_pilot_cases_LOCAL.json").read_text(encoding="utf-8"))
         cmax_rows = json.loads(cmax_path.read_text(encoding="utf-8"))
         rep = run_deadline_reserve_pilot(
+            authorized=True,
+            pilot_cases=pilot_cases,
+            catalog_rows=cmax_rows,
+            catalog_digest=pre["cmax_catalog_sha256"],
+            cohort_manifest_digest=pre["cohort_manifest_digest"],
+            output_dir=EXP_DIR,
+        )
+        print(json.dumps(rep, indent=2))
+        return
+
+    if args.authorize_amended_pilot:
+        pre = verify_pilot_prerequisites()
+        if not pre["all_passed"]:
+            print(json.dumps(pre, indent=2), file=sys.stderr)
+            raise SystemExit(2)
+        cmax_path = EXP3_LOCAL / "catalogs" / "C_max.json"
+        pilot_cases = json.loads((EXP5_LOCAL / "e5_pilot_cases_LOCAL.json").read_text(encoding="utf-8"))
+        cmax_rows = json.loads(cmax_path.read_text(encoding="utf-8"))
+        rep = run_amended_deadline_reserve_pilot(
             authorized=True,
             pilot_cases=pilot_cases,
             catalog_rows=cmax_rows,

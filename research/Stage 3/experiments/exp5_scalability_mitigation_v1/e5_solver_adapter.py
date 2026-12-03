@@ -8,6 +8,7 @@ from time import monotonic
 from typing import Any, Mapping, Sequence
 import json
 import sys
+import uuid
 
 import numpy as np
 from scipy.optimize import Bounds, LinearConstraint, milp
@@ -30,7 +31,7 @@ finally:
 from e5_controller import RequestResult, SolverResult, allocation_weights, run_request
 from e5_core import CanonicalRow, Food, SelectionRequest, StructuralFailure, nested_pools, rank_candidates
 from e5_verifier import FullVerifier,category_rules
-from e5_watchdog import run_with_watchdog
+from e5_watchdog import PersistentWorker, run_with_watchdog
 
 
 @dataclass(frozen=True)
@@ -266,10 +267,44 @@ def solve_worker(context: FullContext, pool_ids: tuple[str,...], arm_id: str,
                         })
 
 
+def init_e5_worker() -> dict[str, Any]:
+    """Initialize solver runtime in a persistent worker without any participant or catalog state."""
+    t0 = monotonic()
+    # Trivial 1-variable binary check only loads HiGHS C++ library; never sets MILP warm starts.
+    res = milp(
+        c=np.asarray([1.0], dtype=float),
+        integrality=np.asarray([1], dtype=int),
+        bounds=Bounds(lb=np.asarray([0.0]), ub=np.asarray([1.0])),
+        options={"presolve": False, "disp": False},
+    )
+    return {
+        "worker_init_s": round(max(0.0, monotonic() - t0), 6),
+        "highs_ready": bool(getattr(res, "status", None) == 0),
+        "zero_participant_state": True,
+    }
+
+
 def watchdog_solve(context: FullContext, pool: tuple[str,...], arm_id: str,
-                   allowance: float, worker_result_reserve_seconds: float) -> SolverResult:
-    outcome=run_with_watchdog(solve_worker,(context,pool,arm_id,worker_result_reserve_seconds),
-                              deadline=monotonic()+allowance)
+                   allowance: float, worker_result_reserve_seconds: float, *,
+                   persistent_worker: PersistentWorker | None = None,
+                   request_id: str | None = None,
+                   stage_id: int = 0,
+                   recover_before_run: bool = False) -> SolverResult:
+    if persistent_worker is not None:
+        outcome = persistent_worker.run_task(
+            solve_worker,
+            (context, pool, arm_id, worker_result_reserve_seconds),
+            deadline=monotonic() + allowance,
+            request_id=request_id,
+            stage_id=stage_id,
+            recover_before_run=recover_before_run,
+        )
+    else:
+        outcome = run_with_watchdog(
+            solve_worker,
+            (context, pool, arm_id, worker_result_reserve_seconds),
+            deadline=monotonic() + allowance,
+        )
     w_timings=dict(outcome.stage_timings or {})
     if outcome.status=="completed" and isinstance(outcome.value,SolverResult):
         value=outcome.value
@@ -278,18 +313,25 @@ def watchdog_solve(context: FullContext, pool: tuple[str,...], arm_id: str,
         milp_raw=v_timings.get("milp_s")
         ext_raw=v_timings.get("extraction_s")
         sent_ts=v_timings.get("worker_sent_monotonic")
+        if sent_ts is None:
+            sent_ts=w_timings.get("worker_sent_monotonic")
         recv_ts=w_timings.get("ipc_recv_monotonic")
-        teardown_s=float(w_timings.get("ipc_and_teardown_s",0.0))
+        teardown_raw=w_timings.get("ipc_and_teardown_s")
+        teardown_s=0.0 if teardown_raw is None else float(teardown_raw)
         if sent_ts is not None and recv_ts is not None and isfinite(float(sent_ts)) and isfinite(float(recv_ts)):
             ipc_transfer_s=round(max(0.0,float(recv_ts)-float(sent_ts)),6)
             ipc_and_teardown_s=round(ipc_transfer_s+teardown_s,6)
         else:
             ipc_transfer_s=None
-            ipc_and_teardown_s=round(teardown_s,6)
+            ipc_and_teardown_s=None if teardown_raw is None else round(teardown_s,6)
         ext_s=None if ext_raw is None else float(ext_raw)
         w_oh=None if (ext_s is None or ipc_transfer_s is None) else round(ext_s+ipc_and_teardown_s,6)
         merged={
-            "worker_startup_s":float(w_timings.get("worker_startup_s",0.0)),
+            "process_launch_s":w_timings.get("process_launch_s"),
+            "ready_handshake_s":w_timings.get("ready_handshake_s"),
+            "worker_recovery_s":w_timings.get("worker_recovery_s"),
+            "request_dispatch_s":w_timings.get("request_dispatch_s"),
+            "worker_startup_s":w_timings.get("worker_startup_s"),
             "matrix_build_s":None if mat_raw is None else float(mat_raw),
             "milp_s":None if milp_raw is None else float(milp_raw),
             "extraction_s":ext_s,
@@ -306,12 +348,16 @@ def watchdog_solve(context: FullContext, pool: tuple[str,...], arm_id: str,
                         solver_calls=outcome.solver_calls,
                         deadline_overrun_seconds=outcome.deadline_overrun_seconds,
                         stage_timings={
-                            "worker_startup_s":float(w_timings.get("worker_startup_s",0.0)),
+                            "process_launch_s":w_timings.get("process_launch_s"),
+                            "ready_handshake_s":w_timings.get("ready_handshake_s"),
+                            "worker_recovery_s":w_timings.get("worker_recovery_s"),
+                            "request_dispatch_s":w_timings.get("request_dispatch_s"),
+                            "worker_startup_s":w_timings.get("worker_startup_s"),
                             "matrix_build_s":None,
                             "milp_s":None,
                             "extraction_s":None,
                             "ipc_transfer_s":None,
-                            "ipc_and_teardown_s":float(w_timings.get("ipc_and_teardown_s",0.0)),
+                            "ipc_and_teardown_s":w_timings.get("ipc_and_teardown_s"),
                             "os_termination_overhead_s":float(w_timings.get("os_termination_overhead_s",0.0)),
                             "worker_result_overhead_s":None,
                         })
@@ -360,12 +406,15 @@ def execute_e5_request(stage2_input: Mapping[str,Any], food_rows: Sequence[Mappi
                        excluded_ids: frozenset[str] = frozenset(),
                        locked_quantities: Mapping[str,int] | None = None,
                        preferred_ids: frozenset[str] = frozenset(),
-                       core_ids: frozenset[str] = frozenset()) -> RequestResult:
+                       core_ids: frozenset[str] = frozenset(),
+                       persistent_worker: PersistentWorker | None = None,
+                       request_id: str | None = None) -> RequestResult:
     """One common clock/wrapper for all comparators; not invoked by pure tests."""
     if (finalization_reserve_seconds is None or worker_result_reserve_seconds is None
             or not 0 < worker_result_reserve_seconds < budget_seconds-finalization_reserve_seconds
             or not 0 < finalization_reserve_seconds < budget_seconds):
         raise RuntimeError("measured worker and finalization reserves must be explicitly supplied before execution")
+    req_id = request_id or f"e5_{arm_id}_{uuid.uuid4().hex[:12]}"
     start=monotonic()
     preprocessing_s=0.0
     ranking_s=0.0
@@ -397,9 +446,22 @@ def execute_e5_request(stage2_input: Mapping[str,Any], food_rows: Sequence[Mappi
             RequestResult(status,None,None,0,elapsed,(),(str(exc),),
                           stage_timings={"preprocessing_s":round(preprocessing_s,6),"ranking_s":round(ranking_s,6)}),
             start,budget_seconds)
+    stage_counter={"n":0}
+    def _solve_stage(pool: tuple[str,...], allow: float) -> SolverResult:
+        stage_counter["n"]+=1
+        return watchdog_solve(
+            context,
+            pool,
+            arm_id,
+            allow,
+            worker_result_reserve_seconds,
+            persistent_worker=persistent_worker,
+            request_id=req_id,
+            stage_id=stage_counter["n"],
+            recover_before_run=True,
+        )
     return run_request(build_pools=lambda:pools,
-        solve=lambda pool,allow:watchdog_solve(context,pool,arm_id,allow,
-                                              worker_result_reserve_seconds),
+        solve=_solve_stage,
         full_foods=context.foods,rows=context.rows,
         target_kcal=verifier._target(),
         independent_verify=lambda basket:verifier.verify(basket).accepted,

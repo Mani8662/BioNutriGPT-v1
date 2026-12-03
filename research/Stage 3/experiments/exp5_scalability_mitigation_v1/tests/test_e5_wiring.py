@@ -544,3 +544,195 @@ def test_missing_timestamp_never_zero_and_individual_worker_observations(monkeyp
     assert rep["worker_result_overhead_s"]["observed_count"] == 120
     wt_lines = (tmp_path / "local_obs" / "pilot_runs" / "pilot_indiv_obs" / "pilot_worker_timings_LOCAL.jsonl").read_text(encoding="utf-8").splitlines()
     assert len(wt_lines) == 120
+
+
+def test_persistent_worker_handshake_repeated_requests_isolation_and_timeout_recovery():
+    """Verify live persistent worker handshake, repeated same-PID execution, isolation, censoring, and confirmed recovery."""
+    from time import monotonic as _mono
+    from e5_process_fixtures import init_lightweight, isolated_state_task, silent_hang_task
+    from e5_watchdog import PersistentWorker
+
+    pw = PersistentWorker(initializer=init_lightweight, ready_timeout_seconds=15.0)
+    try:
+        cs = pw.start(reason="initial_launch")
+        assert cs["ready"] is True
+        assert cs["worker_generation"] == 1
+        assert cs["process_launch_s"] >= 0.0
+        assert cs["ready_handshake_s"] >= 0.0
+        assert cs["cold_start_total_s"] == pytest.approx(cs["process_launch_s"] + cs["ready_handshake_s"], abs=1e-4)
+        assert cs["init_meta"]["ready_ok"] is True
+
+        # Repeated requests reuse the exact same worker generation/PID with zero warm startup or state bleed
+        r1 = pw.run_task(isolated_state_task, ("req_A",), deadline=_mono() + 5.0, request_id="reqA", stage_id=1)
+        r2 = pw.run_task(isolated_state_task, ("req_B",), deadline=_mono() + 5.0, request_id="reqB", stage_id=1)
+        assert r1.status == "completed" and r2.status == "completed"
+        assert r1.value["token"] == "req_A" and r1.value["local_len"] == 1
+        assert r2.value["token"] == "req_B" and r2.value["local_len"] == 1
+        assert r1.value["pid"] == r2.value["pid"]
+        assert r1.worker_generation == 1 and r2.worker_generation == 1
+        assert r1.stage_timings["process_launch_s"] == 0.0
+        assert r1.stage_timings["ready_handshake_s"] == 0.0
+        assert r1.stage_timings["request_dispatch_s"] is not None
+
+        # Timeout on a task that never emits solver_start -> worker_startup_s MUST be censored (None) and termination confirmed
+        to = pw.run_task(silent_hang_task, (), deadline=_mono() + 0.3, request_id="reqTimeout", stage_id=1)
+        assert to.status in {"worker_deadline", "late_result"}
+        assert to.termination_confirmed is True
+        assert pw.is_ready is False
+        assert to.stage_timings["worker_startup_s"] is None
+        assert to.stage_timings["ipc_and_teardown_s"] is None
+        assert to.stage_timings["worker_sent_monotonic"] is None
+
+        # Next call without recovery fails closed; with recovery increments generation & obeys deadline
+        unavail = pw.run_task(isolated_state_task, ("req_C",), deadline=_mono() + 5.0, request_id="reqC", stage_id=1, recover_before_run=False)
+        assert unavail.status == "worker_unavailable"
+
+        # Pre-expired deadline during recovery NEVER resets deadline
+        expired_rec = pw.run_task(isolated_state_task, ("req_D",), deadline=_mono() - 0.1, request_id="reqD", stage_id=1, recover_before_run=True)
+        assert expired_rec.status == "deadline_before_launch"
+
+        # Clean inter-request recovery creates generation 2 and serves normally
+        rec_cs = pw.ensure_ready(reason="inter_request_recovery")
+        assert rec_cs is not None and rec_cs["worker_generation"] == 2
+        r3 = pw.run_task(isolated_state_task, ("req_E",), deadline=_mono() + 5.0, request_id="reqE", stage_id=1)
+        assert r3.status == "completed" and r3.worker_generation == 2 and r3.value["pid"] != r1.value["pid"]
+    finally:
+        pw.shutdown()
+
+
+def test_persistent_worker_stale_response_rejection_and_equal_arm_amended_pilot(tmp_path):
+    """Verify mismatched (request_id, stage_id, worker_generation) rejection and equal-arm amended pilot wiring."""
+    from e5_watchdog import PersistentWorker
+
+    class _FakePipe:
+        def __init__(self, frames):
+            self._frames = list(frames)
+            self.sent = []
+            self.closed = False
+
+        def poll(self, timeout=0.0):
+            return len(self._frames) > 0
+
+        def recv(self):
+            return self._frames.pop(0)
+
+        def send(self, obj):
+            self.sent.append(obj)
+
+        def close(self):
+            self.closed = True
+
+    class _FakeProc:
+        pid = 99999
+
+        def __init__(self):
+            self.alive = True
+
+        def is_alive(self):
+            return self.alive
+
+        def terminate(self):
+            self.alive = False
+
+        def join(self, timeout=None):
+            self.alive = False
+
+        def kill(self):
+            self.alive = False
+
+    # Case 1: Only stale frame arrives -> rejected, worker terminated, no leaked value
+    t_now = {"t": 100.0}
+
+    def _step_clock():
+        t_now["t"] += 0.1
+        return t_now["t"]
+
+    pw = PersistentWorker(clock=_step_clock)
+    pw.generation = 3
+    pw._ready = True
+    pw._process = _FakeProc()
+    pw._conn = _FakePipe(
+        [
+            ("result", "OLD_REQ", 1, 3, {"value": "BAD_STALE", "worker_recv_monotonic": 100.05, "worker_sent_monotonic": 100.1}),
+        ]
+    )
+    stale_out = pw.run_task(lambda *a, **k: None, (), deadline=100.5, request_id="CUR_REQ", stage_id=1)
+    assert stale_out.status == "stale_response_rejected"
+    assert stale_out.value is None
+    assert stale_out.stale_messages_rejected == 1
+    assert stale_out.termination_confirmed is True
+
+    # Case 2: Equal persistent worker passed across all 4 arms in amended pilot & original failed report stays untouched
+    orig_report_p = tmp_path / "Pilot_Reserve_Measurement_Report.json"
+    orig_report_p.write_text('{"sentinel": "preserved"}', encoding="utf-8")
+
+    stage, raw, _ = _fixture_stage_and_foods()
+    pilot_cases = [{"SEQN": 98000 + i, "stage2_input": copy.deepcopy(stage)} for i in range(5)]
+    seen_arms = []
+    seen_req_ids = set()
+
+    fake_pw = PersistentWorker()
+    fake_pw.generation = 1
+    fake_pw._ready = True
+    fake_pw._process = _FakeProc()
+    fake_pw._conn = _FakePipe([])
+    fake_pw.cold_start_history.append({"worker_generation": 1, "reason": "initial_launch", "process_launch_s": 0.5, "ready_handshake_s": 1.2, "cold_start_total_s": 1.7})
+
+    def amended_mock(*args, **kwargs):
+        seen_arms.append(args[3])
+        assert kwargs.get("persistent_worker") is fake_pw
+        seen_req_ids.add(kwargs.get("request_id"))
+        return RequestResult(
+            status="accepted",
+            basket={"f0": 1},
+            objective=1.0,
+            solver_calls=1,
+            elapsed_seconds=0.35,
+            pool_sizes_attempted=(6,),
+            rejected_candidates=(),
+            serialization_seconds=0.004,
+            serialized_response="{}",
+            stage_timings={
+                "preprocessing_s": 0.01,
+                "ranking_s": 0.01,
+                "verification_s": 0.02,
+                "serialization_s": 0.004,
+                "parent_finalization_overhead_s": 0.024,
+            },
+            worker_stage_observations=(
+                {
+                    "pool_size": 6,
+                    "solver_calls": 1,
+                    "process_launch_s": 0.0,
+                    "ready_handshake_s": 0.0,
+                    "worker_recovery_s": 0.0,
+                    "request_dispatch_s": 0.002,
+                    "worker_startup_s": 0.003,
+                    "matrix_build_s": 0.02,
+                    "milp_s": 0.20,
+                    "extraction_s": 0.008,
+                    "ipc_transfer_s": 0.003,
+                    "ipc_and_teardown_s": 0.005,
+                    "os_termination_overhead_s": 0.0,
+                    "worker_result_overhead_s": 0.013,
+                },
+            ),
+        )
+
+    rep = runner.run_amended_deadline_reserve_pilot(
+        authorized=True,
+        pilot_cases=pilot_cases,
+        catalog_rows=raw,
+        request_executor=amended_mock,
+        persistent_worker=fake_pw,
+        run_id="amended_test_run",
+        local_dir=tmp_path / "amended_local",
+        output_dir=tmp_path,
+    )
+    assert rep["amended_protocol"] is True
+    assert rep["execution_architecture"] == "persistent_worker"
+    assert rep["pilot_requests"] == 60
+    assert len(seen_req_ids) == 60
+    assert set(seen_arms) == {"full_A", "full_C", "reduced_C", "adaptive_C"}
+    assert (tmp_path / "Amended_Pilot_Reserve_Measurement_Report.json").exists()
+    assert json.loads(orig_report_p.read_text(encoding="utf-8")) == {"sentinel": "preserved"}

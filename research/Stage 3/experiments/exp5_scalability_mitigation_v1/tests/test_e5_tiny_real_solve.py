@@ -10,10 +10,10 @@ import pytest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from test_e5_audit import _fixture_stage_and_foods
-from e5_solver_adapter import prepare_full_context,watchdog_solve
+from e5_solver_adapter import init_e5_worker, prepare_full_context, watchdog_solve
 from e5_verifier import FullVerifier
 from e5_objective import reconstruct_arm_a,reconstruct_arm_c,compare_reported_objective
-from e5_watchdog import run_with_watchdog
+from e5_watchdog import PersistentWorker, run_with_watchdog
 from e5_process_fixtures import slow_task
 from time import monotonic
 
@@ -70,3 +70,22 @@ def test_bounded_real_process_interruption_confirms_termination():
     outcome=run_with_watchdog(slow_task,(),deadline=monotonic()+.5)
     assert outcome.status in {"worker_deadline","late_result"}
     assert outcome.termination_confirmed and outcome.value is None
+
+
+def test_bounded_persistent_worker_real_solve_readiness():
+    """Prepared readiness check (deferred): handshake + repeated tiny real solves across arms."""
+    stage, raw, _ = _fixture_stage_and_foods()
+    pw = PersistentWorker(initializer=init_e5_worker, ready_timeout_seconds=30.0)
+    try:
+        hs = pw.start(reason="readiness_test")
+        assert hs["ready"] is True
+        assert hs["init_meta"]["highs_ready"] is True
+        ctx_a = prepare_full_context(stage, raw, "pure_vegetarian")
+        res_a = watchdog_solve(ctx_a, tuple(ctx_a.foods), "full_A", 5.0, 0.25, persistent_worker=pw, request_id="r1", stage_id=1)
+        ctx_c = prepare_full_context(stage, raw, "pure_vegetarian")
+        res_c = watchdog_solve(ctx_c, tuple(ctx_c.foods), "full_C", 5.0, 0.25, persistent_worker=pw, request_id="r2", stage_id=1)
+        assert res_a.basket and res_c.basket
+        assert res_a.solver_calls == 1 and res_c.solver_calls == 1
+        assert pw.generation == 1
+    finally:
+        pw.shutdown()
