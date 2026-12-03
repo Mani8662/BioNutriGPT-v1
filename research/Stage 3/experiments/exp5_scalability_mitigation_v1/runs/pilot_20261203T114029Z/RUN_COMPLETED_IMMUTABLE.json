@@ -1,0 +1,8 @@
+{
+  "pilot_run_id": "pilot_20261203T114029Z",
+  "immutable": true,
+  "pilot_records_sha256": "a2d118269518b8738e6b800231aabc787e80f11b88551d5e73368883e5e11b2d",
+  "pilot_worker_timings_sha256": "d3f29f1410ab3e71754b7f5a5b3ca6f80ebab0e39db1bb56851923b352fb177c",
+  "pilot_attempted_requests_sha256": "5686479eb8d7f2a0da49e096722f32c35c89fab1305affdf72054916b9f71161",
+  "report_sha256": "60ac8af3e0a5a37d317d22b38df4fe82eb8b30a5aabef1eed6a7c1b2d4c8aeb4"
+}

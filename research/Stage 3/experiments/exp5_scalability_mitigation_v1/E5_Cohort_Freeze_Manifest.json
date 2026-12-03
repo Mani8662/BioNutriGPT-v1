@@ -1,0 +1,18 @@
+{
+  "experiment_id": "exp5_scalability_mitigation_v1",
+  "immutable": true,
+  "seed": 202612030,
+  "pilot_adults": 5,
+  "calib_adults": 20,
+  "eval_adults": 100,
+  "overlap_pilot_calib_eval_vs_hist_e4": 0,
+  "e4_outcomes_accessed": false,
+  "temporal_clean_sha256": "59be953fd3fd10ec20b05ca66b51cf7cdcc68fca574213114c102f848b15823e",
+  "e4_ids_sha256": "7cf7f32611066e63df34ecd5bc9061bf830f5919407e6d0d232f25ad90e804d2",
+  "restricted_local_sha256": {
+    "e5_frozen_cohort_ids_LOCAL.json": "da4ab7c30fdcad0424d82e7b644b6b632dc86cb9980a3634dfc439c197390728",
+    "e5_pilot_cases_LOCAL.json": "25c1c60e3c472a3fed3ba82ba7f47f502b197ae05843980150d11dd06a0509ce",
+    "e5_calib_cases_LOCAL.json": "878eb6670ec4b72057fd82c9b49507a393150d01ec166822c5c208f420f65a96",
+    "e5_eval_cases_LOCAL.json": "60e072420b620a87c7b128d10e336f45e95d5493e06b0144c8666c58aaaef77b"
+  }
+}

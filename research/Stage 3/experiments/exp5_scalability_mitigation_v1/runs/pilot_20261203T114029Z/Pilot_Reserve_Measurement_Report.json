@@ -1,0 +1,92 @@
+{
+  "experiment_id": "exp5_scalability_mitigation_v1",
+  "pilot_run_id": "pilot_20261203T114029Z",
+  "pilot_status": "infeasible_under_5s_budget_all_worker_observations_censored",
+  "pilot_scope_note": "Prespecified practical stress test on C_max; NOT a mathematically guaranteed runtime upper bound.",
+  "incompatibility_finding": "All 60 pilot requests exceeded the 5.0s request budget before any worker entered MILP solving (0 solver calls; 60/60 deadline_exceeded). Windows multiprocessing spawn startup alone required p50=5.507s, p99=6.509s, max=6.922s (min=5.180s), leaving negative effective solver time under a 5.0s per-request budget with spawn-per-solve worker isolation.",
+  "pilot_requests": 60,
+  "total_solver_calls": 0,
+  "pilot_call_ceiling": 90,
+  "accepted_by_arm": {
+    "adaptive_C": {
+      "requests": 15,
+      "accepted": 0,
+      "accepted_rate": 0.0,
+      "statuses": {
+        "deadline_exceeded": 15
+      }
+    },
+    "full_A": {
+      "requests": 15,
+      "accepted": 0,
+      "accepted_rate": 0.0,
+      "statuses": {
+        "deadline_exceeded": 15
+      }
+    },
+    "full_C": {
+      "requests": 15,
+      "accepted": 0,
+      "accepted_rate": 0.0,
+      "statuses": {
+        "deadline_exceeded": 15
+      }
+    },
+    "reduced_C": {
+      "requests": 15,
+      "accepted": 0,
+      "accepted_rate": 0.0,
+      "statuses": {
+        "deadline_exceeded": 15
+      }
+    }
+  },
+  "overrun_count": 60,
+  "overrun_rate": 1.0,
+  "catalog_digest": "a80d8a1ca273d74230f2ff648d196b2036346f910d314c77f3045fcc5870e218",
+  "cohort_manifest_digest": "0a688beaec71ada89fef790563a17b764d9e68df454d761a1883f003967f8c4a",
+  "protocol_sha256": "1a330f1ba7f407a99d793387f981fc8da44e6c8f74a144fbf7562c37e76a8ad9",
+  "worker_startup_s": {
+    "observed_count": 60,
+    "censored_count": 0,
+    "min": 5.1799,
+    "p50": 5.507108,
+    "p95": 6.004677,
+    "p99": 6.509435,
+    "max": 6.92245
+  },
+  "worker_result_overhead_s": {
+    "observed_count": 0,
+    "censored_count": 60,
+    "p50": null,
+    "p99": null,
+    "max": null
+  },
+  "parent_finalization_overhead_s": {
+    "observed_count": 60,
+    "censored_count": 0,
+    "p50": 0.000107,
+    "p99": 0.000189,
+    "max": 0.000203
+  },
+  "os_termination_overhead_s": {
+    "observed_count": 60,
+    "p50": 0.059043,
+    "p99": 0.074471,
+    "max": 0.075014
+  },
+  "request_elapsed_seconds": {
+    "p50": 6.083113,
+    "p99": 7.700881,
+    "max": 7.748286
+  },
+  "deadline_overrun_seconds": {
+    "p50": 1.083113,
+    "p99": 2.700881,
+    "max": 2.748286
+  },
+  "recommended_worker_result_reserve_seconds": null,
+  "recommended_finalization_reserve_seconds": 0.1,
+  "remaining_effective_solver_time_seconds_at_p99_startup": -1.609435,
+  "remaining_effective_solver_time_seconds_at_min_startup": -0.2799
+}
