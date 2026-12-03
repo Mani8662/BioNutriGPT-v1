@@ -1,3 +1,5 @@
+Current integration status: see E6_Actual_Integration_Verification.md. The earlier skipped-test counts below describe the preceding engineering checkpoint; latest authorized full suite is 42 passed, zero skipped. Pilot remains unauthorized.
+
 # E6 final pre-pilot engineering readiness
 
 Engineering prepared for independent audit. Pilot and evaluation are NOT authorized.

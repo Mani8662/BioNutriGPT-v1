@@ -8,7 +8,7 @@ import json
 import os
 import time
 from e6_budget import BudgetLedger, CAPS
-from e6_cohorts import PhaseGate
+from e6_cohorts import PhaseGate, CohortManifest
 from e6_contracts import ARMS, digest
 from e6_math import verify_revision, replay_u2_draws
 from e6_turn_oracle import classify_turn
@@ -33,10 +33,17 @@ class Executor:
     """Single-writer, fsync-before-dispatch journal. Never retries interrupted work.
     Local journal contains restricted state and must not be committed.
     """
-    def __init__(self, path, phase, gate: PhaseGate, manifest_digest: str):
+    def __init__(self, path, phase, gate: PhaseGate, manifest: CohortManifest, *, other_phase_ids=frozenset(), reserved_ids=frozenset()):
         gate.require(phase)
-        if not manifest_digest:
-            raise ValueError("missing manifest binding")
+        if not isinstance(manifest, CohortManifest) or manifest.phase != phase:
+            raise ValueError("exact phase cohort manifest required")
+        ids = manifest.participant_ids
+        if (len(ids) != (1 if phase == "development" else 24) or
+                len(set(ids)) != len(ids) or set(ids) & (set(other_phase_ids) | set(reserved_ids)) or
+                not manifest.source_receipt or not manifest.historical_exclusion_receipt):
+            raise ValueError("invalid cohort size, receipts or reservations")
+        self.participants = frozenset(ids)
+        manifest_digest = manifest.local_digest
         self.path, self.phase = Path(path), phase
         self.gate = gate
         self.ledger = BudgetLedger()
@@ -56,6 +63,8 @@ class Executor:
                         raise ValueError("checkpoint chain mismatch")
                     self.events.append(event)
                     if payload["event"] == "attempt":
+                        if payload["operation"]["charge"]["participant"] not in self.participants:
+                            raise ValueError("checkpoint participant outside manifest")
                         self.ledger.charge(**payload["operation"]["charge"])
                 if not self.events or self.events[0]["payload"] != {"event": "binding", **self.binding}:
                     raise ValueError("checkpoint phase/manifest mismatch")
@@ -95,6 +104,8 @@ class Executor:
 
     def execute(self, op: Operation, callback, validate):
         self.gate.require(self.phase)
+        if op.participant not in self.participants:
+            raise PermissionError("participant outside authorized manifest")
         if any(e["payload"].get("id") == op.operation_id for e in self.events):
             raise ValueError("operation already attempted; recover without retry")
         if not op.operation_id:
@@ -152,7 +163,7 @@ class Executor:
         return classification, check, objective
 
 
-def final_evidence(session, expected_rules, expected_allergies, foods, env, draws, draw_digest, schedule=None):
+def final_evidence(session, expected_rules, expected_allergies, foods, env, draws, draw_digest, schedule=None, *, escaped_violations=0, accepted_final=True, initial_available=True, recovery_prespecified=False):
     """Expected allergies come from the script ledger, never the router record."""
     env = replace(env, dietary_mode=expected_rules.dietary_mode,
                   max_dishes=min(env.max_dishes, expected_rules.max_dishes or 8))
@@ -164,8 +175,20 @@ def final_evidence(session, expected_rules, expected_allergies, foods, env, draw
     ledger_complete = expected_allergies <= session.reported_allergies
     survival, _ = replay_u2_draws(dict(session.current.basket), foods, env, draws,
                                  expected_digest=draw_digest)
+    from e6_statistics import Outcome
+    numerical = verify_plan(dict(session.current.basket), foods, env).accepted
+    eligible = accepted_final and numerical and (initial_available or recovery_prespecified)
+    survival = survival if eligible else 0.
+    outcome = Outcome("synthetic_scoring", "A", "autonomous", None,
+        "accepted" if initial_available else "failed", "accepted" if eligible else "failed",
+        eligible, survival, draw_digest, False, False,
+        initial_available=initial_available, nominal_final_valid=numerical,
+        recovery_prespecified=recovery_prespecified, escaped_violations=escaped_violations,
+        expected_ledger_verified=check.accepted, allergy_ledger_complete=ledger_complete,
+        flagged_unsuitable=session.current.flagged_unsuitable)
     return {"u2_survival": survival, "expected_ledger_verified": check.accepted,
         "allergy_ledger_complete": ledger_complete,
         "flagged_unsuitable": session.current.flagged_unsuitable,
         "allergen_uncertain": check.allergen_uncertain,
-        "primary_score": survival if check.accepted and ledger_complete else 0.}
+        "escaped_violations": escaped_violations,
+        "primary_score": outcome.primary_score}

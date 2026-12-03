@@ -4,7 +4,11 @@ import sys
 import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from e6_statistics import Outcome, adult_scores, paired_effects
-from e6_executor import Executor, Operation, final_evidence
+from e6_executor import Executor as RealExecutor, Operation, final_evidence
+from e6_cohorts import CohortManifest
+
+def Executor(path, phase, gate, receipt):
+    return RealExecutor(path, phase, gate, CohortManifest(phase, ("synthetic",), receipt, "history"))
 from e6_cohorts import PhaseGate
 from e6_contracts import digest, report_allergy
 from e6_scenarios import choose_semantic_bindings, make_scenarios, expected_action_for_turn, render_turns
@@ -44,6 +48,10 @@ def test_independent_expected_allergy_rejects_known_food_and_keeps_warning():
     good = evidence(s, foods)
     assert good["primary_score"] == 1 and good["flagged_unsuitable"] and good["allergen_uncertain"]
     assert evidence(session(), foods)["primary_score"] == 0
+    for options in ({"escaped_violations":1}, {"accepted_final":False}, {"initial_available":False}):
+        failed=final_evidence(s,s.current.restrictions,frozenset({"milk"}),foods,env,[draw],dh,**options)
+        assert failed["primary_score"] == 0
+        if "escaped_violations" not in options: assert failed["u2_survival"] == 0
     foods["a"] = replace(foods["a"], known_allergens=frozenset({"milk"}))
     bad = evidence(s, foods)
     assert bad["u2_survival"] == 1 and bad["primary_score"] == 0
@@ -125,3 +133,90 @@ def test_executor_success_and_phase_cap(tmp_path):
     with pytest.raises(ValueError,match="phase workload"):
         ex.execute(replace(operation("new"),family="portion"),lambda **kw:kw,lambda _:None)
     ex.close()
+
+
+def test_manifest_membership_reservations_and_accounted_adapter(tmp_path):
+    from e6_accounted_adapter import AccountedAdapter
+    manifest=CohortManifest("development",("synthetic",),"source","history")
+    with pytest.raises(ValueError,match="reservations"):
+        RealExecutor(tmp_path/"bad", "development", gate(),manifest,reserved_ids={"synthetic"})
+    ex=RealExecutor(tmp_path/"good", "development",gate(),manifest)
+    called=[]
+    adapter=AccountedAdapter(ex,"solver",lambda **kw:called.append(kw) or {"status":"failed"})
+    with pytest.raises(PermissionError):
+        adapter(replace(operation(),participant="intruder"),{},lambda _:None)
+    assert not called and ex.ledger.milp_calls==0
+    adapter(operation(),{},lambda _:None)
+    assert len(called)==ex.ledger.milp_calls==1
+    with pytest.raises(ValueError): adapter(operation(),{},lambda _:None)
+    assert len(called)==1
+    ex.close()
+
+
+def test_complete_expected_ledger_failure_rollback_trajectory():
+    from e6_expected_ledger import ExpectedLedger
+    ledger=ExpectedLedger()
+    ledger.apply("propose",{"excluded_food_ids":("a",),"locked_food_quantities":(("b",1),)})
+    ledger.apply("accept",{},independently_validated=True)
+    ledger.apply("propose",{"locked_food_quantities":(("c",2),)})
+    ledger.apply("failed_optimization",{})
+    assert dict(ledger.current.locked)=={"b":1}
+    ledger.apply("report_allergy",{"allergen":"Milk"})
+    ledger.apply("propose",{})
+    ledger.apply("accept",{},independently_validated=True)
+    ledger.apply("propose",{"excluded_food_ids":("d",)})
+    ledger.apply("accept",{},independently_validated=True)
+    ledger.apply("propose",{"max_active_dishes":6})
+    ledger.apply("accept",{},independently_validated=True)
+    ledger.apply("propose",{"excluded_food_ids":("e",)})
+    ledger.apply("accept",{},independently_validated=True)
+    ledger.apply("stale_accept",{})
+    ledger.apply("rollback",{"version":1})
+    ledger.apply("infeasible_request",{})
+    ledger.apply("medical_refusal",{})
+    assert ledger.current.excluded==frozenset() and ledger.allergies==frozenset({"milk"})
+    assert ledger.pending is None and ledger.version==1
+
+
+def test_full_synthetic_script_accounting_and_failure_inclusive_aggregation(tmp_path):
+    from e6_expected_ledger import ExpectedLedger
+    from e6_accounted_adapter import AccountedAdapter
+    from e6_scenarios import SCRIPTS
+    outcomes=[]
+    for arm in "ABCD":
+        ex=Executor(tmp_path/(arm+".jsonl"),"development",gate(),"m")
+        ledger=ExpectedLedger()
+        attempts=0
+        successes=0
+        for family,actions in SCRIPTS.items():
+            for turn,action in enumerate(actions):
+                args={}
+                if action=="report_allergy": args={"allergen":"milk"}
+                if action=="rollback": args={"version":1}
+                failed=family=="portion" and action=="propose"
+                if action=="propose": attempts+=1
+                def backend(action=action,args=args,failed=failed):
+                    nonlocal successes
+                    if failed:
+                        ledger.apply("failed_optimization",{})
+                        raise TimeoutError("synthetic timeout")
+                    if action=="accept" and ledger.pending is None:
+                        ledger.apply("unavailable_proposal",{})
+                    else:
+                        ledger.apply(action,args,independently_validated=True)
+                        if action=="accept": successes+=1
+                    return {"action":action,"version":ledger.version}
+                adapter=AccountedAdapter(ex,"tool",backend)
+                op=Operation(f"{family}-{turn}","tool","autonomous","synthetic",arm,family,turn)
+                try: adapter(op,{},lambda _:None)
+                except TimeoutError: pass
+        assert ex.ledger.counts["tool"]==17 and ex.ledger.milp_calls==0
+        assert ledger.allergies==frozenset({"milk"}) and ledger.version==1
+        outcomes.append(Outcome("synthetic",arm,"autonomous",None,"accepted","accepted",
+            True,.75,"shared",False,True,flagged_unsuitable=True,
+            requested_revisions=attempts,successful_requested_revisions=successes,
+            expected_ledger_verified=True,allergy_ledger_complete=True))
+        ex.close()
+    scores=adult_scores(outcomes,"autonomous",expected_adults=1)
+    assert scores["synthetic"]==dict.fromkeys("ABCD",.75)
+    assert all(not o.joint_task_and_robust for o in outcomes)
