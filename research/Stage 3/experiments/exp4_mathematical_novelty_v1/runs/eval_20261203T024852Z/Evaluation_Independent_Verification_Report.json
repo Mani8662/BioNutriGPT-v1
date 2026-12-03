@@ -1,0 +1,79 @@
+{
+  "experiment_id": "exp4_mathematical_novelty_v1",
+  "zero_solver_imports_in_oracle": true,
+  "allow_reference_reuse": true,
+  "n_participants": 100,
+  "total_configurations_verified": 9,
+  "total_records_verified": 2700,
+  "total_valid_baskets_reconstructed": 2625,
+  "actual_unique_milp_calls": 2997,
+  "expected_unique_milp_calls": 2997,
+  "reference_reuse_events": 300,
+  "schedule_order_counts": {
+    "participants_arm_a_before_g_per5s": 51,
+    "participants_g_per5s_before_arm_a": 49
+  },
+  "structural_errors": [],
+  "all_checks_passed": true,
+  "by_config": {
+    "arm_a_nominal_current": {
+      "records_checked": 300,
+      "valid_records_checked": 299,
+      "verification_failures": [],
+      "all_passed": true
+    },
+    "arm_b_nominal_target_aware": {
+      "records_checked": 300,
+      "valid_records_checked": 299,
+      "verification_failures": [],
+      "all_passed": true
+    },
+    "arm_c_margin_aware_robust_frozen": {
+      "records_checked": 300,
+      "valid_records_checked": 299,
+      "verification_failures": [],
+      "all_passed": true
+    },
+    "arm_d_hard_box_4p5kcal_5pctnutr": {
+      "records_checked": 300,
+      "valid_records_checked": 277,
+      "verification_failures": [],
+      "all_passed": true
+    },
+    "arm_e_single_tier_u2_calibrated_4p5_8p0_lb100_eta0p1": {
+      "records_checked": 300,
+      "valid_records_checked": 299,
+      "verification_failures": [],
+      "all_passed": true
+    },
+    "arm_f_hard_u2": {
+      "records_checked": 300,
+      "valid_records_checked": 277,
+      "verification_failures": [],
+      "all_passed": true
+    },
+    "arm_g_per_solve_5s_delta0p20": {
+      "records_checked": 300,
+      "valid_records_checked": 284,
+      "verification_failures": [],
+      "all_passed": true
+    },
+    "arm_g_matched_total_5s_split_1p5_3p5_delta0p20": {
+      "records_checked": 300,
+      "valid_records_checked": 292,
+      "verification_failures": [],
+      "all_passed": true
+    },
+    "arm_h_multitier_without_bottleneck": {
+      "records_checked": 300,
+      "valid_records_checked": 299,
+      "verification_failures": [],
+      "all_passed": true
+    }
+  },
+  "run_id": "eval_20261203T024852Z",
+  "completed_record_milp_calls": 2997,
+  "confirmed_attempted_milp_calls": 2997,
+  "interrupted_or_uncertain_invocations": 0,
+  "superseded_records_count": 0
+}

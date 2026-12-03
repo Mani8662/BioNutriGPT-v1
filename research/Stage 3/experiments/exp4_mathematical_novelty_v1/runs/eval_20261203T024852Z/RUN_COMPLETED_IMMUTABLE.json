@@ -1,0 +1,21 @@
+{
+  "experiment_id": "exp4_mathematical_novelty_v1",
+  "run_id": "eval_20261203T024852Z",
+  "finalized_utc": "2026-12-03T05:52:10.052195+00:00",
+  "immutable": true,
+  "allow_reference_reuse": true,
+  "n_participants": 100,
+  "n_records": 2700,
+  "completed_record_milp_calls": 2997,
+  "confirmed_attempted_milp_calls": 2997,
+  "interrupted_or_uncertain_invocations": 0,
+  "superseded_records_count": 0,
+  "measured_wall_seconds": 10997.62,
+  "configured_aggregate_solver_allowance_sec": 13500.0,
+  "output_sha256": {
+    "Evaluation_Independent_Verification_Report.json": "847de9d2301efb38e5e60f5638eba96a5078c2e973de8ed7f081e2a4d316c017",
+    "Evaluation_Statistics.json": "8e51652e58a55e2eecf130ef446074fa2e700a1debef0afaa139db7d12e08833",
+    "Evaluation_Results.md": "00b370c418a08b450e9aefed98ab1c182c3fb68855f403e0cfcd69b4d89a2533"
+  },
+  "restricted_records_jsonl_sha256": "b8d00131e0df6bd500bb64f4045ce5efe737e9bf1a63a1630a5190ee3b6623ce"
+}
