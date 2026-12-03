@@ -78,13 +78,14 @@ def run_with_watchdog(task: Callable[...,Any], args: tuple[Any,...], *,
         status="worker_error";error=f"{type(exc).__name__}: {exc}"
     finally:
         if process.pid is not None and status=="completed":
-            process.join(timeout=.02)
+            join_budget=min(0.5,max(0.05,deadline-clock()))
+            process.join(timeout=join_budget)
         if process.pid is not None and process.is_alive():
             process.terminate()
-            process.join(timeout=.02)
+            process.join(timeout=0.25)
             if process.is_alive():
                 process.kill()
-                process.join(timeout=.02)
+                process.join(timeout=0.25)
             terminated=not process.is_alive()
         parent.close()
         child.close()
