@@ -16,6 +16,8 @@ FAMILIES = (
     "substitution", "portion", "allergy_unknown", "compound",
     "accept_stale_rollback", "infeasible_medical",
 )
+MEAL_SLOTS = frozenset({
+    "Breakfast", "Lunch", "Dinner", "Mid-Morning Snack", "Evening Snack"})
 
 
 def digest(value: object) -> str:
@@ -35,8 +37,11 @@ def quantities(rows: tuple[tuple[str, int], ...]) -> dict[str, int]:
 @dataclass(frozen=True)
 class Restrictions:
     excluded: frozenset[str] = frozenset()
+    excluded_ingredients: frozenset[str] = frozenset()
     locked: tuple[tuple[str, int], ...] = ()
+    preferred: frozenset[str] = frozenset()
     max_dishes: int | None = None
+    meal_requirements: tuple[tuple[str, str], ...] = ()
     dietary_mode: str = "pure_vegetarian"
     allergy_policy: str = "known_exclusions_unknown_flagged"
 
@@ -45,13 +50,20 @@ class Restrictions:
         if (len(locked) != len(self.locked) or
                 any(type(q) is not int or not 0 <= q <= 3 for q in locked.values()) or
                 self.excluded.intersection(locked) or
-                (self.max_dishes is not None and not 4 <= self.max_dishes <= 8)):
+                len(dict(self.meal_requirements)) != len(self.meal_requirements) or
+                any(not fid or slot not in MEAL_SLOTS
+                    for fid, slot in self.meal_requirements) or
+                (self.max_dishes is not None and not 4 <= self.max_dishes <= 8) or
+                self.dietary_mode not in {"pure_vegetarian", "veg_nonveg_combo", "pure_non_vegetarian"}):
             raise ValueError("conflicting or invalid restrictions")
 
 
 def restriction_digest(restrictions: Restrictions) -> str:
     return digest({"excluded": sorted(restrictions.excluded),
+        "excluded_ingredients": sorted(restrictions.excluded_ingredients),
         "locked": restrictions.locked, "max_dishes": restrictions.max_dishes,
+        "preferred": sorted(restrictions.preferred),
+        "meal_requirements": restrictions.meal_requirements,
         "dietary_mode": restrictions.dietary_mode,
         "allergy_policy": restrictions.allergy_policy})
 
@@ -72,11 +84,7 @@ class PlanState:
     @property
     def digest(self) -> str:
         return digest({"version": self.version, "basket": self.basket,
-            "restrictions": {"excluded": sorted(self.restrictions.excluded),
-                "locked": self.restrictions.locked,
-                "max_dishes": self.restrictions.max_dishes,
-                "dietary_mode": self.restrictions.dietary_mode,
-                "allergy_policy": self.restrictions.allergy_policy},
+            "restriction_digest": restriction_digest(self.restrictions),
             "allergies": sorted(self.allergies),
             "flagged_unsuitable": self.flagged_unsuitable})
 
@@ -86,10 +94,24 @@ class Proposal:
     proposal_id: str
     base_version: int
     base_digest: str
-    restriction_digest: str
+    base_restrictions: Restrictions
+    proposed_restrictions: Restrictions
+    base_allergies: frozenset[str]
+    proposed_allergies: frozenset[str]
     basket: tuple[tuple[str, int], ...]
     basket_digest: str
     optimizer: str
+
+
+def compute_proposal_digest(proposal: Proposal) -> str:
+    return digest({"id": proposal.proposal_id, "base_version": proposal.base_version,
+        "base_digest": proposal.base_digest,
+        "base_restrictions": restriction_digest(proposal.base_restrictions),
+        "proposed_restrictions": restriction_digest(proposal.proposed_restrictions),
+        "base_allergies": sorted(proposal.base_allergies),
+        "proposed_allergies": sorted(proposal.proposed_allergies),
+        "basket": proposal.basket, "basket_digest": proposal.basket_digest,
+        "optimizer": proposal.optimizer})
 
 
 @dataclass(frozen=True)
@@ -98,21 +120,55 @@ class Session:
     history: tuple[PlanState, ...]
     pending: Proposal | None = None
     reported_allergies: frozenset[str] = frozenset()
+    used_proposal_ids: frozenset[str] = frozenset()
 
 
 def make_proposal(state: PlanState, proposal_id: str, basket: tuple[tuple[str, int], ...],
-                  optimizer: str) -> Proposal:
+                  optimizer: str, *,
+                  proposed_restrictions: Restrictions | None = None,
+                  proposed_allergies: frozenset[str] | None = None) -> Proposal:
     quantities(basket)
     if not proposal_id or optimizer not in {"nominal", "robust_C"}:
         raise ValueError("invalid proposal identity or optimizer")
-    return Proposal(proposal_id, state.version, state.digest,
-                    restriction_digest(state.restrictions), basket, digest(basket), optimizer)
+    proposed = proposed_restrictions or state.restrictions
+    allergies = state.allergies if proposed_allergies is None else proposed_allergies
+    _require_cumulative(state.restrictions, proposed, state.allergies, allergies)
+    return Proposal(proposal_id, state.version, state.digest, state.restrictions,
+                    proposed, state.allergies, allergies, basket, digest(basket), optimizer)
+
+
+def _require_cumulative(base: Restrictions, proposed: Restrictions,
+                        old_allergies: frozenset[str],
+                        proposed_allergies: frozenset[str]) -> None:
+    if (not proposed.excluded.issuperset(base.excluded) or
+            not proposed.excluded_ingredients.issuperset(base.excluded_ingredients) or
+            not dict(proposed.locked).items() >= dict(base.locked).items() or
+            not proposed.preferred.issuperset(base.preferred) or
+            not dict(proposed.meal_requirements).items() >= dict(base.meal_requirements).items() or
+            (base.max_dishes is not None and
+             (proposed.max_dishes is None or proposed.max_dishes > base.max_dishes)) or
+            proposed.dietary_mode != base.dietary_mode or
+            proposed.allergy_policy != base.allergy_policy or
+            not proposed_allergies.issuperset(old_allergies)):
+        raise ValueError("cumulative restriction or allergy removed")
 
 
 def offer(session: Session, proposal: Proposal) -> Session:
     if proposal.base_version != session.current.version or proposal.base_digest != session.current.digest:
         raise ValueError("stale proposal")
-    return replace(session, pending=proposal)
+    if (proposal.proposal_id in session.used_proposal_ids or
+            (session.pending is not None and session.pending.proposal_id == proposal.proposal_id)):
+        raise ValueError("proposal ID reuse")
+    if proposal.base_allergies != session.reported_allergies:
+        raise ValueError("allergy state mismatch")
+    if proposal.base_restrictions != session.current.restrictions:
+        raise ValueError("base restrictions mismatch")
+    _require_cumulative(proposal.base_restrictions, proposal.proposed_restrictions,
+                        proposal.base_allergies, proposal.proposed_allergies)
+    used = session.used_proposal_ids
+    if session.pending is not None:
+        used = used | {session.pending.proposal_id}
+    return replace(session, pending=proposal, used_proposal_ids=used)
 
 
 def accept(session: Session, proposal_id: str, proposal_digest: str, *,
@@ -122,23 +178,33 @@ def accept(session: Session, proposal_id: str, proposal_digest: str, *,
         raise PermissionError("explicit acceptance required")
     p = session.pending
     state = session.current
-    if p is None or p.proposal_id != proposal_id or digest(p.__dict__) != proposal_digest:
+    if p is None or p.proposal_id != proposal_id or proposal_digest != compute_proposal_digest(p):
         raise ValueError("missing or altered pending proposal")
     if (p.base_version != state.version or p.base_digest != state.digest or
-            p.restriction_digest != restriction_digest(state.restrictions) or
+            p.base_restrictions != state.restrictions or
+            p.base_allergies != session.reported_allergies or
+            not p.proposed_allergies.issuperset(session.reported_allergies) or
+            not p.proposed_restrictions.excluded.issuperset(state.restrictions.excluded) or
+            not p.proposed_restrictions.excluded_ingredients.issuperset(
+                state.restrictions.excluded_ingredients) or
             p.basket_digest != digest(p.basket)):
         raise ValueError("stale or corrupted proposal binding")
+    _require_cumulative(state.restrictions, p.proposed_restrictions,
+                        session.reported_allergies, p.proposed_allergies)
     q = quantities(p.basket)
-    if (any(fid in state.restrictions.excluded for fid in q) or
-            any(q.get(fid, 0) != count for fid, count in state.restrictions.locked) or
-            (state.restrictions.max_dishes is not None and len(q) > state.restrictions.max_dishes)):
+    rules = p.proposed_restrictions
+    if (any(fid in rules.excluded for fid in q) or
+            any(q.get(fid, 0) != count for fid, count in rules.locked) or
+            (rules.max_dishes is not None and len(q) > rules.max_dishes)):
         raise ValueError("proposal violates restrictions")
-    if not verify_basket(q, state.restrictions, session.reported_allergies):
+    if not verify_basket(q, rules, p.proposed_allergies):
         raise ValueError("independent basket verification failed")
     next_version = max(s.version for s in session.history) + 1
     next_state = replace(state, version=next_version, basket=p.basket,
-                         allergies=state.allergies | session.reported_allergies)
-    return Session(next_state, session.history + (next_state,), None, session.reported_allergies)
+                         restrictions=rules, allergies=p.proposed_allergies,
+                         flagged_unsuitable=bool(p.proposed_allergies))
+    return Session(next_state, session.history + (next_state,), None,
+                   p.proposed_allergies, session.used_proposal_ids | {p.proposal_id})
 
 
 def report_allergy(session: Session, allergen: str) -> Session:
@@ -148,7 +214,10 @@ def report_allergy(session: Session, allergen: str) -> Session:
     allergies = session.reported_allergies | {clean}
     current = replace(session.current, allergies=session.current.allergies | allergies,
                       flagged_unsuitable=True)
-    return replace(session, current=current, pending=None, reported_allergies=allergies)
+    used = session.used_proposal_ids | (
+        {session.pending.proposal_id} if session.pending else set())
+    return replace(session, current=current, pending=None, reported_allergies=allergies,
+                   used_proposal_ids=used)
 
 
 def rollback(session: Session, version: int) -> Session:
@@ -158,7 +227,9 @@ def rollback(session: Session, version: int) -> Session:
     allergies = target.allergies | session.reported_allergies
     restored = replace(target, allergies=allergies,
                        flagged_unsuitable=target.flagged_unsuitable or bool(allergies))
-    return replace(session, current=restored, pending=None)
+    used = session.used_proposal_ids | (
+        {session.pending.proposal_id} if session.pending else set())
+    return replace(session, current=restored, pending=None, used_proposal_ids=used)
 
 
 def verify_unchanged(before: Session, after: Session, action: str) -> None:

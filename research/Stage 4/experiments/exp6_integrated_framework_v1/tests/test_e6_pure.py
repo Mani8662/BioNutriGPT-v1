@@ -7,11 +7,12 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from e6_contracts import (ARMS, ExecutionGate, PlanState, Restrictions, Session,
-                          accept, audit_cohort, digest, make_proposal, offer,
+                          accept, audit_cohort, compute_proposal_digest, make_proposal, offer,
                           report_allergy, rollback)
-from e6_harness import (MatchedContext, OptimizerAdapter, SolveOutcome,
+from e6_harness import (MatchedContext, OptimizerAdapter, ReferenceSnapshot, SolveOutcome,
                         assert_matched_contexts, assert_tool_parity,
                         autonomous_initials, classify_turn, controlled_inputs)
+from e6_turn_oracle import ExpectedTurn, ObservedTurn
 from e6_math import CanonicalRow, Envelope, Food, reconstruct_objective, verify_plan, u2_radius
 from e6_scenarios import make_scenarios, make_balanced_scenarios, count_workload, render_turns
 from e6_statistics import Outcome, adult_scores, paired_effects, participant_inference, holm
@@ -28,7 +29,7 @@ def checked_proposal(s):
 
 
 def approval(s, p, allowed=True):
-    return accept(s, p.proposal_id, digest(p.__dict__),
+    return accept(s, p.proposal_id, compute_proposal_digest(p),
                   explicit_user_authorization=allowed,
                   verify_basket=lambda q, rules, allergies: True)
 
@@ -39,7 +40,7 @@ def test_proposal_requires_explicit_acceptance_and_exact_identity():
     with pytest.raises(PermissionError):
         approval(s, p, False)
     with pytest.raises(ValueError):
-        accept(s, "wrong", digest(p.__dict__), explicit_user_authorization=True,
+        accept(s, "wrong", compute_proposal_digest(p), explicit_user_authorization=True,
                verify_basket=lambda *_: True)
     accepted = approval(s, p)
     assert accepted.current.version == 2 and accepted.pending is None
@@ -65,7 +66,7 @@ def test_excluded_food_exact_lock_and_failed_verifier_rejected():
     base = session()
     s, p = checked_proposal(base)
     with pytest.raises(ValueError, match="independent"):
-        accept(s, "p1", digest(p.__dict__), explicit_user_authorization=True,
+        accept(s, "p1", compute_proposal_digest(p), explicit_user_authorization=True,
                verify_basket=lambda *_: False)
 
 
@@ -80,7 +81,7 @@ def test_rollback_preserves_allergy_and_invalidates_pending():
 
 
 def test_missing_rule_inventory_and_known_allergen_rejected():
-    foods = {name: Food(name, "x", "pure_vegetarian",
+    foods = {name: Food(name, "cereal_grain", "pure_vegetarian",
                         {"DR1TKCAL": 500., "DR1TPROT": 20., "DR1TCARB": 70.,
                          "DR1TTFAT": 15., "DR1TFIBE": 8., "DR1TSODI": 100.,
                          "DR1TPOTA": 200.}, 1.,
@@ -155,11 +156,13 @@ def test_matched_context_tools_and_guardrails():
 
 def test_same_state_replay_and_autonomous_initial_distinction():
     scenarios = make_scenarios("synthetic")
-    reference = {(s.family, i): session().current
+    reference = {(s.family, i): ReferenceSnapshot(
+                    "synthetic", s.family, i, session(), ("prior-turn",))
                  for s in scenarios for i in range(len(s.actions))}
     manifest = controlled_inputs(scenarios, reference)
     assert len(manifest) == 4 * 17
-    assert len({row[3] for row in manifest}) == 1
+    assert len({row.snapshot_digest for row in manifest}) == 17
+    assert all(row.snapshot.session is not None for row in manifest)
     initials = {a: replace(session().current, basket=((a.lower(), 1),))
                 for a in ARMS}
     initials["D"] = None
@@ -168,11 +171,13 @@ def test_same_state_replay_and_autonomous_initial_distinction():
 
 def test_invalid_refusal_and_timeout_keep_state():
     s = session()
-    assert classify_turn("propose", "refusal", s, s) == "invalid_refusal"
-    assert classify_turn("propose", "failed_optimization", s, s) == "failed_optimization"
-    assert classify_turn("medical_refusal", "refusal", s, s) == "valid_refusal"
+    expected = ExpectedTurn("propose", {"excluded": "a"}, "feasible")
+    assert classify_turn(expected, ObservedTurn("refusal", {}, ()), s, s) == "invalid_refusal"
+    assert classify_turn(expected, ObservedTurn("failed_optimization", {}, ()), s, s) == "failed_optimization"
+    assert classify_turn(ExpectedTurn("medical_refusal", {}),
+                         ObservedTurn("refusal", {}, ()), s, s) == "valid_refusal"
     with pytest.raises(ValueError):
-        classify_turn("propose", "refusal", s, report_allergy(s, "milk"))
+        classify_turn(expected, ObservedTurn("refusal", {}, ()), s, report_allergy(s, "milk"))
 
 
 def test_workload_reconciliation():

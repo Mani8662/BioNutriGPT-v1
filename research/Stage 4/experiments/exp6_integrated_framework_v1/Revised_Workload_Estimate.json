@@ -37,8 +37,10 @@
     "optimizer_specific_initial_solves": 48,
     "canonical_reference_revision_solves_max": 144,
     "independent_infeasibility_oracle_calls_max": 120,
+    "structural_zero_dish_case_expected_oracle_milp_calls": 0,
     "additional_diagnostic_probe_calls": 0,
     "combined_milp_calls_max": 1656,
+    "enforced_by": "e6_budget.BudgetLedger before each counted call",
     "solver_budget_seconds_per_call": 5,
     "maximum_nominal_aggregate_solver_budget_seconds": 8280,
     "guarded_qwen_turns": 1632,
@@ -56,6 +58,7 @@
     "Controlled reference revision solves are counted independently; no free reference plans are assumed.",
     "The 24 nominal initial solutions are reused as controlled starting references, not solved again.",
     "No extra scenario-discovery diagnostic probes are authorized; adding them requires an amended estimate before execution.",
+    "The 120 independent-oracle MILP calls are a reserved upper bound. The current zero-dish contradiction is structurally decidable, so actual oracle MILP calls may be zero.",
     "Five-second per-call optimization cap does not include Qwen inference, routing, independent verification, IPC or total turn latency.",
     "Actual hardware runtime and storage were not measured."
   ]

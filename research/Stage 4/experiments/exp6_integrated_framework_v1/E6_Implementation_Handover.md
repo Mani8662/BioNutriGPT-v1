@@ -19,3 +19,7 @@ Required next engineering gates after independent review:
 6. Reconcile measured solver/model/tool calls and failures against Revised_Workload_Estimate.json. Preserve raw traces and immutable receipts.
 
 Acceptance: 576 controlled cases, 96 autonomous cases, 17 turns per complete autonomous dialogue, failure-inclusive records, no unapproved acceptance, exact shared input digests, objective parity, and independent arithmetic/state checks. E6 is **not ready for full execution**; its scientific effect remains unknown.
+
+## Independent-audit correction (2026-12-03)
+
+The current implementation and execution gates are recorded in E6_Independent_Audit_Resolution.md and E6_PrePilot_Readiness_Checklist.md. New experimental-only modules are e6_turn_oracle.py, e6_revision_adapter.py, e6_budget.py and e6_cohorts.py. The proposal now binds proposed restrictions and patient allergies; controlled replay uses full immutable ReferenceSnapshot objects. The lightweight suite reports 28 passed, 3 deferred parity cases skipped. This addendum supersedes earlier handover descriptions of PlanState-only replay and incomplete proposal binding.

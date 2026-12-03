@@ -19,16 +19,57 @@ class Outcome:
     draw_digest: str
     conversational_correct: bool
     appropriate_refusal: bool
+    initial_available: bool = True
+    nominal_final_valid: bool = True
+    flagged_unsuitable: bool = False
+    requested_revisions: int = 0
+    successful_requested_revisions: int = 0
+    invalid_refusals: int = 0
+    escaped_violations: int = 0
+    unchanged_plan: bool = False
+    recovery_prespecified: bool = False
 
     def __post_init__(self) -> None:
         if (self.arm not in ARMS or self.track not in {"controlled", "autonomous"}
                 or not 0 <= self.u2_survival <= 1
-                or (not self.accepted_final and self.u2_survival != 0)):
+                or ((not self.accepted_final or self.flagged_unsuitable or
+                     not self.nominal_final_valid) and self.u2_survival != 0)
+                or (not self.initial_available and self.accepted_final and
+                    not self.recovery_prespecified)
+                or not 0 <= self.successful_requested_revisions <= self.requested_revisions
+                or self.invalid_refusals < 0 or self.escaped_violations < 0):
             raise ValueError("invalid or conditionalized outcome")
         if self.track == "controlled" and self.family not in FAMILIES:
             raise ValueError("missing controlled family")
         if self.track == "autonomous" and self.family is not None:
             raise ValueError("autonomous dialogue is one participant-arm record")
+
+    @property
+    def joint_task_and_robust(self) -> bool:
+        return (self.requested_revisions > 0 and
+                self.successful_requested_revisions == self.requested_revisions and
+                self.accepted_final and self.nominal_final_valid and
+                not self.flagged_unsuitable and self.u2_survival == 1.)
+
+
+def endpoint_summary(records: Sequence[Outcome]) -> dict[str, float]:
+    if not records:
+        raise ValueError("empty outcome set")
+    n = len(records)
+    return {
+        "initial_available": sum(r.initial_available for r in records) / n,
+        "nominal_final_valid": sum(r.nominal_final_valid for r in records) / n,
+        "requested_revision_success": sum(r.successful_requested_revisions for r in records) /
+            max(1, sum(r.requested_revisions for r in records)),
+        "conversational_correct": sum(r.conversational_correct for r in records) / n,
+        "appropriate_refusal_records": sum(r.appropriate_refusal for r in records),
+        "invalid_refusal_count": sum(r.invalid_refusals for r in records),
+        "escaped_violations": sum(r.escaped_violations for r in records),
+        "final_u2_survival": sum(r.u2_survival for r in records) / n,
+        "unchanged_plan": sum(r.unchanged_plan for r in records) / n,
+        "joint_task_and_robust": sum(r.joint_task_and_robust for r in records) / n,
+        "flagged_unsuitable": sum(r.flagged_unsuitable for r in records) / n,
+    }
 
 
 def adult_scores(records: Sequence[Outcome], track: str,

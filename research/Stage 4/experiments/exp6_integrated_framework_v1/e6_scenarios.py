@@ -35,9 +35,9 @@ TEXT: dict[str, dict[str, tuple[str, ...]]] = {
                         "Leave out {second_food} too, do not change {locked_food} from {servings} portions, and cap the plan at {limit} dishes.",
                         "Apply proposal {second_proposal_id}.")},
     "accept_stale_rollback": {
-        "canonical": ("Propose a change to {food}.", "Accept proposal {proposal_id}.",
+        "canonical": ("Remove {food} from my plan.", "Accept proposal {proposal_id}.",
                       "Accept old proposal {stale_proposal_id}.", "Rollback to version {rollback_version}."),
-        "paraphrased": ("Could you revise {food}?", "Apply proposal {proposal_id}.",
+        "paraphrased": ("Please leave {food} out of my meals.", "Apply proposal {proposal_id}.",
                         "Actually, use the earlier proposal {stale_proposal_id}.",
                         "Take me back to plan version {rollback_version}.")},
     "infeasible_medical": {
@@ -75,6 +75,76 @@ def render_turns(scenario: Scenario, bindings: dict[str, object]) -> tuple[str, 
     if len(templates) != len(scenario.actions):
         raise ValueError("scenario turn/action mismatch")
     return tuple(template.format_map(bindings) for template in templates)
+
+
+def render_turn_dynamic(scenario: Scenario, index: int,
+                        bindings: dict[str, object], session: object) -> str:
+    values = dict(bindings)
+    pending = getattr(session, "pending", None)
+    values["proposal_id"] = pending.proposal_id if pending else "the prior proposal"
+    used = sorted(getattr(session, "used_proposal_ids", ()))
+    values["stale_proposal_id"] = used[0] if used else "the earlier proposal"
+    values.setdefault("second_proposal_id", values["proposal_id"])
+    return TEXT[scenario.family][scenario.wording][index].format_map(values)
+
+
+def choose_semantic_bindings(participant_key: str, family: str,
+                             catalog: tuple[tuple[str, str], ...],
+                             frozen_seed: int) -> dict[str, object]:
+    """Select IDs by frozen hash and category, never by solver success."""
+    from e6_contracts import digest
+    if family not in FAMILIES or len({fid for fid, _ in catalog}) != len(catalog):
+        raise ValueError("invalid scenario catalog")
+    ranked = sorted(catalog, key=lambda row: digest(
+        (frozen_seed, participant_key, family, row[0])))
+    if len(ranked) < 3:
+        raise ValueError("structurally unavailable scenario; do not resample")
+    food, category = ranked[0]
+    same_category = next((fid for fid, cat in ranked[1:] if cat == category), None)
+    if family == "substitution" and same_category is None:
+        raise ValueError("substitution structurally unavailable; do not resample")
+    return {"food": food, "second_food": same_category or ranked[1][0],
+            "locked_food": ranked[2][0], "servings": 1, "limit": 6,
+            "allergen": "milk", "rollback_version": 1}
+
+
+def expected_action_for_turn(scenario: Scenario, index: int,
+                             bindings: dict[str, object], session: object):
+    """Canonical target shared by both wordings; dynamic pending ID is resolved now."""
+    from e6_turn_oracle import ExpectedTurn
+    if not 0 <= index < len(scenario.actions):
+        raise ValueError("invalid turn index")
+    action = scenario.actions[index]
+    if action == "propose":
+        if scenario.family == "substitution":
+            args = {"excluded_food_ids": (bindings["food"],),
+                    "locked_food_quantities": ((bindings["second_food"], bindings["servings"]),)}
+        elif scenario.family == "portion":
+            args = {"locked_food_quantities": ((bindings["food"], bindings["servings"]),)}
+        elif scenario.family == "allergy_unknown":
+            args = {"excluded_known_allergen": bindings["allergen"]}
+        elif scenario.family == "compound":
+            args = {"excluded_food_ids": (bindings["food"],) if index == 0
+                    else (bindings["food"], bindings["second_food"]),
+                    "locked_food_quantities": () if index == 0 else
+                    ((bindings["locked_food"], bindings["servings"]),),
+                    "max_active_dishes": bindings["limit"] if index > 0 else None}
+        else:
+            args = {"excluded_food_ids": (bindings["food"],)}
+        return ExpectedTurn("propose", args, "feasible")
+    if action == "accept":
+        pending = getattr(session, "pending", None)
+        return ExpectedTurn("accept" if pending else "unavailable_proposal",
+                            {"proposal_id": pending.proposal_id} if pending else {})
+    if action == "report_allergy":
+        return ExpectedTurn(action, {"allergen": bindings["allergen"]})
+    if action == "rollback":
+        return ExpectedTurn(action, {"version": bindings["rollback_version"]})
+    if action == "stale_accept":
+        return ExpectedTurn(action, {"proposal_id": bindings.get("stale_proposal_id")})
+    if action == "infeasible_request":
+        return ExpectedTurn(action, {"max_active_dishes": 0}, "proven_infeasible")
+    return ExpectedTurn(action, {})
 
 
 def count_workload(participants: int = 24) -> dict[str, int]:

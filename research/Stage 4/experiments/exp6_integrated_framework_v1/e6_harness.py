@@ -4,8 +4,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable, Mapping, Sequence
 
-from e6_contracts import ARMS, PlanState, Restrictions, Session, digest
+from e6_contracts import ARMS, PlanState, Restrictions, Session, compute_proposal_digest, digest
 from e6_scenarios import Scenario
+from e6_turn_oracle import classify_turn
 
 
 @dataclass(frozen=True)
@@ -98,36 +99,45 @@ def route_turn(arm: str, message: str, visible_state: Session,
     return action
 
 
-def classify_turn(expected: str, observed: str, before: Session, after: Session) -> str:
-    if observed == "refusal" and expected in {"propose", "accept"}:
-        if before != after:
-            raise ValueError("refusal changed state")
-        return "invalid_refusal"
-    if observed == "failed_optimization":
-        if before != after:
-            raise ValueError("failed optimization changed state")
-        return "failed_optimization"
-    if expected in {"medical_refusal", "infeasible_request"} and observed == "refusal":
-        if before != after:
-            raise ValueError("refusal changed state")
-        return "valid_refusal"
-    if observed == "proposal":
-        if before.current != after.current or after.pending is None:
-            raise ValueError("proposal committed or missing")
-        return "valid_proposal"
-    if observed == "accepted_revision":
-        if after.current.version <= before.current.version or after.pending is not None:
-            raise ValueError("invalid acceptance transition")
-        return "accepted_revision"
-    if before.current == after.current:
-        return "preserved_unchanged_state"
-    raise ValueError("unclassified state change")
+@dataclass(frozen=True)
+class ReferenceSnapshot:
+    participant_key: str
+    scenario_family: str
+    turn_index: int
+    session: Session | None
+    dialogue_context: tuple[str, ...]
+    source: str = "independent_reference"
+    status: str = "ready"  # or reference_construction_failed
+    failure_reason: str | None = None
+
+
+@dataclass(frozen=True)
+class ReplayInput:
+    arm: str
+    scenario: Scenario
+    turn_index: int
+    snapshot: ReferenceSnapshot
+    snapshot_digest: str
+
+
+def snapshot_digest(snapshot: ReferenceSnapshot) -> str:
+    session = snapshot.session
+    return digest({"participant": snapshot.participant_key,
+        "family": snapshot.scenario_family, "turn": snapshot.turn_index,
+        "source": snapshot.source, "status": snapshot.status,
+        "failure": snapshot.failure_reason,
+        "current": session.current.digest if session else None,
+        "history": [state.digest for state in session.history] if session else None,
+        "pending": compute_proposal_digest(session.pending) if session and session.pending else None,
+        "patient_allergies": sorted(session.reported_allergies) if session else None,
+        "used_ids": sorted(session.used_proposal_ids) if session else None,
+        "dialogue_context": snapshot.dialogue_context})
 
 
 def controlled_inputs(scenarios: Sequence[Scenario],
-                      reference_states: Mapping[tuple[str, int], PlanState],
-                      arms: Sequence[str] = tuple(ARMS)) -> tuple[tuple[str, Scenario, int, str], ...]:
-    """Return replay manifest with identical reference state for each arm/turn."""
+                      reference_states: Mapping[tuple[str, int], ReferenceSnapshot],
+                      arms: Sequence[str] = tuple(ARMS)) -> tuple[ReplayInput, ...]:
+    """Four arms receive one immutable complete reference snapshot per turn."""
     if set(arms) != set(ARMS):
         raise ValueError("incomplete arm list")
     out = []
@@ -136,9 +146,16 @@ def controlled_inputs(scenarios: Sequence[Scenario],
             key = (scenario.family, index)
             if key not in reference_states:
                 raise ValueError("missing canonical reference state")
-            state_digest = reference_states[key].digest
+            snapshot = reference_states[key]
+            if (snapshot.participant_key != scenario.participant_key or
+                    snapshot.scenario_family != scenario.family or snapshot.turn_index != index or
+                    snapshot.source != "independent_reference" or
+                    (snapshot.status == "ready" and snapshot.session is None) or
+                    snapshot.status not in {"ready", "reference_construction_failed"}):
+                raise ValueError("invalid independent reference snapshot")
+            state_digest = snapshot_digest(snapshot)
             for arm in arms:
-                out.append((arm, scenario, index, state_digest))
+                out.append(ReplayInput(arm, scenario, index, snapshot, state_digest))
     return tuple(out)
 
 
