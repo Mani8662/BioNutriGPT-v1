@@ -57,7 +57,8 @@
       "additional_nominal_ref_for_g_per_solve_5s_if_uncached": 300,
       "unique_milp_calls_with_validated_arm_a_reuse_for_g_per5s": 3000,
       "unique_milp_calls_if_zero_reuse": 3300,
-      "cached_reference_reuse_for_g_per5s": 300,
+      "cached_reference_reuse_across_arm_a_and_g_per5s": 300,
+      "reuse_policy_note": "Whichever of {arm_a_nominal_current, arm_g_per_solve_5s_delta0p20} appears first in a participant's randomized permutation runs the single fresh 5.0 s nominal Arm A solve; the later arm verifies catalog_and_case_fingerprint exact match and reuses it without violating randomized order.",
       "structural_skips_expected": 0
     },
     "perturbation_evaluations": {
@@ -68,8 +69,13 @@
       "total_plan_draw_checks": 3240000
     },
     "configured_solver_time_allowance": {
-      "with_arm_a_reuse_3000_calls_worst_case_sec": 13950.0,
-      "without_reuse_3300_calls_worst_case_sec": 15450.0,
+      "single_solve_arms_7_x_300_x_5s_sec": 10500.0,
+      "arm_g_matched_total_300_x_1p5s_ref_plus_3p5s_rob_sec": 1500.0,
+      "arm_g_per_solve_robust_300_x_5s_sec": 1500.0,
+      "arm_g_per_solve_extra_ref_uncached_300_x_5s_sec": 1500.0,
+      "with_arm_a_reuse_3000_calls_sec": 13500.0,
+      "without_reuse_3300_calls_sec": 15000.0,
+      "allowance_vs_wall_time_distinction": "13,500.0 s (with approved reuse) and 15,000.0 s (without reuse) are configured cumulative solver time-limit ceilings summed across MILP calls, NOT measured or predicted wall-clock runtime. Actual elapsed wall time depends on early termination within mip_rel_gap=0.01 plus Python/oracle overhead (~3.4 h estimated from dev rate) and is recorded separately after execution.",
       "estimated_wall_hours_based_on_dev_rate": 3.4
     }
   },

@@ -1,7 +1,7 @@
 # Execution Readiness Report — Experiment 4 (`exp4_mathematical_novelty_v1`)
 
-- **Assessment Date:** `2026-12-02`
-- **Verdict:** **`READY_FOR_LOCKED_EVALUATION_WITH_DISCLOSED_LIMITATIONS`** *(Do not execute locked evaluation yet per Phase 12 authorization boundary)*
+- **Assessment Date:** `2026-12-03`
+- **Verdict:** **`LOCKED_EVALUATION_INFRASTRUCTURE_READY_AWAITING_AUTHORIZATION`** *(Preflight verified; locked `N_eval = 100` execution NOT yet started)*
 
 ---
 
@@ -15,7 +15,8 @@
 | **G4. Arm G Computational Fairness** | Both `per_solve_equal_5s` & `matched_total_5s` (`1.5s + 3.5s`) defined, calibrated cleanly (`delta = 0.20`), and separated in `Final_Protocol.md` | **PASS** | [`Final_Comparator_Fairness_Report.md`](./Final_Comparator_Fairness_Report.md), [`Calibration_Results.md`](./Calibration_Results.md). |
 | **G5. Cohort Disjointness & Privacy** | `685` historical union reconstructed; `25` calib & `100` eval adults frozen with `0` overlap; restricted files strictly outside Git repo | **PASS** | [`Cohort_Freeze_Report.json`](./Cohort_Freeze_Report.json); `eval` untouched (`evaluation_outcomes_inspected = false`). |
 | **G6. Development Calibration & Independent Oracle** | All `33` dev configs (`2,475` records, `2,369` valid baskets) verified by zero-solver-import oracle | **PASS (`0` failures)** | [`Independent_Verification_Report.json`](./Independent_Verification_Report.json). |
-| **G7. Reconciled Workload & Frozen Hashes** | Stale `3,900` call estimate replaced with exact counts (`3,000` cached / `3,300` uncached eval calls; `2,625` actual calib calls) and SHA-256 bindings | **PASS** | [`Final_Workload_Reconciliation.json`](./Final_Workload_Reconciliation.json), [`Frozen_Artifact_Manifest.json`](./Frozen_Artifact_Manifest.json). |
+| **G7. Reconciled Workload & Frozen Hashes** | Corrected configured allowances (`13,500.0 s` reuse / `15,000.0 s` uncached) distinct from `~3.4 h` est. wall time; SHA-256 bindings verified | **PASS** | [`Final_Workload_Reconciliation.json`](./Final_Workload_Reconciliation.json), [`Frozen_Artifact_Manifest.json`](./Frozen_Artifact_Manifest.json). |
+| **G8. Locked Evaluation Runner & Stats** | Dedicated `run_e4_evaluation.py` (preflight, order-preserving reuse, atomic ckpt/`--resume`, immutable dirs), zero-solver `verify_e4_evaluation.py`, & `e4_statistics.py` verified via synthetic/mocked tests | **PASS** | [`Locked_Evaluation_Handover.md`](./Locked_Evaluation_Handover.md), `tests/test_e4_evaluation.py`. |
 
 ---
 
