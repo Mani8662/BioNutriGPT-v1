@@ -1,0 +1,9 @@
+{
+  "pilot_run_id": "amended_pilot_20261203T121757Z",
+  "immutable": true,
+  "pilot_records_sha256": "553b223cb8f3c8785d1ef76da792364251662a01d2554f6de28909381a5e2733",
+  "pilot_worker_timings_sha256": "0e162f3b8448a2f510930f0c011f05c992a8504b9dd12e529ee6a06b0a3d4084",
+  "pilot_attempted_requests_sha256": "237372f2da16cc9a05b0e340b8382e27fed0da0de76b033099566263fd5dfc40",
+  "pilot_cold_start_and_recovery_sha256": "5d033c8921aad5273ea81fe3e393e785dde76274553cc6cd5010a82764860f7e",
+  "report_sha256": "fecad08dbab44e9043ba77d4ce6795728a5b091134dd3289dc605f013ccb4bd1"
+}

@@ -1,0 +1,455 @@
+{
+  "experiment_id": "exp5_scalability_mitigation_v1",
+  "pilot_run_id": "amended_pilot_20261203T121757Z",
+  "execution_architecture": "persistent_worker",
+  "amended_protocol": true,
+  "original_failed_pilot_preserved": true,
+  "pilot_scope_note": "Prespecified practical stress test on C_max; NOT a mathematically guaranteed runtime upper bound.",
+  "cold_start_claim_boundary": "Warm-service 5.0s request latencies are measured on a pre-initialized persistent worker and do NOT claim to measure cold-start latency; cold-start launch and readiness handshake are measured and reported separately.",
+  "cold_start_measurement": {
+    "worker_generation": 1,
+    "reason": "initial_launch",
+    "ready": true,
+    "pid": 1564,
+    "process_launch_s": 0.018582,
+    "ready_handshake_s": 15.313415,
+    "cold_start_total_s": 15.331997,
+    "prior_termination_overhead_s": 0.0,
+    "initialization_solver_calls": 1,
+    "initialization_calls_uncertain": false,
+    "init_meta": {
+      "worker_init_s": 0.106286,
+      "highs_ready": true,
+      "initialization_solver_calls": 1,
+      "zero_participant_state": true
+    }
+  },
+  "worker_recovery_events": {
+    "count": 14,
+    "events": [
+      {
+        "worker_generation": 2,
+        "reason": "inter_request_recovery_before_reduced_C",
+        "ready": true,
+        "pid": 9268,
+        "process_launch_s": 0.019055,
+        "ready_handshake_s": 14.964501,
+        "cold_start_total_s": 14.983556,
+        "prior_termination_overhead_s": 0.0,
+        "initialization_solver_calls": 1,
+        "initialization_calls_uncertain": false,
+        "init_meta": {
+          "worker_init_s": 0.116578,
+          "highs_ready": true,
+          "initialization_solver_calls": 1,
+          "zero_participant_state": true
+        }
+      },
+      {
+        "worker_generation": 3,
+        "reason": "inter_request_recovery_before_full_C",
+        "ready": true,
+        "pid": 8132,
+        "process_launch_s": 0.022369,
+        "ready_handshake_s": 15.951442,
+        "cold_start_total_s": 15.973811,
+        "prior_termination_overhead_s": 0.0,
+        "initialization_solver_calls": 1,
+        "initialization_calls_uncertain": false,
+        "init_meta": {
+          "worker_init_s": 0.389161,
+          "highs_ready": true,
+          "initialization_solver_calls": 1,
+          "zero_participant_state": true
+        }
+      },
+      {
+        "worker_generation": 6,
+        "reason": "inter_request_recovery_before_full_A",
+        "ready": true,
+        "pid": 10172,
+        "process_launch_s": 0.017993,
+        "ready_handshake_s": 15.071602,
+        "cold_start_total_s": 15.089595,
+        "prior_termination_overhead_s": 0.0,
+        "initialization_solver_calls": 1,
+        "initialization_calls_uncertain": false,
+        "init_meta": {
+          "worker_init_s": 0.097338,
+          "highs_ready": true,
+          "initialization_solver_calls": 1,
+          "zero_participant_state": true
+        }
+      },
+      {
+        "worker_generation": 9,
+        "reason": "inter_request_recovery_before_full_C",
+        "ready": true,
+        "pid": 20052,
+        "process_launch_s": 0.012643,
+        "ready_handshake_s": 15.162708,
+        "cold_start_total_s": 15.17535,
+        "prior_termination_overhead_s": 0.0,
+        "initialization_solver_calls": 1,
+        "initialization_calls_uncertain": false,
+        "init_meta": {
+          "worker_init_s": 0.133428,
+          "highs_ready": true,
+          "initialization_solver_calls": 1,
+          "zero_participant_state": true
+        }
+      },
+      {
+        "worker_generation": 10,
+        "reason": "inter_request_recovery_before_adaptive_C",
+        "ready": true,
+        "pid": 15020,
+        "process_launch_s": 0.021395,
+        "ready_handshake_s": 13.813834,
+        "cold_start_total_s": 13.835229,
+        "prior_termination_overhead_s": 0.0,
+        "initialization_solver_calls": 1,
+        "initialization_calls_uncertain": false,
+        "init_meta": {
+          "worker_init_s": 0.121096,
+          "highs_ready": true,
+          "initialization_solver_calls": 1,
+          "zero_participant_state": true
+        }
+      },
+      {
+        "worker_generation": 13,
+        "reason": "inter_request_recovery_before_full_A",
+        "ready": true,
+        "pid": 28600,
+        "process_launch_s": 0.010715,
+        "ready_handshake_s": 15.19997,
+        "cold_start_total_s": 15.210685,
+        "prior_termination_overhead_s": 0.0,
+        "initialization_solver_calls": 1,
+        "initialization_calls_uncertain": false,
+        "init_meta": {
+          "worker_init_s": 0.116997,
+          "highs_ready": true,
+          "initialization_solver_calls": 1,
+          "zero_participant_state": true
+        }
+      },
+      {
+        "worker_generation": 14,
+        "reason": "inter_request_recovery_before_full_C",
+        "ready": true,
+        "pid": 16616,
+        "process_launch_s": 0.006597,
+        "ready_handshake_s": 14.283545,
+        "cold_start_total_s": 14.290142,
+        "prior_termination_overhead_s": 0.0,
+        "initialization_solver_calls": 1,
+        "initialization_calls_uncertain": false,
+        "init_meta": {
+          "worker_init_s": 0.118302,
+          "highs_ready": true,
+          "initialization_solver_calls": 1,
+          "zero_participant_state": true
+        }
+      },
+      {
+        "worker_generation": 17,
+        "reason": "inter_request_recovery_before_reduced_C",
+        "ready": true,
+        "pid": 11388,
+        "process_launch_s": 0.015833,
+        "ready_handshake_s": 14.697578,
+        "cold_start_total_s": 14.713411,
+        "prior_termination_overhead_s": 0.0,
+        "initialization_solver_calls": 1,
+        "initialization_calls_uncertain": false,
+        "init_meta": {
+          "worker_init_s": 0.09177,
+          "highs_ready": true,
+          "initialization_solver_calls": 1,
+          "zero_participant_state": true
+        }
+      },
+      {
+        "worker_generation": 18,
+        "reason": "inter_request_recovery_before_full_A",
+        "ready": true,
+        "pid": 22604,
+        "process_launch_s": 0.006058,
+        "ready_handshake_s": 15.149958,
+        "cold_start_total_s": 15.156016,
+        "prior_termination_overhead_s": 0.0,
+        "initialization_solver_calls": 1,
+        "initialization_calls_uncertain": false,
+        "init_meta": {
+          "worker_init_s": 0.124036,
+          "highs_ready": true,
+          "initialization_solver_calls": 1,
+          "zero_participant_state": true
+        }
+      },
+      {
+        "worker_generation": 21,
+        "reason": "inter_request_recovery_before_full_A",
+        "ready": true,
+        "pid": 9044,
+        "process_launch_s": 0.005567,
+        "ready_handshake_s": 14.624546,
+        "cold_start_total_s": 14.630113,
+        "prior_termination_overhead_s": 0.0,
+        "initialization_solver_calls": 1,
+        "initialization_calls_uncertain": false,
+        "init_meta": {
+          "worker_init_s": 0.100629,
+          "highs_ready": true,
+          "initialization_solver_calls": 1,
+          "zero_participant_state": true
+        }
+      },
+      {
+        "worker_generation": 24,
+        "reason": "inter_request_recovery_before_full_C",
+        "ready": true,
+        "pid": 20372,
+        "process_launch_s": 0.014459,
+        "ready_handshake_s": 14.439578,
+        "cold_start_total_s": 14.454037,
+        "prior_termination_overhead_s": 0.0,
+        "initialization_solver_calls": 1,
+        "initialization_calls_uncertain": false,
+        "init_meta": {
+          "worker_init_s": 0.103255,
+          "highs_ready": true,
+          "initialization_solver_calls": 1,
+          "zero_participant_state": true
+        }
+      },
+      {
+        "worker_generation": 25,
+        "reason": "inter_request_recovery_before_reduced_C",
+        "ready": true,
+        "pid": 25920,
+        "process_launch_s": 0.006263,
+        "ready_handshake_s": 14.685793,
+        "cold_start_total_s": 14.692056,
+        "prior_termination_overhead_s": 0.0,
+        "initialization_solver_calls": 1,
+        "initialization_calls_uncertain": false,
+        "init_meta": {
+          "worker_init_s": 0.101749,
+          "highs_ready": true,
+          "initialization_solver_calls": 1,
+          "zero_participant_state": true
+        }
+      },
+      {
+        "worker_generation": 26,
+        "reason": "inter_request_recovery_before_reduced_C",
+        "ready": true,
+        "pid": 29052,
+        "process_launch_s": 0.020957,
+        "ready_handshake_s": 16.139362,
+        "cold_start_total_s": 16.160319,
+        "prior_termination_overhead_s": 0.0,
+        "initialization_solver_calls": 1,
+        "initialization_calls_uncertain": false,
+        "init_meta": {
+          "worker_init_s": 0.138134,
+          "highs_ready": true,
+          "initialization_solver_calls": 1,
+          "zero_participant_state": true
+        }
+      },
+      {
+        "worker_generation": 29,
+        "reason": "inter_request_recovery_before_full_C",
+        "ready": true,
+        "pid": 5988,
+        "process_launch_s": 0.010655,
+        "ready_handshake_s": 12.830406,
+        "cold_start_total_s": 12.841061,
+        "prior_termination_overhead_s": 0.0,
+        "initialization_solver_calls": 1,
+        "initialization_calls_uncertain": false,
+        "init_meta": {
+          "worker_init_s": 0.092119,
+          "highs_ready": true,
+          "initialization_solver_calls": 1,
+          "zero_participant_state": true
+        }
+      }
+    ]
+  },
+  "pilot_requests": 60,
+  "total_solver_calls": 50,
+  "participant_solver_calls": 50,
+  "pilot_call_ceiling": 90,
+  "initialization_solver_calls": 15,
+  "initial_launch_solver_calls": 1,
+  "recovery_initialization_solver_calls": 14,
+  "uncertain_initialization_attempts": 14,
+  "initialization_call_ceiling": 61,
+  "total_computational_milp_calls": 65,
+  "workload_reconciliation": {
+    "participant_solver_calls": 50,
+    "initialization_solver_calls": 15,
+    "total_computational_milp_calls": 65,
+    "reconciled": true
+  },
+  "accepted_by_arm": {
+    "adaptive_C": {
+      "requests": 15,
+      "accepted": 0,
+      "accepted_rate": 0.0
+    },
+    "full_A": {
+      "requests": 15,
+      "accepted": 10,
+      "accepted_rate": 0.666667
+    },
+    "full_C": {
+      "requests": 15,
+      "accepted": 0,
+      "accepted_rate": 0.0
+    },
+    "reduced_C": {
+      "requests": 15,
+      "accepted": 0,
+      "accepted_rate": 0.0
+    }
+  },
+  "overrun_count": 0,
+  "overrun_rate": 0.0,
+  "hardware_and_software": {
+    "python": "3.14.7",
+    "scipy": "1.18.1",
+    "numpy": "2.5.2",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel"
+  },
+  "catalog_digest": "a80d8a1ca273d74230f2ff648d196b2036346f910d314c77f3045fcc5870e218",
+  "cohort_manifest_digest": "0a688beaec71ada89fef790563a17b764d9e68df454d761a1883f003967f8c4a",
+  "protocol_sha256": "1a330f1ba7f407a99d793387f981fc8da44e6c8f74a144fbf7562c37e76a8ad9",
+  "reserve_selection_rule": "max(p99 + margin, max + 0.050s) over observed non-censored stage overheads (including failure responses for finalization)",
+  "margins_seconds": {
+    "worker_p99_margin": 0.15,
+    "finalization_p99_margin": 0.1,
+    "max_floor_margin": 0.05
+  },
+  "worker_result_overhead_s": {
+    "observed_count": 50,
+    "censored_count": 34,
+    "p50": 0.000633,
+    "p99": 0.002911,
+    "max": 0.00295
+  },
+  "parent_finalization_overhead_s": {
+    "observed_count": 60,
+    "censored_count": 0,
+    "p50": 0.000214,
+    "p99": 0.446006,
+    "max": 0.467729
+  },
+  "os_termination_overhead_s": {
+    "p99": 0.105802,
+    "max": 0.110033,
+    "note": "Best-effort OS process termination overhead reported honestly; not a hard real-time guarantee."
+  },
+  "stage_timing_summary": {
+    "preprocessing_s": {
+      "observed_count": 60,
+      "censored_count": 0,
+      "p99_seconds": 0.592863,
+      "max_seconds": 0.596522
+    },
+    "ranking_s": {
+      "observed_count": 60,
+      "censored_count": 0,
+      "p99_seconds": 4.125292,
+      "max_seconds": 4.144061
+    },
+    "process_launch_s": {
+      "observed_count": 66,
+      "censored_count": 18,
+      "p99_seconds": 0.0,
+      "max_seconds": 0.0
+    },
+    "ready_handshake_s": {
+      "observed_count": 66,
+      "censored_count": 18,
+      "p99_seconds": 0.0,
+      "max_seconds": 0.0
+    },
+    "worker_recovery_s": {
+      "observed_count": 80,
+      "censored_count": 4,
+      "p99_seconds": 0.218544,
+      "max_seconds": 0.219185
+    },
+    "request_dispatch_s": {
+      "observed_count": 52,
+      "censored_count": 32,
+      "p99_seconds": 0.244546,
+      "max_seconds": 0.246276
+    },
+    "worker_startup_s": {
+      "observed_count": 64,
+      "censored_count": 20,
+      "p99_seconds": 0.428399,
+      "max_seconds": 0.440816
+    },
+    "matrix_build_s": {
+      "observed_count": 52,
+      "censored_count": 32,
+      "p99_seconds": 0.226933,
+      "max_seconds": 0.230774
+    },
+    "milp_s": {
+      "observed_count": 50,
+      "censored_count": 34,
+      "p99_seconds": 3.760118,
+      "max_seconds": 3.786842
+    },
+    "extraction_s": {
+      "observed_count": 50,
+      "censored_count": 34,
+      "p99_seconds": 0.000594,
+      "max_seconds": 0.000664
+    },
+    "ipc_transfer_s": {
+      "observed_count": 52,
+      "censored_count": 32,
+      "p99_seconds": 0.002892,
+      "max_seconds": 0.002929
+    },
+    "ipc_and_teardown_s": {
+      "observed_count": 52,
+      "censored_count": 32,
+      "p99_seconds": 0.002896,
+      "max_seconds": 0.002934
+    },
+    "os_termination_overhead_s": {
+      "observed_count": 80,
+      "censored_count": 4,
+      "p99_seconds": 0.105802,
+      "max_seconds": 0.110033
+    },
+    "verification_s": {
+      "observed_count": 60,
+      "censored_count": 0,
+      "p99_seconds": 0.445731,
+      "max_seconds": 0.467466
+    },
+    "serialization_s": {
+      "observed_count": 60,
+      "censored_count": 0,
+      "p99_seconds": 0.000482,
+      "max_seconds": 0.00067
+    }
+  },
+  "recommended_worker_result_reserve_seconds": 0.153,
+  "recommended_finalization_reserve_seconds": 0.546,
+  "remaining_effective_solver_time_seconds": 4.301
+}
