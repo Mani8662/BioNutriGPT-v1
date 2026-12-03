@@ -272,6 +272,33 @@ def verify_pilot_prerequisites(
     }
 
 
+def _ensure_worker_ready_within_ceiling(
+    worker: PersistentWorker,
+    *,
+    reason: str,
+    max_init_calls: int,
+    prior_init_upper: int = 0,
+    cs_p: Path | None = None,
+) -> dict[str, Any] | None:
+    """Prospectively enforce initialization-call ceiling BEFORE starting or recovering a worker."""
+    if worker.is_ready:
+        return None
+    projected = (
+        int(prior_init_upper)
+        + int(worker.total_initialization_solver_calls)
+        + int(worker.uncertain_initialization_attempts)
+        + 1
+    )
+    if projected > int(max_init_calls):
+        raise RuntimeError(
+            f"Prospective initialization MILP ceiling ({max_init_calls}) would be exceeded before launch ({reason}): projected={projected}"
+        )
+    ev = worker.ensure_ready(reason=reason)
+    if ev is not None and cs_p is not None:
+        _fsync_append_lines(cs_p, [json.dumps(ev, default=str) + "\n"])
+    return ev
+
+
 def run_deadline_reserve_pilot(
     *,
     authorized: bool = False,
@@ -354,11 +381,15 @@ def run_deadline_reserve_pilot(
 
     try:
         if active_worker is not None:
-            cs_ev = active_worker.ensure_ready(reason="initial_launch")
+            cs_ev = _ensure_worker_ready_within_ceiling(
+                active_worker,
+                reason="initial_launch",
+                max_init_calls=AMENDED_PILOT_MAX_INIT_SOLVER_CALLS,
+                cs_p=cs_p,
+            )
             if cs_ev is not None:
                 initial_cold_start = cs_ev
                 cold_recovery_log.append(cs_ev)
-                _fsync_append_lines(cs_p, [json.dumps(cs_ev, default=str) + "\n"])
 
         for case in pilot_cases:
             seqn = int(case["SEQN"])
@@ -369,15 +400,14 @@ def run_deadline_reserve_pilot(
                     if len(records) >= PILOT_WORKLOAD_REQUESTS:
                         raise RuntimeError("Pilot 60-request ceiling exceeded")
                     if active_worker is not None:
-                        rec_ev = active_worker.ensure_ready(reason=f"inter_request_recovery_before_{arm}")
+                        rec_ev = _ensure_worker_ready_within_ceiling(
+                            active_worker,
+                            reason=f"inter_request_recovery_before_{arm}",
+                            max_init_calls=AMENDED_PILOT_MAX_INIT_SOLVER_CALLS,
+                            cs_p=cs_p,
+                        )
                         if rec_ev is not None:
                             cold_recovery_log.append(rec_ev)
-                            _fsync_append_lines(cs_p, [json.dumps(rec_ev, default=str) + "\n"])
-                        if active_worker.total_initialization_solver_calls > AMENDED_PILOT_MAX_INIT_SOLVER_CALLS:
-                            raise RuntimeError(
-                                f"Amended pilot initialization MILP ceiling ({AMENDED_PILOT_MAX_INIT_SOLVER_CALLS}) exceeded: "
-                                f"{active_worker.total_initialization_solver_calls}"
-                            )
                     aid = uuid.uuid4().hex
                     _fsync_append_lines(
                         att_p,
@@ -1044,26 +1074,24 @@ def run_gated_phase(
     use_pw = request_executor is execute_e5_request
     gated_worker = PersistentWorker(initializer=init_e5_worker) if use_pw else None
     if gated_worker is not None:
-        cs_ev = gated_worker.ensure_ready(reason=f"{phase}_initial_launch")
-        if cs_ev is not None:
-            _fsync_append_lines(cs_p, [json.dumps(cs_ev, default=str) + "\n"])
+        _ensure_worker_ready_within_ceiling(
+            gated_worker,
+            reason=f"{phase}_initial_launch",
+            max_init_calls=max_init_calls,
+            prior_init_upper=prior_init_calls + prior_uncertain_init,
+            cs_p=cs_p,
+        )
 
     def _exec(key: RequestKey) -> dict[str, Any]:
         nonlocal executed_now, running_participant_calls
         if gated_worker is not None:
-            rec_ev = gated_worker.ensure_ready(reason=f"{phase}_inter_request_recovery")
-            if rec_ev is not None:
-                _fsync_append_lines(cs_p, [json.dumps(rec_ev, default=str) + "\n"])
-            cum_init_upper = (
-                prior_init_calls
-                + gated_worker.total_initialization_solver_calls
-                + prior_uncertain_init
-                + gated_worker.uncertain_initialization_attempts
+            _ensure_worker_ready_within_ceiling(
+                gated_worker,
+                reason=f"{phase}_inter_request_recovery",
+                max_init_calls=max_init_calls,
+                prior_init_upper=prior_init_calls + prior_uncertain_init,
+                cs_p=cs_p,
             )
-            if cum_init_upper > max_init_calls:
-                raise RuntimeError(
-                    f"Cumulative initialization MILP upper bound ({max_init_calls}) exceeded: {cum_init_upper}"
-                )
         st = cases_by_id[key.participant_id]["stage2_input"]
         cat_rows = catalogs_by_name[key.catalog]
         tensor = u2_tensors_by_catalog[key.catalog]
@@ -1090,6 +1118,7 @@ def run_gated_phase(
         if gated_worker is not None:
             exec_kw["persistent_worker"] = gated_worker
             exec_kw["request_id"] = aid
+            exec_kw["allow_intra_request_recovery"] = False
         res = request_executor(
             st,
             cat_rows,
@@ -1385,6 +1414,7 @@ def run_bounded_timing_validation(
     *,
     authorized: bool = False,
     run_id: str | None = None,
+    continue_from_run_id: str | None = None,
     exp_dir: Path = EXP_DIR,
     local_dir: Path = EXP5_LOCAL,
     e3_local_dir: Path = EXP3_LOCAL,
@@ -1395,7 +1425,7 @@ def run_bounded_timing_validation(
     max_init_calls: int = 3,
     request_executor: Callable[..., Any] = execute_e5_request,
 ) -> dict[str, Any]:
-    """Run prespecified 12-request development timing validation on 1 deterministic frozen pilot adult."""
+    """Run prespecified 12-request development timing validation (or linked continuation of remaining requests)."""
     if not authorized:
         raise PermissionError("E5 timing validation requires explicit authorized=True / --authorize-timing-validation")
     pre = verify_calibration_prerequisites(
@@ -1415,11 +1445,35 @@ def run_bounded_timing_validation(
     st = selected_case["stage2_input"]
     cmax_rows = json.loads((e3_local_dir / "catalogs" / "C_max.json").read_text(encoding="utf-8"))
 
+    prior_recs: list[dict[str, Any]] = []
+    prior_cs: list[dict[str, Any]] = []
+    completed_pairs: set[tuple[str, str]] = set()
+    prior_calls = 0
+    prior_init = 0
+    prior_uncertain_init = 0
+    if continue_from_run_id is not None:
+        prior_dir = local_dir / "timing_validation_runs" / continue_from_run_id
+        prior_rec_p = prior_dir / "timing_validation_records_LOCAL.jsonl"
+        prior_cs_p = prior_dir / "timing_validation_cold_start_and_recovery_LOCAL.jsonl"
+        if not prior_rec_p.exists():
+            raise FileNotFoundError(f"Missing prior timing validation records: {prior_rec_p}")
+        prior_recs = [json.loads(l) for l in prior_rec_p.read_text(encoding="utf-8").splitlines() if l.strip()]
+        prior_cs = _read_cold_start_jsonl(prior_cs_p)
+        for r in prior_recs:
+            if int(r["SEQN"]) != seqn:
+                raise ValueError("Prior timing validation SEQN mismatch")
+            completed_pairs.add((str(r["dietary_mode"]), str(r["arm_id"])))
+        prior_calls = sum(int(r.get("solver_calls", 0) or 0) for r in prior_recs)
+        prior_init = sum(int(ev.get("initialization_solver_calls", 0) or 0) for ev in prior_cs)
+        prior_uncertain_init = sum(1 for ev in prior_cs if ev.get("initialization_calls_uncertain"))
+
     w_res = float(pre["worker_result_reserve_seconds"])
     f_res = float(pre["finalization_reserve_seconds"])
-    val_run_id = run_id or ("timing_val_" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
+    prefix = "timing_val_cont_" if continue_from_run_id is not None else "timing_val_"
+    val_run_id = run_id or (prefix + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
     out_root = output_dir or exp_dir
-    top_report_p = out_root / "E5_Timing_Validation_Report.json"
+    report_filename = "E5_Timing_Validation_Continuation_Report.json" if continue_from_run_id is not None else "E5_Timing_Validation_Report.json"
+    top_report_p = out_root / report_filename
     if top_report_p.exists():
         raise FileExistsError(f"Immutable timing validation report already exists: {top_report_p}")
     local_run = local_dir / "timing_validation_runs" / val_run_id
@@ -1442,20 +1496,28 @@ def run_bounded_timing_validation(
     verified_accepts = 0
     try:
         if worker is not None:
-            cs0 = worker.ensure_ready(reason="initial_launch")
-            if cs0 is not None:
-                _fsync_append_lines(cs_p, [json.dumps(cs0, default=str) + "\n"])
+            _ensure_worker_ready_within_ceiling(
+                worker,
+                reason="initial_launch",
+                max_init_calls=max_init_calls,
+                prior_init_upper=prior_init + prior_uncertain_init,
+                cs_p=cs_p,
+            )
         for mode in MODES:
             ctx = MatchedContext(seqn, mode, str(pre["cmax_catalog_sha256"]), "val", "val", "val", "val", "val")
             for arm in arm_order(ctx, 202612031):
-                if len(records) >= 12:
+                if (mode, arm) in completed_pairs:
+                    continue
+                if len(prior_recs) + len(records) >= 12:
                     raise RuntimeError("Timing validation 12-request ceiling exceeded")
                 if worker is not None:
-                    rec_ev = worker.ensure_ready(reason=f"inter_request_recovery_before_{arm}")
-                    if rec_ev is not None:
-                        _fsync_append_lines(cs_p, [json.dumps(rec_ev, default=str) + "\n"])
-                    if worker.total_initialization_solver_calls + worker.uncertain_initialization_attempts > max_init_calls:
-                        raise RuntimeError(f"Timing validation initialization MILP ceiling ({max_init_calls}) exceeded")
+                    _ensure_worker_ready_within_ceiling(
+                        worker,
+                        reason=f"inter_request_recovery_before_{arm}",
+                        max_init_calls=max_init_calls,
+                        prior_init_upper=prior_init + prior_uncertain_init,
+                        cs_p=cs_p,
+                    )
                 aid = uuid.uuid4().hex
                 exec_kw: dict[str, Any] = {
                     "budget_seconds": float(budget_seconds),
@@ -1465,12 +1527,15 @@ def run_bounded_timing_validation(
                 if worker is not None:
                     exec_kw["persistent_worker"] = worker
                     exec_kw["request_id"] = aid
+                    exec_kw["allow_intra_request_recovery"] = False
                 res = request_executor(st, cmax_rows, mode, arm, **exec_kw)
                 if res.status == "accepted" and res.elapsed_seconds > float(budget_seconds):
                     raise RuntimeError(f"Accepted response violated {budget_seconds}s deadline: {res.elapsed_seconds}")
                 total_calls += int(res.solver_calls)
-                if total_calls > max_participant_calls:
-                    raise RuntimeError(f"Timing validation participant MILP ceiling ({max_participant_calls}) exceeded: {total_calls}")
+                if prior_calls + total_calls > max_participant_calls:
+                    raise RuntimeError(
+                        f"Timing validation cumulative participant MILP ceiling ({max_participant_calls}) exceeded: {prior_calls + total_calls}"
+                    )
                 if res.status == "deadline_exceeded" or res.deadline_overrun_seconds > 0.0:
                     overruns += 1
                 indep_ok = False
@@ -1508,54 +1573,67 @@ def run_bounded_timing_validation(
             worker.shutdown()
 
     from collections import Counter
-    by_arm = {}
-    for arm_name in sorted({str(r["arm_id"]) for r in records}):
-        sub = [r for r in records if r["arm_id"] == arm_name]
-        acc_n = sum(1 for r in sub if r["status"] == "accepted")
-        by_arm[arm_name] = {
-            "requests": len(sub),
-            "accepted": acc_n,
-            "accepted_rate": round(acc_n / len(sub), 6),
-            "statuses": dict(Counter(r["status"] for r in sub)),
+
+    def _summarize_segment(seg_recs: Sequence[Mapping[str, Any]], seg_init: int, seg_unc: int, seg_recov: int) -> dict[str, Any]:
+        by_arm: dict[str, Any] = {}
+        for arm_name in sorted({str(r["arm_id"]) for r in seg_recs}):
+            sub = [r for r in seg_recs if r["arm_id"] == arm_name]
+            acc_n = sum(1 for r in sub if r["status"] == "accepted")
+            by_arm[arm_name] = {
+                "requests": len(sub),
+                "accepted": acc_n,
+                "accepted_rate": round(acc_n / len(sub), 6),
+                "statuses": dict(Counter(r["status"] for r in sub)),
+            }
+        rk = [float(r["stage_timings"]["ranking_s"]) for r in seg_recs if (r.get("stage_timings") or {}).get("ranking_s") is not None]
+        el = [float(r["elapsed_seconds"]) for r in seg_recs]
+        ov = sum(1 for r in seg_recs if r["status"] == "deadline_exceeded" or float(r["deadline_overrun_seconds"]) > 0.0)
+        pc = sum(int(r["solver_calls"]) for r in seg_recs)
+        va = sum(1 for r in seg_recs if r.get("independent_verified"))
+        return {
+            "requests_completed": len(seg_recs),
+            "participant_solver_calls": pc,
+            "initialization_solver_calls": seg_init,
+            "uncertain_initialization_attempts": seg_unc,
+            "total_computational_milp_calls": pc + seg_init,
+            "worker_recovery_events_count": seg_recov,
+            "overrun_count": ov,
+            "overrun_rate": round(ov / len(seg_recs), 6) if seg_recs else 0.0,
+            "verified_accepted_count": va,
+            "accepted_by_arm": by_arm,
+            "ranking_s": {
+                "count": len(rk),
+                "p50": round(float(np.percentile(rk, 50)), 6) if rk else None,
+                "p99": round(float(np.percentile(rk, 99)), 6) if rk else None,
+                "max": round(float(np.max(rk)), 6) if rk else None,
+            },
+            "total_request_seconds": {
+                "count": len(el),
+                "p50": round(float(np.percentile(el, 50)), 6) if el else None,
+                "p99": round(float(np.percentile(el, 99)), 6) if el else None,
+                "max": round(float(np.max(el)), 6) if el else None,
+            },
         }
+
     init_calls = worker.total_initialization_solver_calls if worker is not None else 0
     uncertain_init = worker.uncertain_initialization_attempts if worker is not None else 0
     rec_events = len(worker.recovery_events) if worker is not None else 0
     report = {
         "experiment_id": "exp5_scalability_mitigation_v1",
         "validation_run_id": val_run_id,
+        "parent_interrupted_run_id": continue_from_run_id,
         "selected_pilot_adult_index": 0,
         "zero_calibration_or_eval_participants": True,
-        "requests_completed": len(records),
-        "participant_solver_calls": total_calls,
-        "initialization_solver_calls": init_calls,
-        "uncertain_initialization_attempts": uncertain_init,
-        "total_computational_milp_calls": total_calls + init_calls,
-        "worker_recovery_events_count": rec_events,
-        "overrun_count": overruns,
-        "overrun_rate": round(overruns / len(records), 6),
-        "verified_accepted_count": verified_accepts,
-        "accepted_by_arm": by_arm,
-        "ranking_s": {
-            "count": len(ranking_times),
-            "p50": round(float(np.percentile(ranking_times, 50)), 6) if ranking_times else None,
-            "p99": round(float(np.percentile(ranking_times, 99)), 6) if ranking_times else None,
-            "max": round(float(np.max(ranking_times)), 6) if ranking_times else None,
-        },
-        "total_request_seconds": {
-            "count": len(elapsed_times),
-            "p50": round(float(np.percentile(elapsed_times, 50)), 6),
-            "p99": round(float(np.percentile(elapsed_times, 99)), 6),
-            "max": round(float(np.max(elapsed_times)), 6),
-        },
+        **_summarize_segment(records, init_calls, uncertain_init, rec_events),
         "censored_stage_counts": censored_stages,
         "reserves_used_seconds": {"worker_result_reserve": w_res, "finalization_reserve": f_res},
         "amended_pilot_provenance": pre["amended_pilot_provenance"],
     }
-    _atomic_write_json(repo_run / "E5_Timing_Validation_Report.json", report)
+    _atomic_write_json(repo_run / report_filename, report)
     _atomic_write_json(top_report_p, report)
     seal = {
         "validation_run_id": val_run_id,
+        "parent_interrupted_run_id": continue_from_run_id,
         "immutable": True,
         "records_sha256": _sha256_file(rec_p),
         "cold_start_sha256": _sha256_file(cs_p),
@@ -1563,6 +1641,30 @@ def run_bounded_timing_validation(
     }
     _atomic_write_json(local_run / "RUN_COMPLETED_IMMUTABLE.json", seal)
     _atomic_write_json(repo_run / "RUN_COMPLETED_IMMUTABLE.json", seal)
+
+    if continue_from_run_id is not None:
+        all_recs = prior_recs + records
+        prior_recov = sum(1 for ev in prior_cs if ev.get("reason") != "initial_launch")
+        combined = {
+            "experiment_id": "exp5_scalability_mitigation_v1",
+            "combined_validation": True,
+            "segment_1_run_id": continue_from_run_id,
+            "segment_2_run_id": val_run_id,
+            "selected_pilot_adult_index": 0,
+            "zero_calibration_or_eval_participants": True,
+            "cumulative_participant_ceiling": max_participant_calls,
+            "cumulative_initialization_ceiling": max_init_calls,
+            **_summarize_segment(all_recs, prior_init + init_calls, prior_uncertain_init + uncertain_init, prior_recov + rec_events),
+            "segment_1_summary": _summarize_segment(prior_recs, prior_init, prior_uncertain_init, prior_recov),
+            "segment_2_summary": _summarize_segment(records, init_calls, uncertain_init, rec_events),
+            "reserves_used_seconds": {"worker_result_reserve": w_res, "finalization_reserve": f_res},
+            "amended_pilot_provenance": pre["amended_pilot_provenance"],
+        }
+        comb_p = out_root / "E5_Timing_Validation_Combined_Report.json"
+        _atomic_write_json(repo_run / "E5_Timing_Validation_Combined_Report.json", combined)
+        _atomic_write_json(comb_p, combined)
+        return combined
+
     return report
 
 
@@ -1574,6 +1676,8 @@ def main() -> None:
     ap.add_argument("--authorize-pilot", action="store_true", help="Explicitly authorize 60-request deadline-reserve pilot")
     ap.add_argument("--authorize-amended-pilot", action="store_true", help="Explicitly authorize amended 60-request persistent-worker pilot")
     ap.add_argument("--authorize-timing-validation", action="store_true", help="Explicitly authorize 12-request bounded development timing validation")
+    ap.add_argument("--authorize-timing-validation-continuation", action="store_true", help="Explicitly authorize continuation of remaining timing validation requests")
+    ap.add_argument("--continue-from-run", type=str, default=None, help="Prior interrupted timing validation run ID")
     ap.add_argument("--authorize-calibration", action="store_true", help="Explicitly authorize 360-request development calibration")
     ap.add_argument("--calibration-run-id", type=str, default=None, help="Run ID for calibration (required with --resume-calibration)")
     ap.add_argument("--resume-calibration", action="store_true", help="Resume an interrupted calibration run after manifest verification")
@@ -1631,6 +1735,19 @@ def main() -> None:
 
     if args.authorize_timing_validation:
         rep = run_bounded_timing_validation(authorized=True)
+        print(json.dumps(rep, indent=2))
+        return
+
+    if args.authorize_timing_validation_continuation:
+        if not args.continue_from_run:
+            print("--continue-from-run is required with --authorize-timing-validation-continuation.", file=sys.stderr)
+            raise SystemExit(2)
+        rep = run_bounded_timing_validation(
+            authorized=True,
+            continue_from_run_id=args.continue_from_run,
+            max_participant_calls=20,
+            max_init_calls=9,
+        )
         print(json.dumps(rep, indent=2))
         return
 

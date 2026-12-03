@@ -1181,3 +1181,72 @@ def test_calibration_prerequisites_provenance_ceilings_and_resume_verification(t
             request_executor=lambda *a, **k: RequestResult("accepted", {"f0": 1}, 1.0, 1, 0.2, (6,), (), serialization_seconds=0.001, serialized_response="{}"),
             context_preparer=fake_prep,
         )
+
+
+def test_prospective_init_ceiling_and_failure_classification_no_propagation(monkeypatch):
+    """Verify init ceiling is checked BEFORE launching worker and reduced-pool infeasibility is not propagated on full timeout."""
+    from e5_controller import SolverResult, run_request
+    from e5_watchdog import PersistentWorker
+    from test_e5_audit import _tiny_controller_fixture
+
+    # 1. Prospective init ceiling blocks BEFORE calling ensure_ready/start
+    pw = PersistentWorker()
+    pw.generation = 3
+    pw._ready = False
+    pw.cold_start_history.extend(
+        [
+            {"worker_generation": 1, "ready": True, "initialization_solver_calls": 1},
+            {"worker_generation": 2, "ready": True, "initialization_solver_calls": 1},
+            {"worker_generation": 3, "ready": True, "initialization_solver_calls": 1},
+        ]
+    )
+    monkeypatch.setattr(pw, "ensure_ready", lambda **kw: pytest.fail("ensure_ready must NOT be called when ceiling reached"))
+    with pytest.raises(RuntimeError, match="Prospective initialization MILP ceiling"):
+        runner._ensure_worker_ready_within_ceiling(pw, reason="blocked_4th", max_init_calls=3)
+
+    # 2. Reduced-pool status=2 followed by full-catalog worker_deadline (status=1) MUST NOT return mathematical_infeasible
+    foods, row = _tiny_controller_fixture()
+    t_now = {"t": 0.0}
+
+    def _clk():
+        return t_now["t"]
+
+    calls_seen = {"n": 0}
+
+    def _solve_stages(pool, allow):
+        calls_seen["n"] += 1
+        if calls_seen["n"] == 1:
+            t_now["t"] += 0.5
+            return SolverResult(2, None, message="completed:Infeasible", solver_calls=1)
+        t_now["t"] += 4.0  # Exceeds worker_cutoff (4.45s) but < deadline (5.0s)
+        return SolverResult(1, None, message="worker_deadline:", solver_calls=1)
+
+    res = run_request(
+        build_pools=lambda: [("a",), ("a", "b", "c")],
+        solve=_solve_stages,
+        full_foods=foods,
+        rows=[row],
+        target_kcal=300.0,
+        independent_verify=lambda b: True,
+        clock=_clk,
+        budget_seconds=5.0,
+        reserve_seconds=0.55,
+        require_inventory=False,
+    )
+    assert res.status == "solver_timeout_no_verified_plan"
+
+    # 3. Confirmed full-catalog status=2 DOES return mathematical_infeasible
+    t_now["t"] = 0.0
+    res_inf = run_request(
+        build_pools=lambda: [("a",), ("a", "b", "c")],
+        solve=lambda pool, allow: SolverResult(2, None, message="completed:Infeasible", solver_calls=1),
+        full_foods=foods,
+        rows=[row],
+        target_kcal=300.0,
+        independent_verify=lambda b: True,
+        clock=_clk,
+        budget_seconds=5.0,
+        reserve_seconds=0.55,
+        require_inventory=False,
+    )
+    assert res_inf.status == "mathematical_infeasible"

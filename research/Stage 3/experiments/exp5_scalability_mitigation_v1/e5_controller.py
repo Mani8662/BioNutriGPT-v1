@@ -91,11 +91,13 @@ class VerifiedIncumbents:
 
 
 def classify_failure(*, structural: str | None = None, solver_status: int | None = None,
-                     full_catalog_attempted: bool = False) -> str:
+                     full_catalog_attempted: bool = False,
+                     full_catalog_infeasible: bool | None = None) -> str:
     if structural:
         return "structural:"+structural
     if solver_status == 2:
-        return "mathematical_infeasible" if full_catalog_attempted else "reduced_pool_infeasible"
+        is_full_inf = full_catalog_attempted if full_catalog_infeasible is None else full_catalog_infeasible
+        return "mathematical_infeasible" if is_full_inf else "reduced_pool_infeasible"
     if solver_status == 1:
         return "solver_timeout_no_verified_plan"
     return "no_verified_plan"
@@ -128,7 +130,7 @@ def run_request(*, build_pools: Callable[[], Sequence[Sequence[str]]],
     bank=VerifiedIncumbents(full_foods,rows,target_kcal,independent_verify,
                            arm_id,locked_quantities or {})
     effective_full_ids=set(full_foods)-{fid for fid,q in (locked_quantities or {}).items() if q==0}
-    calls=0; attempted=[]; last_status=None; full_solver_invoked=False
+    calls=0; attempted=[]; last_status=None; full_solver_invoked=False; full_catalog_infeasible=False
     worker_events=[];worker_overruns=[]; worker_observations: list[dict[str, float | int | str | None]] = []
     timings: dict[str, float | None] = {k: (None if v is None else float(v)) for k, v in (initial_stage_timings or {}).items()}
     for k in (
@@ -262,8 +264,9 @@ def run_request(*, build_pools: Callable[[], Sequence[Sequence[str]]],
         if w_oh is not None:
             prev_w=timings.get("worker_result_overhead_s")
             timings["worker_result_overhead_s"]=round(max((0.0 if prev_w is None else float(prev_w)),float(w_oh)),6)
-        full_solver_invoked = full_solver_invoked or (candidate.solver_calls==1 and
-            set(pool) in (effective_full_ids,set(full_foods)))
+        is_full_pool = set(pool) in (effective_full_ids, set(full_foods))
+        full_solver_invoked = full_solver_invoked or (candidate.solver_calls == 1 and is_full_pool)
+        last_status = candidate.status_code
         # A candidate arriving after the worker cutoff is late for this solve.
         # Preserve an earlier parent-owned verified incumbent for final response.
         if clock()>=deadline:
@@ -271,7 +274,13 @@ def run_request(*, build_pools: Callable[[], Sequence[Sequence[str]]],
         if clock()>=worker_cutoff:
             bank.rejections.append("late_candidate_after_worker_cutoff")
             break
-        last_status=candidate.status_code
+        if (
+            is_full_pool
+            and candidate.solver_calls == 1
+            and candidate.status_code == 2
+            and not candidate.message.startswith(("worker_deadline", "late_result", "worker_error", "stale_response_rejected", "termination_unconfirmed", "worker_unavailable"))
+        ):
+            full_catalog_infeasible = True
         if candidate.message.startswith("termination_unconfirmed"):
             bank.rejections.append("termination_unconfirmed")
             break
@@ -295,4 +304,6 @@ def run_request(*, build_pools: Callable[[], Sequence[Sequence[str]]],
         if not final_ok or clock()>=deadline:
             return finish("deadline_exceeded" if clock()>=deadline else "final_verification_failed")
         return finish("accepted")
-    return finish(classify_failure(solver_status=last_status,full_catalog_attempted=full_solver_invoked))
+    return finish(classify_failure(solver_status=last_status,
+                                   full_catalog_attempted=full_solver_invoked,
+                                   full_catalog_infeasible=full_catalog_infeasible))

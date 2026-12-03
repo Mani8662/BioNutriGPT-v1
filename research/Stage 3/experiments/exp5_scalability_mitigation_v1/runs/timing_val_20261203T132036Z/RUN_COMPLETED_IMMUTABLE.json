@@ -1,0 +1,8 @@
+{
+  "validation_run_id": "timing_val_20261203T132036Z",
+  "immutable": true,
+  "interrupted": true,
+  "records_sha256": "3a6333aa6703f1caabfbab9afbb376c68c8e25f5fd55cb6867b4b39bd015e0d4",
+  "cold_start_sha256": "131598eb5a66075da52400e1565e99c6c470084cc6b33c0c79fe7e0ae8fb8e9d",
+  "interruption_report_sha256": "42e032af87b7d83e552195fc60d5129314a5a21c85aea178e65594750c9698a1"
+}

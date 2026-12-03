@@ -1,0 +1,161 @@
+{
+  "experiment_id": "exp5_scalability_mitigation_v1",
+  "validation_run_id": "timing_val_20261203T132036Z",
+  "status": "interrupted_at_init_ceiling",
+  "selected_pilot_adult_index": 0,
+  "zero_calibration_or_eval_participants": true,
+  "planned_requests": 12,
+  "requests_completed": 7,
+  "requests_remaining": 5,
+  "participant_solver_calls": 9,
+  "original_initialization_ceiling": 3,
+  "initialization_solver_calls": 4,
+  "uncertain_initialization_attempts": 0,
+  "ceiling_enforcement_defect": "run_bounded_timing_validation checked total_initialization_solver_calls > max_init_calls (3) AFTER calling worker.ensure_ready(), so the 4th worker generation (3rd recovery) launched and completed initialization before the ceiling check halted the run prior to request #8.",
+  "overrun_count": 0,
+  "verified_accepted_count": 1,
+  "accepted_by_arm": {
+    "adaptive_C": {
+      "requests": 1,
+      "accepted": 0,
+      "accepted_rate": 0.0,
+      "statuses": {
+        "mathematical_infeasible": 1
+      }
+    },
+    "full_A": {
+      "requests": 2,
+      "accepted": 1,
+      "accepted_rate": 0.5,
+      "statuses": {
+        "no_verified_plan": 1,
+        "accepted": 1
+      }
+    },
+    "full_C": {
+      "requests": 2,
+      "accepted": 0,
+      "accepted_rate": 0.0,
+      "statuses": {
+        "solver_timeout_no_verified_plan": 1,
+        "no_verified_plan": 1
+      }
+    },
+    "reduced_C": {
+      "requests": 2,
+      "accepted": 0,
+      "accepted_rate": 0.0,
+      "statuses": {
+        "reduced_pool_infeasible": 1,
+        "solver_timeout_no_verified_plan": 1
+      }
+    }
+  },
+  "ranking_s": {
+    "count": 7,
+    "p50": 6.1e-05,
+    "p99": 0.089589,
+    "max": 0.090949
+  },
+  "total_request_seconds": {
+    "count": 7,
+    "p50": 4.544505,
+    "p99": 4.668828,
+    "max": 4.674079
+  },
+  "observed_request_summaries": [
+    {
+      "index": 1,
+      "dietary_mode": "pure_vegetarian",
+      "arm_id": "full_C",
+      "status": "solver_timeout_no_verified_plan",
+      "independent_verified": false,
+      "solver_calls": 1,
+      "elapsed_seconds": 4.430981500001508,
+      "ranking_s": 3.6e-05,
+      "worker_events": [
+        "completed:Time limit reached. (HiGHS Status 13: model_status is Time limit reached; primal_status is None)"
+      ]
+    },
+    {
+      "index": 2,
+      "dietary_mode": "pure_vegetarian",
+      "arm_id": "adaptive_C",
+      "status": "mathematical_infeasible",
+      "independent_verified": false,
+      "solver_calls": 3,
+      "elapsed_seconds": 4.586555900008534,
+      "ranking_s": 0.068275,
+      "worker_events": [
+        "completed:The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None)",
+        "completed:The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None)",
+        "worker_deadline:"
+      ]
+    },
+    {
+      "index": 3,
+      "dietary_mode": "pure_vegetarian",
+      "arm_id": "full_A",
+      "status": "no_verified_plan",
+      "independent_verified": false,
+      "solver_calls": 1,
+      "elapsed_seconds": 4.582503699988592,
+      "ranking_s": 4.1e-05,
+      "worker_events": [
+        "late_result:"
+      ]
+    },
+    {
+      "index": 4,
+      "dietary_mode": "pure_vegetarian",
+      "arm_id": "reduced_C",
+      "status": "reduced_pool_infeasible",
+      "independent_verified": false,
+      "solver_calls": 1,
+      "elapsed_seconds": 0.8226007000048412,
+      "ranking_s": 0.056186,
+      "worker_events": [
+        "completed:The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None)"
+      ]
+    },
+    {
+      "index": 5,
+      "dietary_mode": "veg_nonveg_combo",
+      "arm_id": "reduced_C",
+      "status": "solver_timeout_no_verified_plan",
+      "independent_verified": false,
+      "solver_calls": 1,
+      "elapsed_seconds": 4.319565699988743,
+      "ranking_s": 0.090949,
+      "worker_events": [
+        "completed:Time limit reached. (HiGHS Status 13: model_status is Time limit reached; primal_status is None)"
+      ]
+    },
+    {
+      "index": 6,
+      "dietary_mode": "veg_nonveg_combo",
+      "arm_id": "full_A",
+      "status": "accepted",
+      "independent_verified": true,
+      "solver_calls": 1,
+      "elapsed_seconds": 4.6740794999932405,
+      "ranking_s": 6.1e-05,
+      "worker_events": [
+        "completed:Time limit reached. (HiGHS Status 13: Time limit reached)"
+      ]
+    },
+    {
+      "index": 7,
+      "dietary_mode": "veg_nonveg_combo",
+      "arm_id": "full_C",
+      "status": "no_verified_plan",
+      "independent_verified": false,
+      "solver_calls": 1,
+      "elapsed_seconds": 4.54450459999498,
+      "ranking_s": 4e-05,
+      "worker_events": [
+        "late_result:"
+      ]
+    }
+  ]
+}

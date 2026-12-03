@@ -409,7 +409,8 @@ def execute_e5_request(stage2_input: Mapping[str,Any], food_rows: Sequence[Mappi
                        preferred_ids: frozenset[str] = frozenset(),
                        core_ids: frozenset[str] = frozenset(),
                        persistent_worker: PersistentWorker | None = None,
-                       request_id: str | None = None) -> RequestResult:
+                       request_id: str | None = None,
+                       allow_intra_request_recovery: bool = True) -> RequestResult:
     """One common clock/wrapper for all comparators; not invoked by pure tests."""
     if (finalization_reserve_seconds is None or worker_result_reserve_seconds is None
             or not 0 < worker_result_reserve_seconds < budget_seconds-finalization_reserve_seconds
@@ -459,7 +460,7 @@ def execute_e5_request(stage2_input: Mapping[str,Any], food_rows: Sequence[Mappi
             persistent_worker=persistent_worker,
             request_id=req_id,
             stage_id=stage_counter["n"],
-            recover_before_run=True,
+            recover_before_run=allow_intra_request_recovery,
         )
     return run_request(build_pools=lambda:pools,
         solve=_solve_stage,
