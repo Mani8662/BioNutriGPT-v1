@@ -1,0 +1,202 @@
+{
+  "experiment_id": "exp5_scalability_mitigation_v1",
+  "combined_validation": true,
+  "segment_1_run_id": "timing_val_20261203T132036Z",
+  "segment_2_run_id": "timing_val_cont_20261203T133426Z",
+  "selected_pilot_adult_index": 0,
+  "zero_calibration_or_eval_participants": true,
+  "cumulative_participant_ceiling": 20,
+  "cumulative_initialization_ceiling": 9,
+  "requests_completed": 12,
+  "participant_solver_calls": 18,
+  "initialization_solver_calls": 6,
+  "uncertain_initialization_attempts": 0,
+  "total_computational_milp_calls": 24,
+  "worker_recovery_events_count": 4,
+  "overrun_count": 0,
+  "overrun_rate": 0.0,
+  "verified_accepted_count": 6,
+  "accepted_by_arm": {
+    "adaptive_C": {
+      "requests": 3,
+      "accepted": 2,
+      "accepted_rate": 0.666667,
+      "statuses": {
+        "mathematical_infeasible": 1,
+        "accepted": 2
+      }
+    },
+    "full_A": {
+      "requests": 3,
+      "accepted": 2,
+      "accepted_rate": 0.666667,
+      "statuses": {
+        "no_verified_plan": 1,
+        "accepted": 2
+      }
+    },
+    "full_C": {
+      "requests": 3,
+      "accepted": 1,
+      "accepted_rate": 0.333333,
+      "statuses": {
+        "solver_timeout_no_verified_plan": 1,
+        "no_verified_plan": 1,
+        "accepted": 1
+      }
+    },
+    "reduced_C": {
+      "requests": 3,
+      "accepted": 1,
+      "accepted_rate": 0.333333,
+      "statuses": {
+        "reduced_pool_infeasible": 1,
+        "solver_timeout_no_verified_plan": 1,
+        "accepted": 1
+      }
+    }
+  },
+  "ranking_s": {
+    "count": 12,
+    "p50": 0.02049,
+    "p99": 0.088455,
+    "max": 0.090949
+  },
+  "total_request_seconds": {
+    "count": 12,
+    "p50": 4.52496,
+    "p99": 4.669085,
+    "max": 4.674079
+  },
+  "segment_1_summary": {
+    "requests_completed": 7,
+    "participant_solver_calls": 9,
+    "initialization_solver_calls": 4,
+    "uncertain_initialization_attempts": 0,
+    "total_computational_milp_calls": 13,
+    "worker_recovery_events_count": 3,
+    "overrun_count": 0,
+    "overrun_rate": 0.0,
+    "verified_accepted_count": 1,
+    "accepted_by_arm": {
+      "adaptive_C": {
+        "requests": 1,
+        "accepted": 0,
+        "accepted_rate": 0.0,
+        "statuses": {
+          "mathematical_infeasible": 1
+        }
+      },
+      "full_A": {
+        "requests": 2,
+        "accepted": 1,
+        "accepted_rate": 0.5,
+        "statuses": {
+          "no_verified_plan": 1,
+          "accepted": 1
+        }
+      },
+      "full_C": {
+        "requests": 2,
+        "accepted": 0,
+        "accepted_rate": 0.0,
+        "statuses": {
+          "solver_timeout_no_verified_plan": 1,
+          "no_verified_plan": 1
+        }
+      },
+      "reduced_C": {
+        "requests": 2,
+        "accepted": 0,
+        "accepted_rate": 0.0,
+        "statuses": {
+          "reduced_pool_infeasible": 1,
+          "solver_timeout_no_verified_plan": 1
+        }
+      }
+    },
+    "ranking_s": {
+      "count": 7,
+      "p50": 6.1e-05,
+      "p99": 0.089589,
+      "max": 0.090949
+    },
+    "total_request_seconds": {
+      "count": 7,
+      "p50": 4.544505,
+      "p99": 4.668828,
+      "max": 4.674079
+    }
+  },
+  "segment_2_summary": {
+    "requests_completed": 5,
+    "participant_solver_calls": 9,
+    "initialization_solver_calls": 2,
+    "uncertain_initialization_attempts": 0,
+    "total_computational_milp_calls": 11,
+    "worker_recovery_events_count": 1,
+    "overrun_count": 0,
+    "overrun_rate": 0.0,
+    "verified_accepted_count": 5,
+    "accepted_by_arm": {
+      "adaptive_C": {
+        "requests": 2,
+        "accepted": 2,
+        "accepted_rate": 1.0,
+        "statuses": {
+          "accepted": 2
+        }
+      },
+      "full_A": {
+        "requests": 1,
+        "accepted": 1,
+        "accepted_rate": 1.0,
+        "statuses": {
+          "accepted": 1
+        }
+      },
+      "full_C": {
+        "requests": 1,
+        "accepted": 1,
+        "accepted_rate": 1.0,
+        "statuses": {
+          "accepted": 1
+        }
+      },
+      "reduced_C": {
+        "requests": 1,
+        "accepted": 1,
+        "accepted_rate": 1.0,
+        "statuses": {
+          "accepted": 1
+        }
+      }
+    },
+    "ranking_s": {
+      "count": 5,
+      "p50": 0.040918,
+      "p99": 0.053252,
+      "max": 0.053477
+    },
+    "total_request_seconds": {
+      "count": 5,
+      "p50": 4.505416,
+      "p99": 4.628108,
+      "max": 4.628678
+    }
+  },
+  "reserves_used_seconds": {
+    "worker_result_reserve": 0.153,
+    "finalization_reserve": 0.546
+  },
+  "amended_pilot_provenance": {
+    "amended_pilot_run_id": "amended_pilot_20261203T121757Z",
+    "amended_pilot_report_sha256": "fecad08dbab44e9043ba77d4ce6795728a5b091134dd3289dc605f013ccb4bd1",
+    "execution_architecture": "persistent_worker",
+    "amended_protocol": true,
+    "cohort_manifest_digest": "0a688beaec71ada89fef790563a17b764d9e68df454d761a1883f003967f8c4a",
+    "catalog_digest": "a80d8a1ca273d74230f2ff648d196b2036346f910d314c77f3045fcc5870e218",
+    "worker_result_reserve_seconds": 0.153,
+    "finalization_reserve_seconds": 0.546
+  }
+}

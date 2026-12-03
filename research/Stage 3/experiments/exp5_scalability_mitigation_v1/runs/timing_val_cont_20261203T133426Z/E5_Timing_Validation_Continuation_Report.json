@@ -1,0 +1,85 @@
+{
+  "experiment_id": "exp5_scalability_mitigation_v1",
+  "validation_run_id": "timing_val_cont_20261203T133426Z",
+  "parent_interrupted_run_id": "timing_val_20261203T132036Z",
+  "selected_pilot_adult_index": 0,
+  "zero_calibration_or_eval_participants": true,
+  "requests_completed": 5,
+  "participant_solver_calls": 9,
+  "initialization_solver_calls": 2,
+  "uncertain_initialization_attempts": 0,
+  "total_computational_milp_calls": 11,
+  "worker_recovery_events_count": 1,
+  "overrun_count": 0,
+  "overrun_rate": 0.0,
+  "verified_accepted_count": 5,
+  "accepted_by_arm": {
+    "adaptive_C": {
+      "requests": 2,
+      "accepted": 2,
+      "accepted_rate": 1.0,
+      "statuses": {
+        "accepted": 2
+      }
+    },
+    "full_A": {
+      "requests": 1,
+      "accepted": 1,
+      "accepted_rate": 1.0,
+      "statuses": {
+        "accepted": 1
+      }
+    },
+    "full_C": {
+      "requests": 1,
+      "accepted": 1,
+      "accepted_rate": 1.0,
+      "statuses": {
+        "accepted": 1
+      }
+    },
+    "reduced_C": {
+      "requests": 1,
+      "accepted": 1,
+      "accepted_rate": 1.0,
+      "statuses": {
+        "accepted": 1
+      }
+    }
+  },
+  "ranking_s": {
+    "count": 5,
+    "p50": 0.040918,
+    "p99": 0.053252,
+    "max": 0.053477
+  },
+  "total_request_seconds": {
+    "count": 5,
+    "p50": 4.505416,
+    "p99": 4.628108,
+    "max": 4.628678
+  },
+  "censored_stage_counts": {
+    "request_dispatch_s": 1,
+    "matrix_build_s": 1,
+    "milp_s": 1,
+    "extraction_s": 1,
+    "ipc_transfer_s": 1,
+    "ipc_and_teardown_s": 1,
+    "worker_result_overhead_s": 1
+  },
+  "reserves_used_seconds": {
+    "worker_result_reserve": 0.153,
+    "finalization_reserve": 0.546
+  },
+  "amended_pilot_provenance": {
+    "amended_pilot_run_id": "amended_pilot_20261203T121757Z",
+    "amended_pilot_report_sha256": "fecad08dbab44e9043ba77d4ce6795728a5b091134dd3289dc605f013ccb4bd1",
+    "execution_architecture": "persistent_worker",
+    "amended_protocol": true,
+    "cohort_manifest_digest": "0a688beaec71ada89fef790563a17b764d9e68df454d761a1883f003967f8c4a",
+    "catalog_digest": "a80d8a1ca273d74230f2ff648d196b2036346f910d314c77f3045fcc5870e218",
+    "worker_result_reserve_seconds": 0.153,
+    "finalization_reserve_seconds": 0.546
+  }
+}
