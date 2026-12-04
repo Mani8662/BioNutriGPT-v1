@@ -41,7 +41,7 @@ def test_preflight_receipts_and_exact_draws(tmp_path):
     smoke={'status':'passed','model_id':MODEL_ID,'model_revision':MODEL_REVISION,'source_hashes':{'a':'h'},
         'model_file_hashes':config['model_file_hashes'],'generation':GENERATION,
         'model_calls':2,'tool_calls':0,'solver_calls':0,
-        'interpretations':[{'status':'parsed','valid':True}]*2}
+        'interpretations':[{'status':'parsed','valid':True,'prompt':case['prompt'],'interpreted_request':case['expected']} for case in __import__('e6_smoke_contract').CASES]}
     bound('qwen_smoke_receipt',smoke)
     assert not pilot_input_problems(config,{'a':'h'})
     assert 'successful matching Qwen smoke receipt required' in pilot_input_problems(config,{'a':'changed'})

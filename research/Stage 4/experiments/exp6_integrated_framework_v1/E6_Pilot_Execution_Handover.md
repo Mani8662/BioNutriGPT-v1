@@ -69,3 +69,7 @@ Final preparation verification: 43 lightweight/mocked tests passed, five tests s
 New config receipt fields: qwen_smoke_receipt and cohort_verification_receipt, each {path, sha256}. Cohort verification receipt: status=verified, reviewer, cohort_bundle_sha256, source_sha256, historical_exclusions_sha256, e4_reservations_sha256. Smoke receipt must match the complete source inventory printed by current preflight; all model/tokenizer files and indexed weight shards must be fingerprinted. The exact number of U2 draws is 200 per profile.
 
 For a later separately authorized smoke, set E6_SMOKE_RECEIPT to a nonrestricted result JSON path before the prepared command. The test emits failed/passed status and measured telemetry in finally; no failed receipt opens pilot preflight. Do not run it while the latest pause remains in force. Historical E1 used 512 tokens and native tool routing; E6 production interpretation uses 220 tokens and different prompts/interfaces.
+
+
+## Current checkpoint: 2026-12-04
+The separately authorized bounded smoke has now run and FAILED on interpretation 2 (invalid meal and incorrect per-serving scope). No retries. See E6_Bounded_Smoke_and_Provenance_Report.md and the fingerprint-bound E6_Bounded_Qwen_Smoke_Receipt.json. The historical preparation statements above describe earlier checkpoints. Current counts: 2 model calls, 0 tools, 0 solves, no participants. Pilot remains blocked. Independent cohort verification tooling is prepared and synthetic-tested only.

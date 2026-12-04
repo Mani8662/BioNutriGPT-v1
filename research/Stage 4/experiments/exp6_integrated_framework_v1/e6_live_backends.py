@@ -93,14 +93,53 @@ class NestedCallGuard:
         loader=pipeline._load_local_qwen_cached
         self.runtime_model=None
         def checked_loader(model_name):
+            import time
+            from transformers import AutoModelForCausalLM
+            was_cached=model_name in pipeline._TORCH_MODEL_CACHE
+            load_calls=[]
+            original_load=AutoModelForCausalLM.from_pretrained
+            def one_load(*args,**kwargs):
+                if load_calls:raise RuntimeError("automatic model-loading retry prohibited")
+                load_calls.append(True)
+                return original_load(*args,**kwargs)
+            self.patch(AutoModelForCausalLM,"from_pretrained",one_load)
+            load_start=time.perf_counter()
             tokenizer,model=loader(model_name)
+            load_ms=(time.perf_counter()-load_start)*1000
             actual=getattr(model.config,"_name_or_path","")
             revision=getattr(model.config,"_commit_hash",None)
             if actual != str(self.config["model_snapshot"]) or (revision and revision != MODEL_REVISION):
                 raise ValueError("loaded model identity differs from pinned configuration")
             self.runtime_model={"name_or_path":actual,"revision":revision,
                 "class":type(model).__module__+"."+type(model).__qualname__,
-                "generation":GENERATION,"weight_hashes":self.config["model_file_hashes"]}
+                "generation":GENERATION,"weight_hashes":self.config["model_file_hashes"],
+                "loader_cache_hit":was_cached,"loader_ms":load_ms,"actual_model_load_calls":len(load_calls),
+                "quantization":__import__("json").loads(__import__("json").dumps(
+                    getattr(model.config,"quantization_config",{}).to_dict() if hasattr(getattr(model.config,"quantization_config",{}),"to_dict")
+                    else getattr(model.config,"quantization_config",{}),default=str)),
+                "is_loaded_in_4bit":bool(getattr(model,"is_loaded_in_4bit",False)),
+                "parameter_dtypes":sorted({str(v.dtype) for v in model.parameters()}),
+                "parameter_devices":sorted({str(v.device) for v in model.parameters()}),
+                "hf_device_map":{str(k):str(v) for k,v in getattr(model,"hf_device_map",{}).items()},
+                "compute_dtypes":sorted({str(m.compute_dtype) for m in model.modules() if hasattr(m,"compute_dtype")})}
+            original_generate=model.generate
+            generation_calls=[]
+            def measured_generate(*args,**kwargs):
+                if generation_calls:raise RuntimeError("automatic generation retry prohibited")
+                if any(kwargs.get(k)!=v for k,v in GENERATION.items()):raise ValueError("actual generation configuration mismatch")
+                generation_calls.append(True)
+                self.runtime_model["actual_generation"]={k:v for k,v in kwargs.items() if k not in {"input_ids","attention_mask"}}
+                import torch
+                torch.cuda.synchronize()
+                generation_start=time.perf_counter()
+                generated=original_generate(*args,**kwargs)
+                torch.cuda.synchronize()
+                self.runtime_model["generation_wall_ms"]=(time.perf_counter()-generation_start)*1000
+                input_length=kwargs["input_ids"].shape[1]
+                self.runtime_model["generated_tokens"]=int(generated.shape[1]-input_length)
+                if self.runtime_model["generated_tokens"]>220:raise ValueError("generated-token budget exceeded")
+                return generated
+            self.patch(model,"generate",measured_generate)
             return tokenizer,model
         self.patch(pipeline,"_load_local_qwen_cached",checked_loader)
         original=pipeline._run_transformers_backend

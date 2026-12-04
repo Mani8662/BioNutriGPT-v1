@@ -15,6 +15,7 @@ def test_two_synthetic_readonly_interpretations(tmp_path):
     from e6_executor import Executor,Operation
     from e6_cohorts import CohortManifest,PhaseGate
     from e6_live_backends import NestedCallGuard
+    from e6_smoke_contract import CASES, semantic_match
     config=json.loads(Path(os.environ["E6_SMOKE_CONFIG"]).read_text())
     check=preflight(config,purpose="smoke")
     assert check["ready"],check["blockers"]
@@ -33,21 +34,26 @@ def test_two_synthetic_readonly_interpretations(tmp_path):
         "generation":check["generation"],"source_hashes":check["source_hashes"],
         "model_file_hashes":config["model_file_hashes"],"interpretations":[],"failures":[]}
     try:
-        for i,message in enumerate(("Tell me about food 0.","How much protein is in one serving of food 1?")):
+        import infer_bionutrigpt_pipeline_Stage_1_to_4 as pipeline
+        assert not pipeline._TORCH_MODEL_CACHE,"Smoke must start with a cold model cache"
+        for i,case in enumerate(CASES):
+            message=case["prompt"]
             op=Operation("smoke"+str(i),"tool","controlled","synthetic","C","substitution",i)
             torch.cuda.reset_peak_memory_stats()
             started=time.perf_counter()
             with NestedCallGuard(ex,op,denied,config) as guard:
                 result=chat_interpreter.interpret(message,catalog,basket,{},[],{"DR1TPROT":"protein"},diagnostics=True)
+            parsed=result["request"].model_dump() if result["status"]=="parsed" else None
+            correct=result["status"]=="parsed" and semantic_match(i,parsed)
             receipt["interpretations"].append({"status":result["status"],
-                "valid":result["status"]=="parsed" and result["request"].intent in {"describe","nutrient"},
+                "valid":correct,"prompt":message,"expected":case["expected"],"interpreted_request":parsed,
                 "raw_output":result.get("raw_output"),"reported_inference_ms":result.get("elapsed_ms"),
                 "wall_ms":(time.perf_counter()-started)*1000,
                 "peak_allocated_bytes":torch.cuda.max_memory_allocated(),
                 "peak_reserved_bytes":torch.cuda.max_memory_reserved(),"runtime_model":guard.runtime_model})
             ex._append({"event":"smoke_interpretation","result":{k:repr(v) for k,v in result.items()}})
             assert result["status"]=="parsed",result
-            assert result["request"].intent in {"describe","nutrient"}
+            assert correct, {"expected":case["expected"],"actual":parsed}
         assert ex.ledger.counts["qwen"]==2
         assert ex.ledger.counts["tool"]<=4 and ex.ledger.milp_calls==0
         receipt["status"]="passed"
