@@ -8,7 +8,9 @@ HERE=Path(__file__).resolve().parent
 
 def amended_readiness_problems(config,current_sources):
     errors=[]; evidence={}
-    for key in ('qwen_smoke_receipt','safe_failure_receipt','readiness_amendment_approval'):
+    investigator=config.get('readiness_gate')=='investigator-v1'
+    keys=('qwen_smoke_receipt','safe_failure_receipt') if investigator else ('qwen_smoke_receipt','safe_failure_receipt','readiness_amendment_approval')
+    for key in keys:
         try:evidence[key]=read_bound_json(config.get(key,{}))
         except (ValueError,OSError):errors.append(key+' missing or fingerprint mismatch')
     smoke=evidence.get('qwen_smoke_receipt',{})
@@ -35,22 +37,26 @@ def amended_readiness_problems(config,current_sources):
         any(c.get('response',{}).get('intent')!='clarification' or c.get('response',{}).get('tool_calls_used')!=[]
             for c in cases if c.get('case')!='wrong_per_serving')):
         errors.append('verified safe-failure evidence and semantic limitation disclosure required')
-    approval=evidence.get('readiness_amendment_approval',{})
-    if (approval.get('status')!='approved' or not approval.get('independent_reviewer') or
-        not approval.get('review_reference') or
-        approval.get('amendment_sha256')!=file_hash(HERE/'E6_Prospective_Pilot_Readiness_Amendment.md') or
-        approval.get('source_inventory_sha256')!=digest(current_sources) or
-        approval.get('original_smoke_sha256')!=ORIGINAL_SMOKE_SHA256 or
-        approval.get('safe_failure_sha256')!=config.get('safe_failure_receipt',{}).get('sha256') or
-        approval.get('accepts_undetected_readonly_semantic_errors') is not True):
-        errors.append('independent approval of prospective amendment required')
+    if investigator:
+        from e6_investigator_gate import investigator_problems
+        errors.extend(investigator_problems(config,current_sources))
+    else:
+        approval=evidence.get('readiness_amendment_approval',{})
+        if (approval.get('status')!='approved' or not approval.get('independent_reviewer') or
+            not approval.get('review_reference') or
+            approval.get('amendment_sha256')!=file_hash(HERE/'E6_Prospective_Pilot_Readiness_Amendment.md') or
+            approval.get('source_inventory_sha256')!=digest(current_sources) or
+            approval.get('original_smoke_sha256')!=ORIGINAL_SMOKE_SHA256 or
+            approval.get('safe_failure_sha256')!=config.get('safe_failure_receipt',{}).get('sha256') or
+            approval.get('accepts_undetected_readonly_semantic_errors') is not True):
+            errors.append('independent approval of prospective amendment required')
     cohort=config.get('cohort_verification_receipt',{})
     try:
         verified=read_bound_json(cohort)
         required=('source_membership','eligibility','lawful_access','historical_exclusions','disjointness','prespecified_sampling')
         if any(verified.get('checks',{}).get(k) is not True for k in required):
-            errors.append('complete independent cohort verification required')
+            errors.append('complete cohort verification required' if investigator else 'complete independent cohort verification required')
         if not all(verified.get(k) for k in ('sampling_policy_sha256','access_evidence_sha256','membership_evidence_sha256')):
             errors.append('cohort membership/access/sampling evidence fingerprints required')
-    except (ValueError,OSError):errors.append('complete independent cohort verification required')
+    except (ValueError,OSError):errors.append('complete cohort verification required' if investigator else 'complete independent cohort verification required')
     return errors

@@ -1,0 +1,18 @@
+{
+  "recorded_date": "2026-12-04",
+  "authority": "project_owner_in_current_conversation",
+  "record_type": "owner_attestation_not_independent_review",
+  "statements": {
+    "no_additional_unrecorded_LASI_experiments": true,
+    "IIPS_access_approved_owner_reported": true,
+    "approval_screenshots_available_owner_reported": true,
+    "independent_human_scientific_reviewer_unavailable": true
+  },
+  "authorization": "Prepare investigator-authorized amendment; retain 24 evaluation and 1 development adult, seed 202612040, six per stratum and original100 exclusions. Select only after access, applicable ethics and amended protocol confirmation. Stop before development pilot.",
+  "access_evidence_inspected": true,
+  "ethics_determination_verified": false,
+  "AI_assisted_technical_review": true,
+  "independent_human_approval": false,
+  "access_evidence_scope": "cropped approval screenshot visually verified; full terms/project scope pending",
+  "institutional_ethics_status": "pending_owner_confirmed"
+}

@@ -87,8 +87,8 @@ def pilot_input_problems(config, source_hashes):
     if (receipt.get("status")!="verified" or not receipt.get("reviewer") or
         receipt.get("cohort_bundle_sha256")!=config.get("cohort_bundle",{}).get("sha256") or
         not all(receipt.get(k) for k in ("source_sha256","historical_exclusions_sha256","e4_reservations_sha256"))):
-        errors.append("independent cohort verification receipt incomplete")
-    if config.get("readiness_gate") == "operational-v1":
+        errors.append("cohort verification receipt incomplete" if config.get("readiness_gate")=="investigator-v1" else "independent cohort verification receipt incomplete")
+    if config.get("readiness_gate") in ("operational-v1","investigator-v1"):
         from e6_readiness_amendment import amended_readiness_problems
         errors.extend(amended_readiness_problems(config,source_hashes))
     elif config.get("readiness_gate") not in (None,"legacy-semantic"):

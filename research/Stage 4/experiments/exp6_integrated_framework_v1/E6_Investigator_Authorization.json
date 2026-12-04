@@ -1,0 +1,11 @@
+{
+  "authority": "investigator_authorized_AI_assisted",
+  "status": "authorized_conditional_on_access_and_ethics",
+  "independent_human_approval": false,
+  "amendment_sha256": "8fe412f02652ced77a18d1b362c4124d41aa0bfed52e27d98c111fc0d3a12235",
+  "sampling_json_sha256": "50743fb09588f83884e71cac2942e4ac55b5c6a7537c3bdc6fb7c5880a7dfa06",
+  "sampling_prose_sha256": "cf59cc57e0a5316e810d57f9a89cf073497dd46e00183ba7d4a7e8dec828678c",
+  "owner_attestation_sha256": "bd6ec97ec6625b82d74d1c55ba94f756210375050039a97925577f748463f4d0",
+  "source_inventory_sha256": "6746c50917c57ed4e20faff73cdb7e65552ec4d81a0b83065f5e476bcfb4a34a",
+  "authorization_reference": "project-owner instruction in current conversation 2026-12-04; not an independent signature"
+}
