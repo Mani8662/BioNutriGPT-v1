@@ -73,3 +73,7 @@ For a later separately authorized smoke, set E6_SMOKE_RECEIPT to a nonrestricted
 
 ## Current checkpoint: 2026-12-04
 The separately authorized bounded smoke has now run and FAILED on interpretation 2 (invalid meal and incorrect per-serving scope). No retries. See E6_Bounded_Smoke_and_Provenance_Report.md and the fingerprint-bound E6_Bounded_Qwen_Smoke_Receipt.json. The historical preparation statements above describe earlier checkpoints. Current counts: 2 model calls, 0 tools, 0 solves, no participants. Pilot remains blocked. Independent cohort verification tooling is prepared and synthetic-tested only.
+
+
+## Prospective readiness amendment (2026-12-04)
+See E6_Prospective_Pilot_Readiness_Amendment.md and E6_Revised_Pilot_Readiness_Report.md. The original failed smoke is preserved. Optional operational-v1 gate is implemented but closed pending independent approval and complete cohort receipts. Schema-valid wrong per-serving scope remains an observed production limitation. Real 1+24 cohort preparation is blocked by missing source/access/exclusion evidence and unresolved sampling policy. No further GPU, optimization, pilot or evaluation was executed.

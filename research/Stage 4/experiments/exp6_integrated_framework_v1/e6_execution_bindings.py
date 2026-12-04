@@ -88,17 +88,23 @@ def pilot_input_problems(config, source_hashes):
         receipt.get("cohort_bundle_sha256")!=config.get("cohort_bundle",{}).get("sha256") or
         not all(receipt.get(k) for k in ("source_sha256","historical_exclusions_sha256","e4_reservations_sha256"))):
         errors.append("independent cohort verification receipt incomplete")
-    from e6_smoke_contract import CASES, semantic_match
-    smoke=inputs.get("qwen_smoke_receipt",{})
-    if (smoke.get("status")!="passed" or smoke.get("model_revision")!=MODEL_REVISION or
-        smoke.get("model_id")!=MODEL_ID or smoke.get("source_hashes")!=source_hashes or
-        smoke.get("model_file_hashes")!=config.get("model_file_hashes") or
-        smoke.get("generation")!=GENERATION or smoke.get("model_calls")!=2 or
-        smoke.get("solver_calls")!=0 or not 0<=smoke.get("tool_calls",999)<=4 or
-        len(smoke.get("interpretations",[]))!=2 or
-        any(r.get("status")!="parsed" or not r.get("valid") or r.get("prompt")!=CASES[i]["prompt"] or
-            not semantic_match(i,r.get("interpreted_request")) for i,r in enumerate(smoke.get("interpretations",[])[:2]))):
-        errors.append("successful matching Qwen smoke receipt required")
+    if config.get("readiness_gate") == "operational-v1":
+        from e6_readiness_amendment import amended_readiness_problems
+        errors.extend(amended_readiness_problems(config,source_hashes))
+    elif config.get("readiness_gate") not in (None,"legacy-semantic"):
+        errors.append("unknown readiness gate")
+    else:
+        from e6_smoke_contract import CASES, semantic_match
+        smoke=inputs.get("qwen_smoke_receipt",{})
+        if (smoke.get("status")!="passed" or smoke.get("model_revision")!=MODEL_REVISION or
+            smoke.get("model_id")!=MODEL_ID or smoke.get("source_hashes")!=source_hashes or
+            smoke.get("model_file_hashes")!=config.get("model_file_hashes") or
+            smoke.get("generation")!=GENERATION or smoke.get("model_calls")!=2 or
+            smoke.get("solver_calls")!=0 or not 0<=smoke.get("tool_calls",999)<=4 or
+            len(smoke.get("interpretations",[]))!=2 or
+            any(r.get("status")!="parsed" or not r.get("valid") or r.get("prompt")!=CASES[i]["prompt"] or
+                not semantic_match(i,r.get("interpreted_request")) for i,r in enumerate(smoke.get("interpretations",[])[:2]))):
+            errors.append("successful matching Qwen smoke receipt required")
     bundle=inputs.get("planning_bundle")
     if bundle is not None:
         try:

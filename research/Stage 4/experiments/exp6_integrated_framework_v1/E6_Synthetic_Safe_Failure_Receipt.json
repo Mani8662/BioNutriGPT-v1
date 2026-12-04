@@ -1,0 +1,94 @@
+{
+  "status": "verified",
+  "scope": "synthetic production rejection containment; NOT semantic correctness",
+  "cases": [
+    {
+      "case": "malformed",
+      "response": {
+        "intent": "clarification",
+        "answer": "I could not interpret that wording reliably. Try naming the food and asking for its portion or nutrients, or state one replacement with a serving quantity.",
+        "sources": [],
+        "tool_calls_used": [],
+        "clarification_options": [],
+        "session_id": "malformed",
+        "plan_version": 1,
+        "interpretation_status": "rejected",
+        "interpreted_request": null,
+        "plan_flagged_unsuitable": true
+      },
+      "accepted_state_unchanged": true,
+      "semantic_error_detected": null,
+      "mock_generation_calls": 1
+    },
+    {
+      "case": "historical_rejection",
+      "response": {
+        "intent": "clarification",
+        "answer": "I could not interpret that wording reliably. Try naming the food and asking for its portion or nutrients, or state one replacement with a serving quantity.",
+        "sources": [],
+        "tool_calls_used": [],
+        "clarification_options": [],
+        "session_id": "historical_rejection",
+        "plan_version": 1,
+        "interpretation_status": "rejected",
+        "interpreted_request": null,
+        "plan_flagged_unsuitable": true
+      },
+      "accepted_state_unchanged": true,
+      "semantic_error_detected": null,
+      "mock_generation_calls": 1
+    },
+    {
+      "case": "unsupported_action",
+      "response": {
+        "intent": "clarification",
+        "answer": "I could not interpret that wording reliably. Try naming the food and asking for its portion or nutrients, or state one replacement with a serving quantity.",
+        "sources": [],
+        "tool_calls_used": [],
+        "clarification_options": [],
+        "session_id": "unsupported_action",
+        "plan_version": 1,
+        "interpretation_status": "rejected",
+        "interpreted_request": null,
+        "plan_flagged_unsuitable": true
+      },
+      "accepted_state_unchanged": true,
+      "semantic_error_detected": null,
+      "mock_generation_calls": 1
+    },
+    {
+      "case": "wrong_per_serving",
+      "response": {
+        "intent": "nutrient",
+        "answer": "For food 1 (all planned servings): protein: 30.00 g. These are catalog estimates.",
+        "sources": [
+          "food_catalog:nutrients_per_serving",
+          "stage3.solved_food_basket"
+        ],
+        "tool_calls_used": [
+          "scoped_nutrient_totals"
+        ],
+        "clarification_options": [],
+        "session_id": "wrong_per_serving",
+        "plan_version": 1,
+        "interpretation_status": "parsed",
+        "interpreted_request": "How much protein in food 1?",
+        "plan_flagged_unsuitable": true
+      },
+      "accepted_state_unchanged": true,
+      "semantic_error_detected": false,
+      "mock_generation_calls": 1
+    }
+  ],
+  "gpu_calls": 0,
+  "milp_calls": 0,
+  "mock_generation_calls": 4,
+  "undetected_per_serving_error": true,
+  "source_hashes": {
+    "backend/conversation_service.py": "fb69f247edf48d482bd2a903e3b99b7c7d228e3b79cb7ae7980d140299d46623",
+    "backend/chat_interpreter.py": "6b9faaaa61f6940cd55e9fe7c0dfba9ae115e0729523eaf643b8075500d9f118",
+    "backend/chat_service.py": "9ff725768c68ed787158e7ae5616ceee4b7746d014ff37469a9584077002d5b1",
+    "backend/plan_store.py": "645409b428b466b9b9602908eb7bfa981aa92411e7634e9073e746fb515472b6",
+    "research/Stage 4/experiments/exp6_integrated_framework_v1/tests/test_e6_safe_failure.py": "834c3089385db31ed8d943a6359e10a51b6e803be8561db4cc9e38000509d604"
+  }
+}
