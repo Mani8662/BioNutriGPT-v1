@@ -1,0 +1,22 @@
+{
+  "status": "pending_formal_independent_human_review",
+  "human_approval": null,
+  "participants_selected": 0,
+  "public_files": {
+    "E6_Full_Source_Sampling_Policy.json": "50743fb09588f83884e71cac2942e4ac55b5c6a7537c3bdc6fb7c5880a7dfa06",
+    "E6_Full_Source_Sampling_Policy.md": "cf59cc57e0a5316e810d57f9a89cf073497dd46e00183ba7d4a7e8dec828678c",
+    "E6_Prospective_Pilot_Readiness_Amendment.md": "38315ee9e1b05d3d75afe714434516a65a39ce9e825cb4b6872809c8deee0b1d",
+    "E6_Bounded_Qwen_Smoke_Receipt.json": "c2095bb5058515fee558a0e063a65d334dba878480e5484cf065435a9549dea7",
+    "E6_Synthetic_Safe_Failure_Receipt.json": "9454bda49acda6ea4de2d6584647004939c4135f01faa9d8329a44a79075db39",
+    "E6_Recovered_Source_Inventory.json": "f9af24128264d60ecef65ed766a9af899295f726366374c28d36297ddc61f8bb",
+    "E6_Human_Review_Checklist.md": "6268a7ed3ff9e88910cae967df282ecbb4169a8046d1f9456ad9107998bc3ea0",
+    "E6_Cohort_Recovery_and_Approval_Status.md": "33c67e30594ed963a999e4549eb9d9eadb11c4bf9fe0c187b3d3af4f3f94647d",
+    "E6_Human_Review_Source_Fingerprints.json": "529999065ecf4db4c4f4fd58792a2a494c12f0eb0e4f4d66e320ee26e525f48c"
+  },
+  "restricted_files": {
+    "C:\\Users\\MANI KUMAR\\CURRENT\\BioNutriGPT_LASI_Restricted_Data\\E6_Human_Review_20261204\\exposure_reconciliation_LOCAL.json": "4864a6483245256b2fb12a06861023f36ae3d73a981b94bfa0b152283415e914",
+    "C:\\Users\\MANI KUMAR\\CURRENT\\BioNutriGPT_LASI_Restricted_Data\\RESTRICTED_LASI_BACKUP_MANIFEST.json": "0aa5f2f31835e4ad4998b0b3799e914b4ef8c9855187a93787289df162bc23d0"
+  },
+  "archive_sha256": "2cdb47d5dc6fa617c57113082f11cb1b04d54464cda155b14b6c888ba47028f3",
+  "AI_technical_review_is_formal_human_approval": false
+}

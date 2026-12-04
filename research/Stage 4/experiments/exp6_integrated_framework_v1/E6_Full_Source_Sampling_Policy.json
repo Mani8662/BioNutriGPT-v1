@@ -1,0 +1,66 @@
+{
+  "policy_id": "E6-full-LASI-W1-20261204",
+  "status": "proposed_frozen_for_human_review_not_approved",
+  "seed": 202612040,
+  "namespace": "LASI:W1:prim_key",
+  "source_archive_sha256": "2cdb47d5dc6fa617c57113082f11cb1b04d54464cda155b14b6c888ba47028f3",
+  "sampling_frame": "complete verified LASI Wave 1 biomarker/individual join; NOT original100",
+  "strata": [
+    "diabetes_only",
+    "obesity_only",
+    "cvd_only",
+    "multimorbid"
+  ],
+  "dietary_modes": [
+    "pure_vegetarian",
+    "veg_nonveg_combo",
+    "pure_non_vegetarian"
+  ],
+  "evaluation_per_stratum": 6,
+  "evaluation_per_stratum_mode": 2,
+  "evaluation_total": 24,
+  "development_total": 1,
+  "eligibility": {
+    "age_years_inclusive": [
+      18,
+      100
+    ],
+    "height_cm_inclusive": [
+      120,
+      210
+    ],
+    "weight_kg_inclusive": [
+      30,
+      180
+    ],
+    "bmi_inclusive": [
+      14,
+      55
+    ],
+    "sex_codes": [
+      1,
+      2
+    ],
+    "diabetes_heart_stroke_valid_codes": [
+      1,
+      2
+    ],
+    "obesity_bmi_threshold": 30,
+    "diabetes": "ht003 == validated Yes code",
+    "cvd": "ht006 == validated Yes code OR ht007 == validated Yes code",
+    "join": "prim_key one-to-one inner join; any duplicate/ambiguous ID blocks extraction",
+    "unknown_disease": "exclude; never impute No",
+    "healthy_reference": "exclude"
+  },
+  "identity_rule": "retain exact source string, including leading zeros; no integer coercion, trimming or cross-dataset matching",
+  "exclusions": "union all known LASI exposure/reservations including entire historical100; human-attested completeness required",
+  "development_rule": "first eligible excluded-union-free adult by SHA256 rank with label development across all four strata; mode pure_vegetarian",
+  "evaluation_rule": "after development removal, rank each clinical stratum with label evaluation; first six; positions 0,1 PV; 2,3 combo; 4,5 PNV",
+  "rank_encoding": "SHA256 of UTF-8 json.dumps([policy_id, str(seed), phase, namespace, exact_id], ensure_ascii=False, separators=(comma,colon)); ascending hex digest then exact_id",
+  "dietary_mode_interpretation": "assigned experimental planning condition, not observed LASI preference",
+  "stop_rule": "block if any stratum has fewer than six after development removal; no replacement development draw or alternative seed",
+  "approval_required_before_selection": true,
+  "select_on_solver_or_dialogue_outcomes": false,
+  "missing_activity": "historical hb211/hb213 mapping; missing mapped to sedentary with missingness flag, never eligibility exclusion",
+  "no_optimization_in_preparation": true
+}

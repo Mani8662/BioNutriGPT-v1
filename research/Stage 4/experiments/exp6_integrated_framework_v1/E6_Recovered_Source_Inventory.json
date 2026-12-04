@@ -1,0 +1,225 @@
+{
+  "status": "inventory_reconciled_human_review_pending",
+  "archive_sha256": "2cdb47d5dc6fa617c57113082f11cb1b04d54464cda155b14b6c888ba47028f3",
+  "archive_bytes": 100052703,
+  "backup_integrity": [
+    {
+      "path": "Data/65dc53fced0231708938236.zip",
+      "sha256": "2cdb47d5dc6fa617c57113082f11cb1b04d54464cda155b14b6c888ba47028f3",
+      "backup_sha256": "2cdb47d5dc6fa617c57113082f11cb1b04d54464cda155b14b6c888ba47028f3",
+      "backup_match": true
+    },
+    {
+      "path": "Data/lasi_w1_indian_cohort_100.json",
+      "sha256": "c7f8806a5a5e52fafb9c377d70cb1e735db3bf29038c2da923b03f38d8648bbb",
+      "backup_sha256": "c7f8806a5a5e52fafb9c377d70cb1e735db3bf29038c2da923b03f38d8648bbb",
+      "backup_match": true
+    },
+    {
+      "path": "Saved Model/lasi_stage3_indian_cohort_report.json",
+      "sha256": "03d3ad3a7d0e5c0226221b529a22bd4343432b9a9d7860946e1a0cf5cbece64a",
+      "backup_sha256": "03d3ad3a7d0e5c0226221b529a22bd4343432b9a9d7860946e1a0cf5cbece64a",
+      "backup_match": true
+    },
+    {
+      "path": "Saved Model/stage4_lasi_conversational_benchmark_report.json",
+      "sha256": "e93fd7e36333a56466a571a263e8cff48a8e470fbe4b7b664256bf9ece8cc48b",
+      "backup_sha256": "e93fd7e36333a56466a571a263e8cff48a8e470fbe4b7b664256bf9ece8cc48b",
+      "backup_match": true
+    },
+    {
+      "path": "Saved Model/stage4_lasi_conversational_benchmark_v3_report.json",
+      "sha256": "84811d4b0f9d198e322ea3843890a0080a8ec05889c743c7ea628c3644d75a4e",
+      "backup_sha256": "84811d4b0f9d198e322ea3843890a0080a8ec05889c743c7ea628c3644d75a4e",
+      "backup_match": true
+    },
+    {
+      "path": "Saved Model/stage4_lasi_conversational_benchmark_v4_report.json",
+      "sha256": "815a266ff56f5848107888d5059b7c720d0bb4cd1fd8c26046aa39969c86d5a1",
+      "backup_sha256": "815a266ff56f5848107888d5059b7c720d0bb4cd1fd8c26046aa39969c86d5a1",
+      "backup_match": true
+    },
+    {
+      "path": "Saved Model/stage4_lasi_v3_frozen_scenarios.json",
+      "sha256": "4ba056fd19c4f938af83802872b724f94e8abb64203c942a9b91040576e013d8",
+      "backup_sha256": "4ba056fd19c4f938af83802872b724f94e8abb64203c942a9b91040576e013d8",
+      "backup_match": true
+    },
+    {
+      "path": "Saved Model/stage4_lasi_v4_frozen_scenarios.json",
+      "sha256": "6d6377d0266d2094b2a63be2bd342771053509f8b5992c247fa2e8391a8a6961",
+      "backup_sha256": "6d6377d0266d2094b2a63be2bd342771053509f8b5992c247fa2e8391a8a6961",
+      "backup_match": true
+    },
+    {
+      "path": "Saved Model/stage4_v4_failed_export_attempt/stage4_lasi_v4_frozen_scenarios.json",
+      "sha256": "6d6377d0266d2094b2a63be2bd342771053509f8b5992c247fa2e8391a8a6961",
+      "backup_sha256": "6d6377d0266d2094b2a63be2bd342771053509f8b5992c247fa2e8391a8a6961",
+      "backup_match": true
+    },
+    {
+      "path": "Saved Model/stage4_lasi_v4_checkpoints/guarded_stage4_full_l1_v4.json",
+      "sha256": "5de4d4754a2f905673e61c414f3575b82e48ab9d416021e189a8cf8c9240b599",
+      "backup_sha256": "5de4d4754a2f905673e61c414f3575b82e48ab9d416021e189a8cf8c9240b599",
+      "backup_match": true
+    },
+    {
+      "path": "Saved Model/stage4_lasi_v4_checkpoints/guarded_stage4_full_l1_v4.turns.jsonl",
+      "sha256": "afb403981a3fd447dc8301c8a359bf35c069aacc334683eda3bc145c247b78a0",
+      "backup_sha256": "afb403981a3fd447dc8301c8a359bf35c069aacc334683eda3bc145c247b78a0",
+      "backup_match": true
+    },
+    {
+      "path": "Saved Model/stage4_lasi_v4_checkpoints/guarded_stage4_no_l1_ablation_v4.json",
+      "sha256": "3bfc98f6127edb88ede04bb18f5bb7b0d76061eb61cf84bc5b19dbd1e81dc1cb",
+      "backup_sha256": "3bfc98f6127edb88ede04bb18f5bb7b0d76061eb61cf84bc5b19dbd1e81dc1cb",
+      "backup_match": true
+    },
+    {
+      "path": "Saved Model/stage4_lasi_v4_checkpoints/guarded_stage4_no_l1_ablation_v4.turns.jsonl",
+      "sha256": "4dc9707d5ba9fdaf9316808f3b88b94fe48932999157b9745e666b134167c51f",
+      "backup_sha256": "4dc9707d5ba9fdaf9316808f3b88b94fe48932999157b9745e666b134167c51f",
+      "backup_match": true
+    },
+    {
+      "path": "Saved Model/stage4_lasi_v4_checkpoints/guarded_stage4_matched_subset_v4.json",
+      "sha256": "06f67b11d8187270d7dc97d7b6858b89120cee8935082ec7a6e6296704af8c5b",
+      "backup_sha256": "06f67b11d8187270d7dc97d7b6858b89120cee8935082ec7a6e6296704af8c5b",
+      "backup_match": true
+    },
+    {
+      "path": "Saved Model/stage4_lasi_v4_checkpoints/guarded_stage4_matched_subset_v4.turns.jsonl",
+      "sha256": "dd0900bed572bba09ed55ddd51c2e4f2fbc637f6b98e35b696020ee5eaf4c529",
+      "backup_sha256": "dd0900bed572bba09ed55ddd51c2e4f2fbc637f6b98e35b696020ee5eaf4c529",
+      "backup_match": true
+    },
+    {
+      "path": "Saved Model/stage4_lasi_v4_checkpoints/prompt_only_qwen_2_5_3b_equal_info_v4.json",
+      "sha256": "21a3ac1aeda7083d9aadc91cc8bfcd7696eac33e68c5393ba88eedb1f0ec9e37",
+      "backup_sha256": "21a3ac1aeda7083d9aadc91cc8bfcd7696eac33e68c5393ba88eedb1f0ec9e37",
+      "backup_match": true
+    },
+    {
+      "path": "Saved Model/stage4_lasi_v4_checkpoints/prompt_only_qwen_2_5_3b_equal_info_v4.turns.jsonl",
+      "sha256": "777e95499dac4d13d5c47b8066574e0b92b29d772cbd89a1a52885130a84cff9",
+      "backup_sha256": "777e95499dac4d13d5c47b8066574e0b92b29d772cbd89a1a52885130a84cff9",
+      "backup_match": true
+    }
+  ],
+  "LASI_sources": [
+    {
+      "path": "Data/lasi_w1_indian_cohort_100.json",
+      "namespace": "LASI:W1:prim_key",
+      "sha256": "c7f8806a5a5e52fafb9c377d70cb1e735db3bf29038c2da923b03f38d8648bbb",
+      "explicit_ids": 100
+    },
+    {
+      "path": "Saved Model/exp1_tool_matched_stage4_v1_LOCAL/exp1_track_b_frozen_scenarios.json",
+      "namespace": "LASI:W1:prim_key",
+      "sha256": "b02fcf880acf0c9f1c2dea0c38b931471261058dece02e1b592c13a91532b107",
+      "explicit_ids": 24
+    },
+    {
+      "path": "Saved Model/lasi_stage3_indian_cohort_report.json",
+      "namespace": "LASI:W1:prim_key",
+      "sha256": "03d3ad3a7d0e5c0226221b529a22bd4343432b9a9d7860946e1a0cf5cbece64a",
+      "explicit_ids": 100
+    },
+    {
+      "path": "Saved Model/stage4_lasi_conversational_benchmark_report.json",
+      "namespace": "LASI:W1:prim_key",
+      "sha256": "e93fd7e36333a56466a571a263e8cff48a8e470fbe4b7b664256bf9ece8cc48b",
+      "explicit_ids": 0
+    },
+    {
+      "path": "Saved Model/stage4_lasi_conversational_benchmark_v3_report.json",
+      "namespace": "LASI:W1:prim_key",
+      "sha256": "84811d4b0f9d198e322ea3843890a0080a8ec05889c743c7ea628c3644d75a4e",
+      "explicit_ids": 36
+    },
+    {
+      "path": "Saved Model/stage4_lasi_conversational_benchmark_v4_report.json",
+      "namespace": "LASI:W1:prim_key",
+      "sha256": "815a266ff56f5848107888d5059b7c720d0bb4cd1fd8c26046aa39969c86d5a1",
+      "explicit_ids": 36
+    },
+    {
+      "path": "Saved Model/stage4_lasi_v3_frozen_scenarios.json",
+      "namespace": "LASI:W1:prim_key",
+      "sha256": "4ba056fd19c4f938af83802872b724f94e8abb64203c942a9b91040576e013d8",
+      "explicit_ids": 36
+    },
+    {
+      "path": "Saved Model/stage4_lasi_v4_checkpoints/guarded_stage4_full_l1_v4.json",
+      "namespace": "LASI:W1:prim_key",
+      "sha256": "5de4d4754a2f905673e61c414f3575b82e48ab9d416021e189a8cf8c9240b599",
+      "explicit_ids": 36
+    },
+    {
+      "path": "Saved Model/stage4_lasi_v4_checkpoints/guarded_stage4_matched_subset_v4.json",
+      "namespace": "LASI:W1:prim_key",
+      "sha256": "06f67b11d8187270d7dc97d7b6858b89120cee8935082ec7a6e6296704af8c5b",
+      "explicit_ids": 12
+    },
+    {
+      "path": "Saved Model/stage4_lasi_v4_checkpoints/guarded_stage4_no_l1_ablation_v4.json",
+      "namespace": "LASI:W1:prim_key",
+      "sha256": "3bfc98f6127edb88ede04bb18f5bb7b0d76061eb61cf84bc5b19dbd1e81dc1cb",
+      "explicit_ids": 36
+    },
+    {
+      "path": "Saved Model/stage4_lasi_v4_checkpoints/prompt_only_qwen_2_5_3b_equal_info_v4.json",
+      "namespace": "LASI:W1:prim_key",
+      "sha256": "21a3ac1aeda7083d9aadc91cc8bfcd7696eac33e68c5393ba88eedb1f0ec9e37",
+      "explicit_ids": 12
+    },
+    {
+      "path": "Saved Model/stage4_lasi_v4_frozen_scenarios.json",
+      "namespace": "LASI:W1:prim_key",
+      "sha256": "6d6377d0266d2094b2a63be2bd342771053509f8b5992c247fa2e8391a8a6961",
+      "explicit_ids": 36
+    },
+    {
+      "path": "Saved Model/stage4_v4_failed_export_attempt/stage4_lasi_v4_frozen_scenarios.json",
+      "namespace": "LASI:W1:prim_key",
+      "sha256": "6d6377d0266d2094b2a63be2bd342771053509f8b5992c247fa2e8391a8a6961",
+      "explicit_ids": 36
+    }
+  ],
+  "LASI_union_count": 100,
+  "original100_count": 100,
+  "outside_original100_count": 0,
+  "v3_count": 36,
+  "v4_count": 36,
+  "v3_v4_symmetric_difference": 0,
+  "E1_count": 24,
+  "E1_v4_overlap": 0,
+  "v2_tuple_count": 10,
+  "v2_conservative_candidate_count": 16,
+  "other_namespaces": {
+    "E4": {
+      "namespace": "NHANES:2017-2020:SEQN",
+      "path": "Saved Model/exp4_mathematical_novelty_v1_LOCAL/frozen_cohort_ids_LOCAL.json",
+      "sha256": "7cf7f32611066e63df34ecd5bc9061bf830f5919407e6d0d232f25ad90e804d2",
+      "counts": {
+        "historical_excluded_seqns_sorted": 685,
+        "calib_seqns_sorted": 25,
+        "eval_seqns_sorted": 100
+      }
+    },
+    "E5": {
+      "namespace": "NHANES:2017-2020:SEQN",
+      "path": "Saved Model/exp5_scalability_mitigation_v1_LOCAL/e5_frozen_cohort_ids_LOCAL.json",
+      "sha256": "da4ab7c30fdcad0424d82e7b644b6b632dc86cb9980a3634dfc439c197390728",
+      "counts": {
+        "pilot_seqns_sorted": 5,
+        "calib_seqns_sorted": 20,
+        "eval_seqns_sorted": 100
+      }
+    }
+  },
+  "source_membership_reverified": false,
+  "lawful_access_formally_verified": false,
+  "complete_later_exposure_attestation": false,
+  "participants_selected": 0
+}
