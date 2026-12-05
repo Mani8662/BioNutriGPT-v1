@@ -1,0 +1,89 @@
+{
+  "protocol_id": "E6-synthetic-v1",
+  "seed": 202612050,
+  "profile_count": {
+    "development": 1,
+    "evaluation": 24
+  },
+  "categories": [
+    "diabetes_only",
+    "obesity_only",
+    "cvd_only",
+    "multimorbid"
+  ],
+  "modes": [
+    "pure_vegetarian",
+    "veg_nonveg_combo",
+    "pure_non_vegetarian"
+  ],
+  "ages": [
+    30,
+    40,
+    50,
+    60,
+    70,
+    75
+  ],
+  "heights_cm": [
+    150,
+    157,
+    164,
+    171,
+    178,
+    185
+  ],
+  "nonobese_bmi": [
+    22,
+    23,
+    24,
+    25,
+    27,
+    29
+  ],
+  "obese_bmi": [
+    30,
+    32,
+    34,
+    36,
+    38,
+    40
+  ],
+  "activities": [
+    "sedentary",
+    "light",
+    "moderate"
+  ],
+  "synthetic_baseline_sodium_mg": 2800,
+  "synthetic_baseline_potassium_mg": 2600,
+  "development": {
+    "age_years": 47,
+    "height_cm": 168,
+    "bmi": 31,
+    "is_female": true,
+    "activity_level": "light",
+    "stratum": "multimorbid",
+    "dietary_mode": "veg_nonveg_combo"
+  },
+  "u2": {
+    "draws": 200,
+    "relative_interval": [
+      -0.1,
+      0.1
+    ],
+    "algorithm": "sha256-cell-uniform-v1",
+    "matching_unit": "profile; shared across arms, families and tracks"
+  },
+  "generation": "balanced-grid-hash-permutations-v1",
+  "profile_namespace": "E6SYN",
+  "baseline_provenance": "prespecified engineering constants; NOT measured or population estimates",
+  "sources": [
+    {
+      "url": "https://www.who.int/news-room/fact-sheets/detail/obesity-and-overweight",
+      "supports": "Adult obesity BMI >=30; not the age/height grid or a population distribution",
+      "accessed": "2026-12-05"
+    }
+  ],
+  "execution_authorized": false,
+  "clinical_validation": false,
+  "real_participant_input_allowed": false
+}

@@ -1,0 +1,17 @@
+{
+  "preparation_valid": true,
+  "errors": [],
+  "execution_ready": false,
+  "execution_blockers": [
+    "technical_review_of_synthetic_protocol",
+    "institutional_requirements_for_wholly_synthetic_work",
+    "runtime_model_hashes_and_materialized_phase_bundle_receipt",
+    "synthetic_dispatch_adapter_review",
+    "separate_phase_execution_authorization"
+  ],
+  "LASI_execution_gate": "closed",
+  "real_participant_records_used": 0,
+  "solver_calls": 0,
+  "model_calls": 0,
+  "note": "Preparation-only gate; no authorization receipt is minted here."
+}

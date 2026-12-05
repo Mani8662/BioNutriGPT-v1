@@ -1,0 +1,45 @@
+{
+  "gate": "E6-synthetic-v1",
+  "execution_authorized": false,
+  "protocol_digest": "d976edb456a7b7336b942e21b7b4dbb355d55a59c51142b24d5b865245cd855a",
+  "manifest_digest": "6fe9bf57a0df98ad4edbe763c9793a9f2fcfe6904c43c93aa5b0b2ac5f75ada2",
+  "preserved_evidence": {
+    "E6_Bounded_Qwen_Smoke_Receipt.json": "c2095bb5058515fee558a0e063a65d334dba878480e5484cf065435a9549dea7",
+    "E6_Synthetic_Safe_Failure_Receipt.json": "9454bda49acda6ea4de2d6584647004939c4135f01faa9d8329a44a79075db39"
+  },
+  "source_hashes": {
+    "__init__.py": "1b590abba6cb118f1151bc9238e6ef7e9f0126544710773000eb945c8306aed6",
+    "generator.py": "92859ef1dd1d38c1869888efb5092892ff256c94ba80ed2f262acc6222689430",
+    "planning_adapter.py": "2093716436338b2d3f6ee493ec17d51a8cd65c7b472dc5938fd3c4c4bb9c073a",
+    "preflight.py": "da1cae0dfd5329bd570abee8b806963bab3610aeaeda86e41872b093ee697a28",
+    "prepare_inputs.py": "850cc975011c9a1f42ff1e010c31e6a718ce5a738b904ca52e36583ecdb5eae5"
+  },
+  "institutional_status": "synthetic-scope determination not documented; no exemption claimed",
+  "LASI_gate": "closed",
+  "input_receipt_sha256": "eb1759f81cd119675821aa604ae31c60f169a95e3e8065cfc7bdbf387f1807e8",
+  "phase_budgets": {
+    "development": {
+      "assigned_controlled": 28,
+      "assigned_autonomous": 28,
+      "initial": 2,
+      "reference": 6,
+      "oracle": 5,
+      "diagnostic": 0,
+      "qwen": 340,
+      "tool": 680,
+      "reference_tool": 85
+    },
+    "evaluation": {
+      "assigned_controlled": 672,
+      "assigned_autonomous": 672,
+      "initial": 48,
+      "reference": 144,
+      "oracle": 120,
+      "diagnostic": 0,
+      "qwen": 8160,
+      "tool": 16320,
+      "reference_tool": 2040
+    }
+  },
+  "generation_replacement_after_outcomes_allowed": false
+}

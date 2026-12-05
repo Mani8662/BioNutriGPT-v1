@@ -1,0 +1,4 @@
+# Preserve the new synthetic preparation fingerprints across Git checkouts.
+synthetic_v1/*.py text eol=lf
+synthetic_v1/*.json text eol=lf
+tests/test_e6_synthetic_profiles.py text eol=lf
